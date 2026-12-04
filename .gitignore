@@ -8,3 +8,6 @@ tests/screenshots/
 
 # Supabase CLI scratch
 supabase/.temp/
+
+# Netlify CLI link state (netlify link)
+.netlify/

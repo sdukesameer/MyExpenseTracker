@@ -6,6 +6,56 @@ A comprehensive, feature-rich expense tracking web application built with vanill
 [![GitHub Stars](https://img.shields.io/github/stars/sdukesameer/myExpenseTracker?style=for-the-badge)](https://github.com/sdukesameer/myExpenseTracker)
 [![License](https://img.shields.io/badge/License-MIT-green?style=for-the-badge)](LICENSE)
 
+## 🆕 What's new in 1.3
+
+**New — [auto-capture](#-auto-capture).** The expense you forget is the one
+you paid for without thinking, and your bank already texts you about every
+one of them. Forward those messages (an iPhone Shortcuts automation, MacroDroid
+on Android, or a free Google Apps Script for alert emails) and each payment
+lands on the dashboard as *₹450 · SWIGGY — what was it for?*. You type the
+note, the type is guessed, and it is filed on the bank's date. Nothing is
+filed by itself. The reading is plain pattern matching over the SMS and
+email formats of the main Indian banks (HDFC, ICICI, SBI, Axis, Kotak and a
+dozen more): no AI, nothing paid. A phone notification arrives the moment a
+payment is captured (Web Push, free, no app store). A shop you have named before comes back with last time's
+note and type. A payment that matches something you already typed in by hand
+is offered as *Same one* rather than logged twice. Needs one migration and,
+for notifications, two environment variables.
+
+**New — Help.** User menu → *Help* (or press <kbd>?</kbd>): what the app
+does, a first-five-minutes checklist for a new user, and how to use each
+feature, with links that go straight to it. An admin also sees *Site setup*,
+which checks this deployment live (each migration, the capture function,
+push keys, the scanner) and says exactly what to run for anything missing.
+
+**New — `./scripts/db`.** The database jobs as one command each, through the
+Supabase CLI, with no `supabase link` and no database password. See
+[With the Supabase CLI](#with-the-supabase-cli).
+
+**New — type rows straight into Import.** *Import Expenses → Type them in* is
+a grid: date, a Type dropdown, note, amount, billed. Fill one row, press copy
+(or <kbd>Ctrl</kbd>+<kbd>D</kbd>) and change only the note, so ten coffees are
+one row and nine copies. *Next* runs the same validation and review a file
+gets. A failed row goes back to the grid marked with its reason, and whatever
+was valid is imported while the rest stays to be fixed. Rows are kept on the
+device as you type, so closing the window by accident loses nothing.
+
+**New — budgets for any month.** The Budget window has `‹ ›` either side of
+the month. A month that went by without a budget, or with the wrong one, can
+be set afterwards, and next month can be set in advance. The dashboard always
+shows the current month.
+
+**Changed — the date stays where you put it.** After *Add Expense* the Date
+keeps its value instead of jumping back to today, so catching up on a missed
+day means picking it once. Only a reload resets it. While it is not today the
+date line turns amber, and quick add and the one-tap chips file on that date
+too, saying so in their preview and toast.
+
+**Changed — Copy fills the form instead of saving.** The copy button on a
+recent expense used to insert a duplicate dated today. It now puts the note,
+type, amount, date and billing into the Add form and stops, so you can change
+anything before pressing *Add Expense*.
+
 ## 🆕 What's new in 1.2
 
 **Removed — on-device OCR.** Tesseract is gone entirely, not kept as a
@@ -93,9 +143,10 @@ count towards the month's totals, so adding something offline no longer looks
 like it did nothing.
 
 **New — duplicate warning.** Adding an expense with the same amount, type and
-date as one already logged asks first. Only the three routes where you type an
-expense are checked; Repeat, recurring rules and CSV import are not, because
-repeating is the point of all three.
+date as one already logged asks first. Only the routes where you type an
+expense are checked; recurring rules and CSV import are not, because repeating
+is the point of both. (A captured bank payment shows its own *Already logged?*
+match instead.)
 
 **New — [an admin panel](#-admin).** Behind a flag on a real account: see
 everybody, read their expense log, block an address, close signups or make the
@@ -162,7 +213,7 @@ every other day. Blank squares are days you logged nothing.
 
 **New — full JSON backup.** Settings → *Download backup*. Everything, unfiltered.
 
-Also: Indian digit grouping (₹1,23,456), undo for deletes, one-tap repeat of a
+Also: Indian digit grouping (₹1,23,456), undo for deletes, one-tap copy of a
 past expense, quick amount and date chips, Excel export, per-category colours,
 search highlighting, keyboard shortcuts (`/`, `n`, `Esc`), a rebuilt light/dark
 theme, and a set of iOS Safari fixes. See the full list at the end of this file.
@@ -487,6 +538,32 @@ stamped with the year/month it was last handled so it never double-books.
 [`supabase/admin.sql`](supabase/admin.sql), applied once. Until you run it the
 Admin item never appears and nothing else changes. See [Admin](#-admin).
 
+### Optional migration — auto-capture
+
+[`supabase/capture.sql`](supabase/capture.sql), applied once
+(`./scripts/db apply capture`). It adds the inbox of captured payments, one
+capture key per person, and the push subscriptions. Until it has run, the
+dashboard card never appears and *Auto-capture* says what to run. See
+[Auto-capture](#-auto-capture).
+
+### With the Supabase CLI
+
+Sign in once with `supabase login`. Nothing needs `supabase link` or the
+database password: [`scripts/db`](scripts/db) names the project with
+`--remote`, taking the ref from `config.js` (override with `SUPABASE_REF`).
+
+```bash
+./scripts/db status            # what this database has, and what to run for the rest
+./scripts/db apply capture     # supabase/capture.sql — auto-capture + notifications
+./scripts/db apply admin       # supabase/admin.sql — the admin panel
+./scripts/db read "select count(*) from expenses"    # read-only, no prompt
+./scripts/db query "…"         # anything else; the CLI asks before it writes
+```
+
+Every `.sql` file here is safe to re-run. `supabase db push` is not used:
+there is no `supabase/migrations/`, so it would report nothing to push and
+read like success.
+
 ### Optional migration — cross-device settings
 
 The app works without this. Per-user preferences (billed tracking on/off,
@@ -737,6 +814,73 @@ they fall back to `+50/+100/+200/+500`.
 keypad with no `+` or `−`, so the calculator was desktop-only. The two keys
 beside the field supply them; pressing the second swaps the operator rather
 than stacking it.
+
+## 📲 Auto-capture
+
+```
+bank SMS / alert email ──► your phone or Gmail ──► /.netlify/functions/capture
+                                                        │  read amount, shop, date
+                                                        │  (regex, no AI)
+                                                        ▼
+                                  captured_expenses (pending) ──► push notification
+                                                        │
+                       dashboard: "₹450 · SWIGGY — what was it for?"  ──► expense
+```
+
+### Setting it up
+
+1. `./scripts/db apply capture`, or paste
+   [`supabase/capture.sql`](supabase/capture.sql) into the Supabase SQL
+   editor.
+2. Make sure Netlify has `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`. The
+   function writes with the service key, because a phone automation cannot
+   sign in.
+3. *Optional, for notifications:* run `node scripts/vapid-keys.mjs` once and
+   put the pair in Netlify, then redeploy:
+   ```bash
+   netlify link                                   # once, picks the site
+   netlify env:set VAPID_PUBLIC_KEY  <public>
+   netlify env:set VAPID_PRIVATE_KEY <private> --secret
+   ```
+   Generate them only once: a new pair silently disconnects every device
+   already switched on.
+4. In the app: user menu → *Auto-capture*. It shows your capture address and
+   key, a switch for notifications on this device, a box to paste a real bank
+   message into to see what it reads, and the steps for each forwarder:
+   - **iPhone:** a Shortcuts *Message* automation set to *Run Immediately*,
+     which POSTs `{ "text": <message>, "source": "sms" }` with
+     `Authorization: Bearer <key>`.
+   - **Android:** MacroDroid (free): *SMS Received* trigger, *HTTP Request*
+     action, raw text body. Sharing a message to the installed app works too.
+   - **Bank alert emails:** paste
+     [`scripts/gmail-capture.gs`](scripts/gmail-capture.gs) into
+     script.google.com, fill in the address and key, and run `installTrigger`
+     once. It checks every ten minutes.
+
+Notifications on iPhone need iOS 16.4+ and the app added to the Home Screen,
+then opened from that icon. Safari in a tab cannot receive push.
+
+### What it does and does not do
+
+- **Nothing is filed by itself.** A bank message says *₹450 to SWIGGY*, never
+  *Team lunch · Food · billed*. Each payment waits until you add it, finish
+  it in the Add form, link it to an expense you already typed in, or dismiss
+  it (a transfer to yourself, say).
+- **It ignores what is not a payment:** OTPs, money coming in, refunds,
+  autopay reminders, collect requests, failed or declined payments, offers,
+  balance alerts. The reason is returned, and the paste box shows it.
+- **The same alert never appears twice.** The SMS and the email for one UPI
+  payment share a reference number, and that number, or a hash of the text
+  when there is none, is unique per person. Dismissed rows are kept for the
+  same reason.
+- **The key can only add to your own list.** It cannot read anything. Make a
+  new one from the same window if it leaks; the old one stops working at once.
+- **Known gaps** in the parser: a merchant after *by* (*charged Rs 199 by
+  NETFLIX*), an amount written after the number (*450.00 INR*), and
+  regional-language alerts. Without a reference number, the SMS and the email
+  for one card payment arrive as two rows; dismiss one. The test corpus is
+  [`tests/capture.test.mjs`](tests/capture.test.mjs); add a real message
+  there when one is misread.
 
 ## 📴 Offline
 
@@ -1186,7 +1330,7 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 - **Simple mode** — hides billed/unbilled everywhere; one total budget; new expenses save unbilled
 - **Settings modal** — billing mode, default billing status, budget alerts; synced to the account when the `settings` column exists, otherwise device-local
 - **Undo delete** — deletions surface an Undo action for 6.5 s
-- **Repeat expense** — one tap to re-add a past expense dated today
+- **Copy expense** — one tap puts a past expense into the Add form to adjust and save (until 1.3 it saved a copy dated today)
 - **Delete from the dashboard** — no longer requires opening the analytics modal
 - **Quick chips** — +50/+100/+200/+500 amounts, Today/Yesterday dates
 - **Excel export** alongside CSV (CSV was removed in 1.2); both included the budget summary for single-month ranges

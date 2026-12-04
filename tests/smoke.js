@@ -53,6 +53,27 @@ function serve() {
         });
       }
 
+      // Auto-capture, configured but without push keys. The real parsing is
+      // tested in tests/capture.test.mjs; this only has to answer the way the
+      // function does, so the window and the sample can be driven end to end.
+      if (route === '/.netlify/functions/capture') {
+        let raw = '';
+        req.on('data', c => { raw += c; });
+        return req.on('end', () => {
+          const send = (status, body) => {
+            res.writeHead(status, { 'Content-Type': 'application/json' });
+            res.end(JSON.stringify(body));
+          };
+          if (req.method === 'GET') return send(200, { ready: true, push: false, pushKey: null });
+          const auth = req.headers.authorization || '';
+          if (!/^Bearer \S{32,}$/.test(auth)) return send(401, { error: 'Unknown capture key' });
+          const text = (JSON.parse(raw || '{}').text || '');
+          if (/OTP/.test(text)) return send(200, { ok: true, captured: false, reason: 'looks like an OTP' });
+          return send(201, { ok: true, captured: true, id: 7001, amount: 1, date: '2026-08-31',
+            merchant: 'TEST SHOP', account: 'HDFC ••0000', pushed: 0 });
+        });
+      }
+
       if (route === '/.netlify/functions/scan') {
         // Default is a deploy with no provider key, which is the state most
         // installs are in. scanMode flips it to "configured, but every reader
@@ -224,7 +245,7 @@ const visible = (page, sel) => page.$eval(sel, el => {
       (await txt(page, '#expenses-container .expense-amount')).match(/₹[\d,]+\.\d\d/) !== null,
       await txt(page, '#expenses-container .expense-amount'));
     check('BILLED badge present', (await page.$$('#expenses-container .billed-badge')).length === 2);
-    check('repeat + edit + delete on every row',
+    check('copy + edit + delete on every row',
       (await page.$$('#expenses-container .expense-actions .icon-btn')).length === 15,
       String((await page.$$('#expenses-container .expense-actions .icon-btn')).length));
 
@@ -542,6 +563,8 @@ const visible = (page, sel) => page.$eval(sel, el => {
       ['showEditTypeModal', 'closeEditTypeModal', '#edit-type-modal'],
       ['showDeleteTypeModal', 'closeDeleteTypeModal', '#delete-type-modal'],
       ['setBudget', 'closeBudgetModal', '#budget-modal'],
+      ['showCaptureModal', 'closeCaptureModal', '#capture-modal'],
+      ['showHelpModal', 'closeHelpModal', '#help-modal'],
       ['openScanModal', 'closeScanModal', '#scan-modal']
     ]) {
       await page.evaluate(fn => window[fn](), open);
@@ -1323,6 +1346,369 @@ const visible = (page, sel) => page.$eval(sel, el => {
         return i && i.value === '"><img src=x onerror=window.__XSS__=1>';
       }));
     await page.evaluate(() => closeVisualizationModal());
+    await new Promise(r => setTimeout(r, 300));
+
+    // Everything below adds expenses, so it runs after every check that
+    // asserts an exact total. confirm() is stubbed: an unanswered dialog
+    // would stall the page.
+    const sleep = ms => new Promise(r => setTimeout(r, ms));
+    const mock = (fn, arg) => page.evaluate(fn, arg);
+    await mock(() => { window.confirm = () => true; });
+
+    /* ---- Budget for a month other than this one ---- */
+    console.log('\n── L1. Budget for any month');
+    await mock(() => setBudget());
+    await sleep(450);
+    check('budget window opens on the current month',
+      (await txt(page, '#budget-month-label')).startsWith('August 2026'),
+      await txt(page, '#budget-month-label'));
+    check('"Back to this month" hidden on the current month',
+      !(await visible(page, '#budget-month-today')));
+    await mock(() => shiftBudgetMonth(-1));
+    await sleep(450);
+    check('steps back to July 2026, marked as past',
+      /July 2026.*past month/.test(await txt(page, '#budget-month-label')),
+      await txt(page, '#budget-month-label'));
+    check('title follows the month', (await txt(page, '#budget-modal-title')) === 'July 2026 Budget',
+      await txt(page, '#budget-modal-title'));
+    check('July has no budget yet, so the fields are empty', await mock(() =>
+      !document.getElementById('billed-budget-amount').value &&
+      !document.getElementById('unbilled-budget-amount').value));
+    await mock(() => {
+      document.getElementById('billed-budget-amount').value = '3000';
+      document.getElementById('unbilled-budget-amount').value = '5000';
+      document.getElementById('total-budget-amount').value = '8000';
+      document.getElementById('budget-form').requestSubmit();
+    });
+    await sleep(600);
+    const budgetRows = await mock(() => window.__MOCK__.state.user_budgets
+      .map(b => [b.budget_year, b.budget_month, Number(b.monthly_billed_budget),
+        Number(b.monthly_unbilled_budget)]));
+    check('July 2026 saved as its own row',
+      budgetRows.some(b => b[0] === 2026 && b[1] === 7 && b[2] === 3000 && b[3] === 5000),
+      JSON.stringify(budgetRows));
+    check('August left as it was',
+      budgetRows.some(b => b[0] === 2026 && b[1] === 8 && b[2] === 4000 && b[3] === 6000),
+      JSON.stringify(budgetRows));
+    check('dashboard still shows August\'s ₹10,000',
+      (await txt(page, '#total-budget-total')) === '₹10,000', await txt(page, '#total-budget-total'));
+    await mock(() => { setBudget(); shiftBudgetMonth(-1); });
+    await sleep(600);
+    check('reopening July shows what was saved',
+      await mock(() => document.getElementById('billed-budget-amount').value === '3000'));
+    check('"Back to this month" offered away from August', await visible(page, '#budget-month-today'));
+    await mock(() => budgetMonthToday());
+    await sleep(450);
+    check('back to August loads August\'s figures',
+      await mock(() => document.getElementById('billed-budget-amount').value === '4000'));
+    await mock(() => { for (let i = 0; i < 15; i++) shiftBudgetMonth(1); });
+    await sleep(600);
+    check('forward stops a year ahead',
+      (await txt(page, '#budget-month-label')).startsWith('August 2027') &&
+      await mock(() => document.getElementById('budget-month-next').disabled),
+      await txt(page, '#budget-month-label'));
+    await mock(() => closeBudgetModal());
+    await sleep(250);
+
+    /* ---- The date stays put; Copy fills the form ---- */
+    console.log('\n── L2. Working date and Copy');
+    await mock(() => {
+      document.getElementById('date').value = '2026-08-20';
+      updateDateDisplay();
+    });
+    check('a date that is not today is flagged',
+      await mock(() => document.getElementById('date-display').classList.contains('not-today')));
+    await mock(() => {
+      document.getElementById('note').value = 'Catch-up tea';
+      document.getElementById('type').value = 'Food';
+      document.getElementById('amount').value = '30';
+      document.getElementById('expense-form').requestSubmit();
+    });
+    await sleep(800);
+    const tea = await mock(() => window.__MOCK__.state.expenses.find(e => e.note === 'Catch-up tea'));
+    check('saved on the chosen date', tea && tea.date === '2026-08-20', JSON.stringify(tea));
+    check('the date is still 20 Aug after saving',
+      await mock(() => document.getElementById('date').value === '2026-08-20'));
+    check('note and amount were cleared for the next one', await mock(() =>
+      document.getElementById('note').value === '' && document.getElementById('amount').value === ''));
+
+    await mock(() => {
+      document.getElementById('quick-add-input').value = '40 Food chai catchup';
+      updateQuickAddPreview();
+    });
+    check('quick add says which day it will file on',
+      (await txt(page, '#quick-add-preview')).includes('20 Aug'), await txt(page, '#quick-add-preview'));
+    await mock(() => submitQuickAdd());
+    await sleep(800);
+    const chai = await mock(() => window.__MOCK__.state.expenses.find(e => e.note === 'chai catchup'));
+    check('quick add files on the kept date', chai && chai.date === '2026-08-20', JSON.stringify(chai));
+
+    await mock(() => setDateOffset(0));
+    check('Today puts it back and clears the flag', await mock(() =>
+      document.getElementById('date').value === '2026-08-31' &&
+      !document.getElementById('date-display').classList.contains('not-today')));
+
+    const countBeforeCopy = await mock(() => window.__MOCK__.state.expenses.length);
+    const copied = await mock(() => {
+      const button = document.querySelector('#expenses-container .repeat-btn');
+      const id = button.getAttribute('onclick').match(/'([^']+)'/)[1];
+      button.click();
+      return window.__MOCK__.state.expenses.find(e => String(e.id) === id);
+    });
+    await sleep(500);
+    check('Copy saves nothing', (await mock(() => window.__MOCK__.state.expenses.length)) === countBeforeCopy);
+    const form = await mock(() => ({
+      note: document.getElementById('note').value,
+      amount: document.getElementById('amount').value,
+      type: document.getElementById('type').value,
+      date: document.getElementById('date').value,
+      billed: document.getElementById('form-billed-toggle').classList.contains('active')
+    }));
+    check('Copy fills note, amount, type, date and billing',
+      copied && form.note === copied.note && Number(form.amount) === Number(copied.amount) &&
+      form.type === copied.type && form.date === copied.date && form.billed === !!copied.billed,
+      JSON.stringify({ form, copied }));
+    await mock(() => {
+      document.getElementById('expense-form').reset();
+      document.getElementById('date').value = todayISO();
+      document.getElementById('type').dataset.chosen = '';
+      resetBillingToggle();
+      updateDateDisplay();
+    });
+
+    /* ---- Captured bank payments ---- */
+    console.log('\n── L3. Captured payments');
+    check('no card while nothing is captured', !(await visible(page, '#capture-inbox')));
+    await mock(() => {
+      const s = window.__MOCK__.state, u = 'user-test-0001';
+      s.captured_expenses.push(
+        // What SWIGGY was called last time — it should come back as the guess.
+        { id: 500, user_id: u, amount: 300, txn_date: '2026-08-01', merchant: 'SWIGGY', account: '',
+          source: 'sms', status: 'added', note: 'Team lunch', type: 'Food',
+          fingerprint: 'ref:500', resolved_at: '2026-08-01T10:00:00Z' },
+        { id: 501, user_id: u, amount: 450, txn_date: '2026-08-30', merchant: 'SWIGGY',
+          account: 'HDFC ••1234', source: 'sms', status: 'pending', fingerprint: 'ref:501' },
+        // Same amount as the fixture's "Late dinner" on 31 Aug.
+        { id: 502, user_id: u, amount: 2000, txn_date: '2026-08-31', merchant: 'ZOMATO',
+          account: '', source: 'email', status: 'pending', fingerprint: 'ref:502' },
+        { id: 503, user_id: u, amount: 99, txn_date: '2026-08-29', merchant: 'BLINKIT',
+          account: '', source: 'sms', status: 'pending', fingerprint: 'ref:503' },
+        { id: 504, user_id: u, amount: 5000, txn_date: '2026-08-28', merchant: 'SELF',
+          account: '', source: 'sms', status: 'pending', fingerprint: 'ref:504' });
+    });
+    await mock(() => loadCaptured());
+    await sleep(500);
+    check('card shows with a count', (await txt(page, '#capture-inbox-title')) === '4 payments to file',
+      await txt(page, '#capture-inbox-title'));
+    const swiggyCard = await mock(() => {
+      const item = document.getElementById('capture-item-501');
+      return { note: item.querySelector('.capture-note').value, type: item.querySelector('.capture-type').value,
+        text: item.textContent.replace(/\s+/g, ' ') };
+    });
+    check('a known shop comes back with last time\'s note and type',
+      swiggyCard.note === 'Team lunch' && swiggyCard.type === 'Food', JSON.stringify(swiggyCard));
+    check('amount, shop, date and account are shown',
+      /SWIGGY/.test(swiggyCard.text) && /₹450\.00/.test(swiggyCard.text) && /30 Aug/.test(swiggyCard.text) &&
+      /HDFC ••1234/.test(swiggyCard.text), swiggyCard.text);
+    check('a hand-logged expense of the same amount is offered as "Same one"',
+      await mock(() => /Late dinner/.test(document.getElementById('capture-item-502').textContent) &&
+        !!document.querySelector('#capture-item-502 .capture-item-match button')));
+
+    await mock(() => fileCapture('501'));
+    await sleep(700);
+    const filed = await mock(() => {
+      const s = window.__MOCK__.state;
+      return { expense: s.expenses.find(e => e.note === 'Team lunch' && Number(e.amount) === 450),
+        capture: s.captured_expenses.find(c => c.id === 501) };
+    });
+    check('filing adds the expense on the bank\'s date',
+      filed.expense && filed.expense.date === '2026-08-30' && filed.expense.type === 'Food',
+      JSON.stringify(filed.expense));
+    check('…and closes the capture against it',
+      filed.capture.status === 'added' && String(filed.capture.expense_id) === String(filed.expense.id),
+      JSON.stringify(filed.capture));
+
+    const countBeforeLink = await mock(() => window.__MOCK__.state.expenses.length);
+    await mock(() => document.querySelector('#capture-item-502 .capture-item-match button').click());
+    await sleep(500);
+    const linked = await mock(() => window.__MOCK__.state.captured_expenses.find(c => c.id === 502));
+    check('"Same one" links it and adds nothing',
+      linked.status === 'added' && linked.expense_id != null &&
+      (await mock(() => window.__MOCK__.state.expenses.length)) === countBeforeLink,
+      JSON.stringify(linked));
+
+    await mock(() => dismissCapture('504'));
+    await sleep(400);
+    check('dismiss marks it as not an expense',
+      (await mock(() => window.__MOCK__.state.captured_expenses.find(c => c.id === 504).status)) === 'dismissed');
+
+    await mock(() => captureToForm('503'));
+    await sleep(500);
+    check('"Finish it in the form" fills amount and date', await mock(() =>
+      document.getElementById('amount').value === '99' &&
+      document.getElementById('date').value === '2026-08-29'));
+    check('…and the form says which payment it is filing',
+      /₹99\.00 payment at BLINKIT/.test(await txt(page, '#form-capture-banner')) &&
+      await visible(page, '#form-capture-banner'), await txt(page, '#form-capture-banner'));
+    await mock(() => {
+      document.getElementById('note').value = 'Groceries run';
+      document.getElementById('type').value = 'Food';
+      document.getElementById('expense-form').requestSubmit();
+    });
+    await sleep(800);
+    const viaForm = await mock(() => window.__MOCK__.state.captured_expenses.find(c => c.id === 503));
+    check('saving the form files that capture', viaForm.status === 'added' && viaForm.note === 'Groceries run',
+      JSON.stringify(viaForm));
+    check('…and the banner goes', !(await visible(page, '#form-capture-banner')));
+    check('card goes once everything is filed', !(await visible(page, '#capture-inbox')));
+    await mock(() => { document.getElementById('date').value = todayISO(); updateDateDisplay(); });
+
+    await mock(() => showCaptureModal());
+    await sleep(700);
+    const key = await mock(() => {
+      const row = window.__MOCK__.state.capture_keys[0];
+      return row ? row.key : '';
+    });
+    check('opening setup makes a capture key', key.length >= 40, key);
+    check('the address and key are shown to copy', await mock(() =>
+      document.getElementById('capture-url').value.endsWith('/.netlify/functions/capture') &&
+      document.getElementById('capture-key').value.length >= 40));
+    check('push switch explains it is not set up on this site', await mock(() =>
+      /VAPID/.test(document.getElementById('capture-push-desc').textContent) &&
+      document.getElementById('capture-push-switch').disabled));
+    await mock(() => sendCaptureSample());
+    await sleep(600);
+    check('the sample goes through the function with the key',
+      /Captured ₹1\.00 · TEST SHOP/.test(await txt(page, '#capture-alert')), await txt(page, '#capture-alert'));
+    await mock(() => {
+      document.getElementById('capture-test-text').value = 'Your OTP is 123456';
+      return captureFromPaste();
+    });
+    await sleep(600);
+    check('a message that is not a payment says why',
+      /Not captured: looks like an OTP/.test(await txt(page, '#capture-alert')), await txt(page, '#capture-alert'));
+    await mock(() => closeCaptureModal());
+    await sleep(250);
+
+    /* ---- Import: rows typed into a grid ---- */
+    console.log('\n── L4. Import typed rows');
+    await mock(() => { showImportExpenses(); switchImportTab('grid'); });
+    await sleep(600);
+    check('grid tab starts with one blank row',
+      (await page.$$('#grid-entry-rows .grid-row')).length === 1);
+    const setCell = (index, field, value) => mock(([i, f, v]) => {
+      const el = document.querySelector(`#grid-entry-rows .grid-row[data-index="${i}"] [data-field="${f}"]`);
+      if (f === 'billed') el.checked = v; else el.value = v;
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+      el.dispatchEvent(new Event('change', { bubbles: true }));
+    }, [index, field, value]);
+    await setCell(0, 'date', '2026-08-12');
+    await setCell(0, 'type', 'Travel');
+    await setCell(0, 'note', 'Metro 1');
+    await setCell(0, 'amount', '30+10');
+    check('a sum in Amount is worked out', await mock(() =>
+      document.querySelector('#grid-entry-rows [data-index="0"] [data-field="amount"]').value === '40'));
+
+    await page.click('#grid-entry-rows .grid-row[data-index="0"] [data-action="clone"]');
+    await sleep(200);
+    const copy = await mock(() => {
+      const row = document.querySelector('#grid-entry-rows [data-index="1"]');
+      const v = f => row.querySelector(`[data-field="${f}"]`).value;
+      return { date: v('date'), type: v('type'), note: v('note'), amount: v('amount'),
+        focused: document.activeElement === row.querySelector('[data-field="note"]') };
+    });
+    check('Copy puts an identical row underneath, with its note ready to retype',
+      copy.date === '2026-08-12' && copy.type === 'Travel' && copy.amount === '40' &&
+      copy.note === 'Metro 1' && copy.focused, JSON.stringify(copy));
+    await setCell(1, 'note', 'Metro 2');
+    await page.focus('#grid-entry-rows .grid-row[data-index="1"] [data-field="note"]');
+    await page.keyboard.down('Control');
+    await page.keyboard.press('KeyD');
+    await page.keyboard.up('Control');
+    await sleep(200);
+    check('Ctrl+D copies the row you are in', (await page.$$('#grid-entry-rows .grid-row')).length === 3);
+    await setCell(2, 'note', 'Metro 3');
+    await mock(() => addGridRow());
+    await sleep(150);
+    check('a new row keeps the date of the one above', await mock(() =>
+      document.querySelector('#grid-entry-rows [data-index="3"] [data-field="date"]').value === '2026-08-12'));
+    await setCell(3, 'note', 'Zzqx');
+    await setCell(3, 'amount', '15');
+    check('running total covers every row', /4 rows · ₹135\.00/.test(await txt(page, '#grid-entry-total')),
+      await txt(page, '#grid-entry-total'));
+    await sleep(450);
+    check('rows are kept on the device as you type', await mock(() =>
+      JSON.parse(localStorage.getItem('importGridDraft:user-test-0001') || '[]').length === 4));
+
+    await mock(() => reviewGridRows());
+    await sleep(1000);
+    check('Next reaches the same review a file gets', await visible(page, '#import-step-review'));
+    check('…3 valid, 1 failed', await mock(() =>
+      document.querySelectorAll('#import-preview-body .import-row-status.valid').length === 3 &&
+      document.querySelectorAll('#import-preview-body .import-row-status.invalid').length === 1),
+      await txt(page, '#import-summary-banner'));
+    check('review offers "Back to edit" for typed rows',
+      (await txt(page, '#import-review-back')) === 'Back to edit');
+    await mock(() => cancelImportReview());
+    await sleep(300);
+    check('back in the grid with every row kept and the bad one marked', await mock(() =>
+      document.querySelectorAll('#grid-entry-rows .grid-row').length === 4 &&
+      /Missing type/.test(document.querySelector('#grid-entry-rows [data-index="3"]').textContent) &&
+      document.querySelector('#grid-entry-rows [data-index="3"]').classList.contains('row-invalid')));
+    await setCell(3, 'type', 'Food');
+    check('fixing the row clears its mark', await mock(() =>
+      !document.querySelector('#grid-entry-rows [data-index="3"]').classList.contains('row-invalid')));
+    await mock(() => reviewGridRows());
+    await sleep(1000);
+    await mock(() => confirmImportUpload());
+    await sleep(900);
+    const metro = await mock(() => window.__MOCK__.state.expenses
+      .filter(e => /^Metro \d$/.test(e.note) || e.note === 'Zzqx')
+      .map(e => [e.note, e.date, e.type, Number(e.amount)]));
+    check('all four imported with the copied fields',
+      metro.length === 4 &&
+      metro.filter(m => m[1] === '2026-08-12' && m[2] === 'Travel' && m[3] === 40).length === 3 &&
+      metro.some(m => m[0] === 'Zzqx' && m[2] === 'Food' && m[3] === 15), JSON.stringify(metro));
+    check('the grid empties and the kept rows are cleared', await mock(() =>
+      gridRows.length === 1 && !localStorage.getItem('importGridDraft:user-test-0001')));
+    await mock(() => { switchImportTab('file'); closeImportExpensesModal(); });
+    await sleep(300);
+
+    /* ---- Help ---- */
+    console.log('\n── L5. Help');
+    await mock(() => { isAdminUser = false; document.activeElement && document.activeElement.blur(); });
+    await page.keyboard.press('?');
+    await sleep(400);
+    check('? opens Help', await visible(page, '#help-modal'));
+    check('it starts with "Start here" open', await mock(() => document.getElementById('help-start').open));
+    check('site setup is hidden from a normal user', !(await visible(page, '#help-setup')));
+    await mock(() => helpJump('help-import'));
+    await sleep(300);
+    check('a topic chip opens that topic', await mock(() => document.getElementById('help-import').open));
+    await mock(() => helpGo('budget'));
+    await sleep(450);
+    check('a link in Help goes straight to the feature',
+      !(await visible(page, '#help-modal')) && await visible(page, '#budget-modal'));
+    await mock(() => closeBudgetModal());
+    await sleep(250);
+
+    await mock(() => { isAdminUser = true; showHelpModal(); });
+    await sleep(900);
+    const setup = await mock(() => Array.from(document.querySelectorAll('#help-setup-checks .setup-check'))
+      .map(el => [el.querySelector('.setup-label').textContent, el.className.replace('setup-check ', ''),
+        (el.querySelector('.setup-fix') || {}).textContent || '']));
+    check('an admin sees the live setup checklist', await visible(page, '#help-setup') && setup.length === 7,
+      JSON.stringify(setup));
+    check('…what is there is ticked',
+      setup.filter(r => r[1] === 'is-ok').map(r => r[0]).join('|') ===
+      'Recurring expenses|Settings follow you between devices|Auto-capture tables|' +
+      'Phone notification devices table|Capture function can store messages', JSON.stringify(setup));
+    check('…and what is missing says what to run',
+      setup.some(r => r[0] === 'Phone notifications' && r[1] === 'is-missing' && /vapid-keys\.mjs/.test(r[2])) &&
+      setup.some(r => r[0] === 'Receipt scanner' && r[1] === 'is-missing' && /GEMINI_API_KEY/.test(r[2])),
+      JSON.stringify(setup));
+    await mock(() => { closeHelpModal(); isAdminUser = false; });
+    await sleep(250);
 
     check('NO console/page errors in run A', errors.length === 0, errors.slice(0, 6).join(' | '));
     await page.close();

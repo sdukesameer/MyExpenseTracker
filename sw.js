@@ -9,7 +9,7 @@
    a stale script.js can never outlive the index.html that points at it.
    ===================================================================== */
 
-const CACHE = 'expense-tracker-v1.2.0';
+const CACHE = 'expense-tracker-v1.3.0';
 
 const SHELL = [
     './',
@@ -20,6 +20,8 @@ const SHELL = [
     './voice.js',
     './script.js',
     './scan.js',
+    './capture.js',
+    './help.js',
     './offline.js',
     './admin.js',
     './icons/favicon-32x32.png',
@@ -100,6 +102,49 @@ self.addEventListener('fetch', function (event) {
                 return res;
             }).catch(function () { return hit; });
             return hit || live;
+        })
+    );
+});
+
+/* ---------------------------------------------------------------------
+   Payment notifications (Web Push) — see capture.js
+
+   netlify/functions/capture.mjs sends { title, body, url, tag } when a bank
+   message is captured. A push must always show a notification: browsers
+   revoke the permission of a site whose pushes arrive silently.
+   --------------------------------------------------------------------- */
+
+self.addEventListener('push', function (event) {
+    let data = {};
+    try {
+        data = event.data ? event.data.json() : {};
+    } catch (error) {
+        data = { body: event.data ? event.data.text() : '' };
+    }
+    event.waitUntil(self.registration.showNotification(data.title || 'Expense Tracker', {
+        body: data.body || '',
+        icon: './icons/android-chrome-192x192.png',
+        badge: './icons/favicon-32x32.png',
+        // One notification per payment: a message forwarded twice replaces
+        // its own notification rather than stacking a second.
+        tag: data.tag || 'expense-tracker',
+        data: { url: data.url || '/' }
+    }));
+});
+
+// Tapping one opens the app on that payment, reusing a window that is
+// already open rather than stacking up a new one each time.
+self.addEventListener('notificationclick', function (event) {
+    event.notification.close();
+    const url = new URL((event.notification.data && event.notification.data.url) || '/',
+        self.location.origin).href;
+    event.waitUntil(
+        self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (all) {
+            const app = all[0];
+            if (!app) return self.clients.openWindow(url);
+            return app.focus().then(function () {
+                if ('navigate' in app) return app.navigate(url).catch(function () {});
+            });
         })
     );
 });

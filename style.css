@@ -4096,3 +4096,612 @@ kbd {
         max-width: none;
     }
 }
+
+/* =========================== Working date =========================== */
+/* The Add form keeps its date between saves, so one that is not today must
+   be visible at a glance. */
+.date-display.not-today {
+    display: inline-block;
+    color: var(--amber-ink);
+    background: rgba(245, 158, 11, 0.12);
+    padding: 0.2rem 0.55rem;
+    border-radius: var(--r-pill);
+    font-weight: 650;
+}
+
+.quick-add-preview .qa-date {
+    color: var(--amber-ink);
+    font-weight: 650;
+}
+
+/* A card that something was just copied into. */
+@keyframes cardFlash {
+    0% { box-shadow: 0 0 0 0 rgba(99, 102, 241, 0.55); }
+    100% { box-shadow: 0 0 0 14px rgba(99, 102, 241, 0); }
+}
+
+.card-flash {
+    animation: cardFlash 1.1s ease-out;
+}
+
+/* =========================== Budget month =========================== */
+.budget-month-nav {
+    margin-bottom: 0.25rem;
+}
+
+.budget-month-today-row {
+    text-align: center;
+    min-height: 1.4rem;
+    margin-bottom: 0.75rem;
+    font-size: 0.82rem;
+}
+
+/* =========================== Import — typed rows =========================== */
+.grid-entry-hint {
+    margin: 0 0 0.85rem;
+    line-height: 1.55;
+}
+
+.icon-inline {
+    width: 1em;
+    height: 1em;
+    vertical-align: -0.15em;
+}
+
+.grid-entry {
+    border: 1px solid var(--border);
+    border-radius: var(--r-md);
+    background: var(--surface-2);
+    padding: 0.35rem;
+    max-height: 52vh;
+    overflow-y: auto;
+}
+
+.grid-row {
+    display: grid;
+    /* Every column fixed but Note: each row is its own grid, so a column
+       sized to its content would differ between the header and the rows. */
+    grid-template-columns: 1.6rem 9.6rem 8.5rem minmax(8rem, 1fr) 6.5rem 4.2rem 5.6rem;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.3rem;
+    border-radius: var(--r-sm);
+}
+
+.grid-entry.no-billing .grid-row {
+    grid-template-columns: 1.6rem 9.6rem 8.5rem minmax(8rem, 1fr) 6.5rem 5.6rem;
+}
+
+.grid-entry.no-billing .grid-billed-cell {
+    display: none;
+}
+
+.grid-head {
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--muted);
+    padding-top: 0.15rem;
+    padding-bottom: 0.15rem;
+}
+
+.grid-num {
+    font-family: var(--font-num);
+    font-size: 0.78rem;
+    color: var(--muted);
+    text-align: right;
+}
+
+.grid-row input[type="text"],
+.grid-row input[type="date"],
+.grid-row select {
+    width: 100%;
+    min-width: 0;
+    min-height: 40px;
+    padding: 0.45rem 0.6rem;
+    border: 1.5px solid var(--border-strong);
+    border-radius: var(--r-sm);
+    /* 16px keeps iOS Safari from zooming the viewport on focus */
+    font-size: 16px;
+    font-family: inherit;
+    color: var(--text);
+    background: var(--surface);
+}
+
+.grid-row input:focus,
+.grid-row select:focus {
+    outline: none;
+    border-color: var(--brand-1);
+    box-shadow: var(--ring);
+}
+
+.grid-row [data-field="amount"] {
+    font-family: var(--font-num);
+    text-align: right;
+}
+
+.grid-billed-cell {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    font-size: 0.8rem;
+    color: var(--text-2);
+    cursor: pointer;
+}
+
+.grid-head .grid-billed-cell {
+    cursor: default;
+    font-size: inherit;
+    color: inherit;
+}
+
+/* The header names the column; inside a row the word only helps on a phone,
+   where the row is a card. */
+.grid-row:not(.grid-head) .grid-billed-cell span {
+    display: none;
+}
+
+.grid-billed-cell input {
+    width: 18px;
+    height: 18px;
+    accent-color: var(--brand-1);
+}
+
+.grid-row-actions {
+    display: flex;
+    gap: 0.3rem;
+}
+
+.grid-row.row-invalid {
+    background: rgba(239, 68, 68, 0.07);
+    box-shadow: inset 3px 0 0 var(--red);
+}
+
+.grid-row-issues {
+    grid-column: 2 / -1;
+    font-size: 0.78rem;
+    color: var(--red-ink);
+}
+
+.grid-entry-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin: 0.75rem 0 1rem;
+}
+
+.grid-entry-total {
+    font-family: var(--font-num);
+    font-weight: 700;
+    color: var(--text);
+}
+
+@media (max-width: 768px) {
+    .grid-entry {
+        max-height: none;
+        background: none;
+        border: none;
+        padding: 0;
+    }
+
+    .grid-head {
+        display: none;
+    }
+
+    /* Each row becomes a small card: what it was on top, the rest beneath. */
+    .grid-row,
+    .grid-entry.no-billing .grid-row {
+        grid-template-columns: 1fr 1fr;
+        grid-template-areas:
+            "note note"
+            "type amount"
+            "date date"
+            "billed actions"
+            "issues issues";
+        gap: 0.45rem;
+        padding: 0.7rem;
+        margin-bottom: 0.6rem;
+        background: var(--surface-2);
+        border: 1px solid var(--border);
+        border-radius: var(--r-md);
+    }
+
+    .grid-row .grid-num { display: none; }
+    .grid-row [data-field="note"] { grid-area: note; }
+    .grid-row [data-field="type"] { grid-area: type; }
+    .grid-row [data-field="amount"] { grid-area: amount; }
+    .grid-row [data-field="date"] { grid-area: date; }
+    .grid-row .grid-billed-cell { grid-area: billed; }
+    .grid-row .grid-row-actions { grid-area: actions; justify-content: flex-end; }
+    .grid-row .grid-row-issues { grid-area: issues; }
+
+    .grid-row:not(.grid-head) .grid-billed-cell span {
+        display: inline;
+    }
+}
+
+/* =========================== Captured payments =========================== */
+.capture-inbox {
+    padding: 1.25rem;
+    margin-bottom: 1.5rem;
+    border-color: rgba(245, 158, 11, 0.35);
+    background: linear-gradient(180deg, rgba(245, 158, 11, 0.09), var(--surface) 55%);
+}
+
+.capture-inbox-sub {
+    font-size: 0.82rem;
+    color: var(--muted);
+    margin: -0.35rem 0 0.85rem;
+}
+
+.capture-item {
+    padding: 0.8rem 0.9rem;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--r-md);
+    margin-bottom: 0.6rem;
+    transition: opacity 0.18s ease;
+}
+
+.capture-item.is-busy {
+    opacity: 0.55;
+    pointer-events: none;
+}
+
+.capture-item-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.75rem;
+}
+
+.capture-item-what {
+    min-width: 0;
+}
+
+.capture-item-merchant {
+    font-weight: 650;
+    color: var(--text);
+    overflow-wrap: anywhere;
+}
+
+.capture-item-meta {
+    font-size: 0.78rem;
+    color: var(--muted);
+    margin-top: 0.1rem;
+}
+
+.capture-item-amount {
+    font-family: var(--font-num);
+    font-weight: 750;
+    font-size: 1.05rem;
+    color: var(--text);
+    white-space: nowrap;
+}
+
+.capture-item-match {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.6rem;
+    flex-wrap: wrap;
+    margin-top: 0.6rem;
+    padding: 0.45rem 0.6rem;
+    border-radius: var(--r-sm);
+    background: var(--brand-soft);
+    color: var(--text-2);
+    font-size: 0.8rem;
+}
+
+.capture-item-form {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    flex-wrap: wrap;
+    margin-top: 0.65rem;
+}
+
+.capture-note,
+.capture-type {
+    min-height: 42px;
+    padding: 0.45rem 0.7rem;
+    border: 1.5px solid var(--border-strong);
+    border-radius: var(--r-sm);
+    /* 16px keeps iOS Safari from zooming the viewport on focus */
+    font-size: 16px;
+    font-family: inherit;
+    color: var(--text);
+    background: var(--surface-2);
+}
+
+.capture-note {
+    flex: 1 1 12rem;
+    min-width: 0;
+}
+
+.capture-type {
+    flex: 0 1 9rem;
+    min-width: 0;
+}
+
+.capture-note:focus,
+.capture-type:focus {
+    outline: none;
+    border-color: var(--brand-1);
+    box-shadow: var(--ring);
+    background: var(--surface);
+}
+
+.capture-billed {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    font-size: 0.82rem;
+    color: var(--text-2);
+    cursor: pointer;
+}
+
+.capture-billed .capture-billed-input {
+    width: 18px;
+    height: 18px;
+    accent-color: var(--brand-1);
+}
+
+.capture-item-actions {
+    display: flex;
+    gap: 0.3rem;
+    margin-left: auto;
+}
+
+/* ---- setup window ---- */
+.capture-intro {
+    margin: 0 0 1rem;
+}
+
+.capture-field {
+    margin-bottom: 1rem;
+}
+
+.capture-field > label {
+    display: block;
+    font-weight: 600;
+    font-size: 0.85rem;
+    margin-bottom: 0.35rem;
+    color: var(--text);
+}
+
+.copy-row {
+    display: flex;
+    gap: 0.4rem;
+}
+
+.copy-row input,
+.capture-field textarea {
+    flex: 1;
+    min-width: 0;
+    width: 100%;
+    padding: 0.55rem 0.7rem;
+    border: 1.5px solid var(--border-strong);
+    border-radius: var(--r-sm);
+    /* 16px keeps iOS Safari from zooming the viewport on focus */
+    font-size: 16px;
+    font-family: inherit;
+    color: var(--text);
+    background: var(--surface-2);
+}
+
+.copy-row input {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 16px;
+}
+
+.capture-field textarea {
+    resize: vertical;
+    min-height: 4.5rem;
+}
+
+.capture-test-actions {
+    display: flex;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+    margin-top: 0.5rem;
+}
+
+.capture-guides details {
+    border: 1px solid var(--border);
+    border-radius: var(--r-md);
+    padding: 0.6rem 0.85rem;
+    margin-bottom: 0.5rem;
+    background: var(--surface-2);
+}
+
+.capture-guides summary {
+    cursor: pointer;
+    font-weight: 650;
+    font-size: 0.88rem;
+    color: var(--text);
+}
+
+.capture-guides ol {
+    margin: 0.6rem 0 0.2rem 1.1rem;
+    padding: 0;
+    font-size: 0.84rem;
+    color: var(--text-2);
+    line-height: 1.55;
+}
+
+.capture-guides li {
+    margin-bottom: 0.35rem;
+}
+
+.capture-guides code,
+.capture-field code {
+    font-size: 0.8em;
+    overflow-wrap: anywhere;
+}
+
+/* The Add form is filing a captured payment. */
+.form-capture-banner {
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+    margin-bottom: 1rem;
+    padding: 0.6rem 0.85rem;
+    border-radius: var(--r-md);
+    background: rgba(245, 158, 11, 0.12);
+    color: var(--amber-ink);
+    font-size: 0.85rem;
+    font-weight: 600;
+}
+
+/* =========================== Help =========================== */
+.help-content {
+    max-width: 720px;
+}
+
+.help-lead {
+    color: var(--text-2);
+    font-size: 0.92rem;
+    line-height: 1.6;
+    margin: 0 0 1rem;
+}
+
+.help-toc {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin-bottom: 1rem;
+}
+
+.help-section {
+    border: 1px solid var(--border);
+    border-radius: var(--r-md);
+    background: var(--surface-2);
+    padding: 0.75rem 1rem;
+    margin-bottom: 0.6rem;
+    scroll-margin-top: 1rem;
+}
+
+.help-section > summary {
+    cursor: pointer;
+    font-weight: 700;
+    font-size: 0.95rem;
+    color: var(--text);
+}
+
+.help-section[open] > summary {
+    margin-bottom: 0.6rem;
+}
+
+.help-section p,
+.help-section li {
+    font-size: 0.88rem;
+    line-height: 1.6;
+    color: var(--text-2);
+}
+
+.help-section p {
+    margin: 0 0 0.6rem;
+}
+
+.help-section ol,
+.help-section ul {
+    margin: 0 0 0.6rem 1.15rem;
+    padding: 0;
+}
+
+.help-section li {
+    margin-bottom: 0.4rem;
+}
+
+.help-section li ul {
+    margin-top: 0.35rem;
+}
+
+.help-section strong {
+    color: var(--text);
+}
+
+.help-section code {
+    font-size: 0.82em;
+    overflow-wrap: anywhere;
+}
+
+.help-note {
+    font-size: 0.82rem !important;
+    color: var(--muted) !important;
+}
+
+.setup-checks {
+    margin-bottom: 0.75rem;
+}
+
+.setup-check {
+    display: flex;
+    gap: 0.6rem;
+    align-items: flex-start;
+    padding: 0.55rem 0.7rem;
+    border-radius: var(--r-sm);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    margin-bottom: 0.4rem;
+}
+
+.setup-mark {
+    flex: none;
+    width: 1.5rem;
+    height: 1.5rem;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+    font-size: 0.8rem;
+    background: var(--surface-3);
+    color: var(--muted);
+}
+
+.setup-check.is-ok .setup-mark {
+    background: rgba(16, 185, 129, 0.15);
+    color: var(--green-ink);
+}
+
+.setup-check.is-missing .setup-mark {
+    background: rgba(239, 68, 68, 0.15);
+    color: var(--red-ink);
+}
+
+.setup-check.is-unknown .setup-mark {
+    background: rgba(245, 158, 11, 0.15);
+    color: var(--amber-ink);
+}
+
+.setup-body {
+    min-width: 0;
+}
+
+.setup-label {
+    font-weight: 600;
+    font-size: 0.88rem;
+    color: var(--text);
+}
+
+.setup-fix {
+    display: block;
+    margin-top: 0.3rem;
+    padding: 0.4rem 0.55rem;
+    border-radius: var(--r-sm);
+    background: var(--surface-3);
+    font-size: 0.78rem;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.setup-hint {
+    margin-top: 0.2rem;
+    font-size: 0.8rem;
+    color: var(--muted);
+}
