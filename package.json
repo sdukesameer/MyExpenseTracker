@@ -10,6 +10,6 @@
         "audit": "node tests/audit.js"
     },
     "devDependencies": {
-        "puppeteer-core": "^24.0.0"
+        "puppeteer-core": "^26.0.0"
     }
 }
