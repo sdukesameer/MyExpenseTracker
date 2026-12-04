@@ -33,7 +33,7 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
     <script src="https://unpkg.com/@supabase/supabase-js@2.39.0/dist/umd/supabase.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-    <link href="style.css?v=1.2.0" rel="stylesheet" />
+    <link href="style.css?v=1.3.0" rel="stylesheet" />
 </head>
 
 <body>
@@ -255,8 +255,14 @@
                         <button class="user-menu-item" onclick="showImportExpenses(); closeUserMenu();" role="menuitem">
                             <span class="umi-icon">📥</span> Import Expenses
                         </button>
+                        <button class="user-menu-item" onclick="showCaptureModal(); closeUserMenu();" role="menuitem">
+                            <span class="umi-icon">📲</span> Auto-capture
+                        </button>
                         <button class="user-menu-item" onclick="showSettingsModal(); closeUserMenu();" role="menuitem">
                             <span class="umi-icon">⚙️</span> Settings
+                        </button>
+                        <button class="user-menu-item" onclick="showHelpModal(); closeUserMenu();" role="menuitem">
+                            <span class="umi-icon">❓</span> Help
                         </button>
                         <div class="user-menu-sep"></div>
                         <button class="user-menu-item" id="admin-menu-item" style="display: none;"
@@ -350,6 +356,17 @@
                 </div>
             </div>
 
+            <!-- ============ Captured payments waiting for a note ============ -->
+            <section class="card capture-inbox" id="capture-inbox" style="display: none;">
+                <div class="section-head">
+                    <h3 class="card-title" id="capture-inbox-title">Payments to file</h3>
+                    <button class="btn btn-small btn-secondary" type="button"
+                        onclick="showCaptureModal()">Set up</button>
+                </div>
+                <p class="capture-inbox-sub">Picked up from your bank's messages. Say what each one was for.</p>
+                <div id="capture-inbox-list"></div>
+            </section>
+
             <!-- ============ Recurring due ============ -->
             <section class="card recurring-due" id="recurring-due" style="display: none;">
                 <div class="section-head">
@@ -396,6 +413,12 @@
                 <div class="form-divider"><span>or fill in the details</span></div>
 
                 <form id="expense-form">
+                    <!-- Shown while the form holds a captured bank payment, so
+                         it is clear that saving will file that payment. -->
+                    <div class="form-capture-banner" id="form-capture-banner" style="display: none;">
+                        <span id="form-capture-text"></span>
+                        <button type="button" class="link-inline" onclick="clearFormCapture()">Not this one</button>
+                    </div>
                     <div class="form-group">
                         <label for="note">Note</label>
                         <input id="note" required placeholder="Summary / description" type="text" maxlength="500"
@@ -558,6 +581,282 @@
         </div>
     </div>
 
+    <!-- ============ Auto-capture Modal ============ -->
+    <div class="modal" id="capture-modal">
+        <div class="modal-content modal-sm">
+            <button class="close-modal" onclick="closeCaptureModal()" aria-label="Close">
+                <svg class="icon"><use href="#i-close" /></svg>
+            </button>
+            <h3>Auto-capture payments</h3>
+            <p class="setting-desc capture-intro">Your phone forwards each bank SMS or alert email here. The
+                amount, the shop and the date are read from it — plain pattern matching, no AI, nothing
+                paid — and it waits on the dashboard until you say what it was for. Nothing is filed by
+                itself.</p>
+
+            <div id="capture-alert"></div>
+            <div id="capture-config-note" class="alert alert-error" style="display: none;"></div>
+            <p id="capture-setup-loading" class="muted-sm" style="display: none;">Checking…</p>
+
+            <div id="capture-setup-missing" style="display: none;">
+                <div class="alert alert-info">One-time setup: run <code>supabase/capture.sql</code> in the
+                    Supabase SQL editor (Dashboard → SQL Editor → New query → paste → Run), then open this
+                    window again.</div>
+            </div>
+
+            <div id="capture-setup-body" style="display: none;">
+                <div class="capture-field">
+                    <label for="capture-url">Send messages to</label>
+                    <div class="copy-row">
+                        <input id="capture-url" type="text" readonly />
+                        <button type="button" class="btn btn-small btn-secondary"
+                            onclick="copyCaptureField('capture-url')">Copy</button>
+                    </div>
+                </div>
+                <div class="capture-field">
+                    <label for="capture-key">Your key</label>
+                    <div class="copy-row">
+                        <input id="capture-key" type="text" readonly />
+                        <button type="button" class="btn btn-small btn-secondary"
+                            onclick="copyCaptureField('capture-key')">Copy</button>
+                    </div>
+                    <p class="setting-desc">Send it as <code>Authorization: Bearer &lt;key&gt;</code>, or add
+                        <code>?key=&lt;key&gt;</code> to the address for tools that cannot set a header. It
+                        can only add to your list, never read it — but keep it to yourself.
+                        <button type="button" class="link-inline" onclick="rotateCaptureKey()">Make a new
+                            key</button></p>
+                </div>
+
+                <div class="setting-row">
+                    <div class="setting-copy">
+                        <div class="setting-title">Notify me on this device</div>
+                        <p class="setting-desc" id="capture-push-desc">Checking…</p>
+                    </div>
+                    <button type="button" class="switch" id="capture-push-switch"
+                        onclick="toggleCapturePush()" role="switch" aria-checked="false"
+                        aria-label="Notify me on this device"></button>
+                </div>
+
+                <div class="capture-field">
+                    <label for="capture-test-text">Try it with a real message</label>
+                    <textarea id="capture-test-text" rows="3" maxlength="5000"
+                        placeholder="Paste a bank SMS or alert email here"></textarea>
+                    <div class="capture-test-actions">
+                        <button type="button" class="btn btn-small" id="capture-test-btn"
+                            onclick="captureFromPaste()">Capture it</button>
+                        <button type="button" class="btn btn-small btn-secondary" id="capture-sample-btn"
+                            onclick="sendCaptureSample()">Send a ₹1 sample</button>
+                    </div>
+                </div>
+
+                <div class="capture-guides">
+                    <details>
+                        <summary>iPhone — a Shortcuts automation</summary>
+                        <ol>
+                            <li>Shortcuts → <strong>Automation</strong> → <strong>+</strong> →
+                                <strong>Message</strong>.</li>
+                            <li><em>Message Contains</em>: <code>debited</code>. Make one more each for
+                                <code>spent</code> and <code>sent</code> if your bank words it that way.</li>
+                            <li>Choose <strong>Run Immediately</strong>.</li>
+                            <li>Add the action <strong>Get Contents of URL</strong>: the address above,
+                                Method <strong>POST</strong>, a header <code>Authorization</code> =
+                                <code>Bearer</code> + your key, Request Body <strong>JSON</strong> with a
+                                field <code>text</code> set to <em>Shortcut Input</em> and a field
+                                <code>source</code> = <code>sms</code>.</li>
+                        </ol>
+                    </details>
+                    <details>
+                        <summary>Android — MacroDroid (free)</summary>
+                        <ol>
+                            <li>New macro. Trigger: <strong>SMS Received</strong>, content contains
+                                <code>debited</code> (or your bank's sender).</li>
+                            <li>Action: <strong>HTTP Request</strong>, POST to the address above, header
+                                <code>Authorization: Bearer</code> + your key, body type
+                                <code>text/plain</code>, body <code>[sms_message]</code>.</li>
+                        </ol>
+                        <p class="setting-desc">Or share any bank message to this app once it is installed
+                            — it lands here the same way.</p>
+                    </details>
+                    <details>
+                        <summary>Bank alert emails — Gmail (free)</summary>
+                        <ol>
+                            <li>Open <strong>script.google.com</strong> → New project, and paste in
+                                <code>scripts/gmail-capture.gs</code> from this project.</li>
+                            <li>Put the address and key above into <code>CAPTURE_URL</code> and
+                                <code>CAPTURE_KEY</code>.</li>
+                            <li>Run <code>installTrigger</code> once and allow access. It checks every ten
+                                minutes from then on.</li>
+                        </ol>
+                    </details>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============ Help Modal ============ -->
+    <div class="modal" id="help-modal">
+        <div class="modal-content help-content">
+            <button class="close-modal" onclick="closeHelpModal()" aria-label="Close">
+                <svg class="icon"><use href="#i-close" /></svg>
+            </button>
+            <h3>Help</h3>
+            <p class="help-lead">Expense Tracker keeps a log of what you spend, holds it against a monthly
+                budget, and shows you where the money went. It works offline, installs like an app, and can
+                pick up payments from your bank's messages so the ones you forget still get logged.</p>
+
+            <nav class="help-toc" aria-label="Help topics">
+                <button type="button" class="chip" onclick="helpJump('help-start')">Start here</button>
+                <button type="button" class="chip" onclick="helpJump('help-adding')">Adding</button>
+                <button type="button" class="chip" onclick="helpJump('help-capture')">Auto-capture</button>
+                <button type="button" class="chip" onclick="helpJump('help-budget')">Budgets</button>
+                <button type="button" class="chip" onclick="helpJump('help-import')">Import</button>
+                <button type="button" class="chip" onclick="helpJump('help-more')">Insights &amp; more</button>
+                <button type="button" class="chip" id="help-toc-setup" style="display: none;"
+                    onclick="helpJump('help-setup')">Site setup</button>
+            </nav>
+
+            <details class="help-section" id="help-start" open>
+                <summary>Start here — your first five minutes</summary>
+                <ol>
+                    <li><strong>Check your types.</strong> Food, Travel and the rest are the categories every
+                        expense goes under. Use <strong>+</strong>, <strong>✎</strong> and
+                        <strong>−</strong> beside the Type box to add, rename or remove them.</li>
+                    <li><strong>Set a budget.</strong> <button type="button" class="link-inline"
+                            onclick="helpGo('budget')">Set Budget</button> at the top. Split it into billed and
+                        unbilled, or switch that off in Settings for one simple total.</li>
+                    <li><strong>Add an expense.</strong> Type <code>450 lunch swiggy</code> into the ⚡ box and
+                        press Add — or fill in the form below it.</li>
+                    <li><strong>Install it.</strong> iPhone: Safari → Share → <em>Add to Home Screen</em>.
+                        Android: Chrome menu → <em>Install app</em>. It then opens like an app, works with no
+                        signal, and (on iPhone) can show notifications.</li>
+                    <li><strong>Stop missing payments.</strong> Set up <button type="button" class="link-inline"
+                            onclick="helpGo('capture')">Auto-capture</button> once and your bank's messages
+                        turn into a short "what was this for?" list.</li>
+                </ol>
+            </details>
+
+            <details class="help-section" id="help-adding">
+                <summary>Adding and editing expenses</summary>
+                <ul>
+                    <li><strong>Quick add (⚡).</strong> Any order: <code>450 lunch swiggy</code>,
+                        <code>swiggy 450</code>, <code>1.2k flight</code>. The number is the amount, words that
+                        match a type are the type, the rest is the note. If it cannot tell the type it fills
+                        the form and asks. The 🎤 lets you say it instead.</li>
+                    <li><strong>One-tap chips</strong> appear for things you log often, like
+                        <em>Chai ₹20</em>. One tap files it, with an Undo.</li>
+                    <li><strong>The form.</strong> Typing a note offers your past notes, and the type and
+                        amount follow from it. The amount box does sums: <code>120+80+45</code>. The chips
+                        under it are amounts you have actually spent on that type.</li>
+                    <li><strong>The date stays where you put it.</strong> After Add Expense the date is kept, so
+                        a missed day is picked once for all its expenses. It turns amber while it is not today,
+                        and quick add uses it too. <em>Today</em> puts it back; reloading the page does as
+                        well.</li>
+                    <li><strong>Scan receipt</strong> reads a delivery-app order screenshot into a list you
+                        can untick, then fills the amount and note.</li>
+                    <li><strong>Recent Expenses:</strong> the copy button fills the form with that expense so
+                        you can change it before saving; the pencil edits in place (then <em>Save
+                        Changes</em>); the bin deletes, with an Undo. <em>Edit / Analytics</em> has the full
+                        list with filters.</li>
+                    <li>Adding the same amount and type on the same day as one already logged asks before
+                        saving it twice.</li>
+                </ul>
+            </details>
+
+            <details class="help-section" id="help-capture">
+                <summary>Auto-capture — let the bank remind you</summary>
+                <p>Your bank sends a message for every UPI or card payment. Forward those here and each one
+                    waits on the dashboard as <em>₹450 · SWIGGY — what was it for?</em> Nothing is saved
+                    until you say what it was.</p>
+                <p><strong>Setting it up (once):</strong></p>
+                <ol>
+                    <li>Open <button type="button" class="link-inline" onclick="helpGo('capture')">Auto-capture</button>
+                        from the menu under your initial. Copy the <em>address</em> and your
+                        <em>key</em>.</li>
+                    <li>Choose how messages get here — the window has the steps for each:
+                        <ul>
+                            <li><strong>iPhone:</strong> a Shortcuts automation that runs when a message
+                                containing <code>debited</code> arrives.</li>
+                            <li><strong>Android:</strong> MacroDroid (free), or share a bank message to
+                                the installed app.</li>
+                            <li><strong>Bank emails:</strong> a free Google Apps Script that checks Gmail every
+                                ten minutes.</li>
+                        </ul>
+                    </li>
+                    <li>Switch on <em>Notify me on this device</em> to get a buzz for each payment (on iPhone,
+                        only from the Home Screen app).</li>
+                    <li>Paste a real bank message into the test box, or send the ₹1 sample, to see it
+                        work.</li>
+                </ol>
+                <p><strong>Every day:</strong> type what it was for — the type is guessed, and a shop you have
+                    named before comes back filled in — then ✓. <strong>✎</strong> finishes it in the full
+                    form (to change the date or amount). <strong>✕</strong> is for things that are not
+                    spending, like a transfer to your own account. If you already typed it in by hand,
+                    <em>Same one</em> links them instead of logging it twice.</p>
+                <p class="help-note">OTPs, refunds, money coming in, reminders and failed payments are
+                    ignored. The key can only add to your list — it cannot read anything — but keep it to
+                    yourself, and make a new one if it leaks.</p>
+            </details>
+
+            <details class="help-section" id="help-budget">
+                <summary>Budgets, alerts and recurring expenses</summary>
+                <ul>
+                    <li><strong>Budget</strong> is per month. In the Budget window, <code>‹ ›</code> move to
+                        any other month, so a past month can be set or corrected and next month set ahead.
+                        The dashboard always shows this month, with what is left per day.</li>
+                    <li><strong>Billed / unbilled</strong> splits money you will claim back from money you
+                        will not. Turn it off in Settings for one total.</li>
+                    <li><strong>Alerts</strong> (Budget → Alerts): add levels like 50% or 100% of a budget.
+                        Each warns you once a month, the first time it is crossed.</li>
+                    <li><strong>Recurring</strong> (menu): rent, EMIs, subscriptions. When one is due it is
+                        offered on the dashboard to add or skip — never added behind your back.</li>
+                </ul>
+            </details>
+
+            <details class="help-section" id="help-import">
+                <summary>Importing a batch</summary>
+                <ul>
+                    <li><strong>From a file:</strong> CSV or Excel with the columns <code>Date, Type, Note,
+                            Amount, Billed</code> — the same ones the Excel export writes. Or copy the cells
+                        in Excel/Sheets and press <kbd>Ctrl</kbd>+<kbd>V</kbd> in the window.</li>
+                    <li><strong>Type them in:</strong> a grid of rows. Fill one, press copy (or
+                        <kbd>Ctrl</kbd>+<kbd>D</kbd>) and change only what differs — ten coffees are one row
+                        and nine copies. <kbd>Enter</kbd> on the last row adds another. Rows are kept on the
+                        device until imported.</li>
+                    <li><strong>Next</strong> checks every row and shows what is wrong. Only valid rows are
+                        uploaded; typed rows that failed go back to the grid, marked, to fix.</li>
+                </ul>
+                <button type="button" class="btn btn-small btn-secondary" onclick="helpGo('import')">Open
+                    Import</button>
+            </details>
+
+            <details class="help-section" id="help-more">
+                <summary>Insights, search, export, offline</summary>
+                <ul>
+                    <li><strong>Spending Insights</strong> (menu): a calendar of daily spend, month by month,
+                        trends and how fast you are spending against last month.</li>
+                    <li><strong>Search</strong>: press <kbd>/</kbd> anywhere.</li>
+                    <li><strong>Export</strong>: <em>Edit / Analytics</em> → Excel, for any date range and
+                        filter. <strong>Full backup</strong>: Settings → Download backup, everything as one
+                        file.</li>
+                    <li><strong>Offline</strong>: an expense added with no signal is kept on the device,
+                        marked PENDING, and sent when you are back online.</li>
+                    <li><strong>Keys</strong>: <kbd>n</kbd> new expense, <kbd>/</kbd> search, <kbd>?</kbd>
+                        this help, <kbd>Esc</kbd> close.</li>
+                </ul>
+            </details>
+
+            <!-- Only for an admin: what the site itself needs, checked live. -->
+            <details class="help-section" id="help-setup" style="display: none;">
+                <summary>Site setup — for whoever runs this site</summary>
+                <p>What this deployment has, checked just now. Anything marked ✕ is switched off for every
+                    user until it is fixed. Commands assume the Supabase and Netlify CLIs are installed and
+                    signed in; <code>./scripts/db</code> wraps the database ones.</p>
+                <div id="help-setup-checks" class="setup-checks"></div>
+                <button type="button" class="btn btn-small btn-secondary" onclick="runSetupChecks()">Check
+                    again</button>
+            </details>
+        </div>
+    </div>
+
     <!-- ============ Change Password Modal ============ -->
     <div class="modal" id="change-password-modal">
         <div class="modal-content modal-sm">
@@ -590,6 +889,16 @@
             <h3>Import Expenses</h3>
 
             <div id="import-step-upload">
+                <div class="tabs" role="tablist">
+                    <button type="button" class="tab active" id="import-tab-btn-file" role="tab"
+                        aria-selected="true" onclick="switchImportTab('file')">From a file</button>
+                    <button type="button" class="tab" id="import-tab-btn-grid" role="tab"
+                        aria-selected="false" onclick="switchImportTab('grid')">Type them in</button>
+                </div>
+
+                <div id="import-alert"></div>
+
+                <div id="import-tab-file">
                 <div class="import-instructions">
                     <p><strong>File format:</strong> the first row (header) must contain exactly these columns, in
                         any order:</p>
@@ -607,8 +916,6 @@
                     <a href="#" id="download-sample-csv" class="sample-csv-link">⬇ Download sample CSV</a>
                 </div>
 
-                <div id="import-alert"></div>
-
                 <div class="import-dropzone" id="import-dropzone" tabindex="0" role="button">
                     <input type="file" id="import-file-input" accept=".csv,.xlsx,.xls" hidden />
                     <div class="import-dropzone-icon">📄</div>
@@ -617,6 +924,40 @@
                     <p class="muted-sm">CSV, XLSX or XLS — or copy the cells
                         straight out of Excel and press
                         <kbd>Ctrl</kbd>+<kbd>V</kbd></p>
+                </div>
+                </div>
+
+                <!-- Rows typed straight in, for a batch that never lived in a
+                     spreadsheet. Copy a row and change only what differs:
+                     ten coffees are one row and nine copies with a new note. -->
+                <div id="import-tab-grid" style="display: none;">
+                    <p class="muted-sm grid-entry-hint">Fill in a row, then copy it with
+                        <svg class="icon icon-inline" aria-hidden="true"><use href="#i-copy" /></svg>
+                        and change only what differs. <kbd>Ctrl</kbd>+<kbd>D</kbd> copies the row
+                        you are in; <kbd>Enter</kbd> on the last row adds a new one. Rows are kept on
+                        this device until they are imported.</p>
+                    <div class="grid-entry" id="grid-entry" role="table" aria-label="Expenses to import">
+                        <div class="grid-row grid-head" role="row">
+                            <span role="columnheader" class="grid-num">#</span>
+                            <span role="columnheader">Date</span>
+                            <span role="columnheader">Type</span>
+                            <span role="columnheader">Note</span>
+                            <span role="columnheader">Amount</span>
+                            <span role="columnheader" class="grid-billed-cell">Billed</span>
+                            <span role="columnheader" class="sr-only">Actions</span>
+                        </div>
+                        <div id="grid-entry-rows" role="rowgroup"></div>
+                    </div>
+                    <div class="grid-entry-foot">
+                        <button type="button" class="btn btn-small btn-secondary" onclick="addGridRow()">
+                            <svg class="icon"><use href="#i-plus" /></svg> Add row</button>
+                        <span class="grid-entry-total" id="grid-entry-total" aria-live="polite"></span>
+                    </div>
+                    <div class="import-review-actions">
+                        <button class="btn btn-secondary" type="button" onclick="clearGridRows()">Clear all</button>
+                        <button class="btn" type="button" id="grid-next-btn" onclick="reviewGridRows()">Next:
+                            check rows</button>
+                    </div>
                 </div>
             </div>
 
@@ -649,10 +990,11 @@
                         <tbody id="import-preview-body"></tbody>
                     </table>
                 </div>
-                <p class="muted-sm" style="margin: 0.75rem 0 1rem;">Only rows marked ✓ Valid will be uploaded. Fix
-                    and re-upload the file if you'd like to correct failed rows first.</p>
+                <p class="muted-sm" id="import-review-note" style="margin: 0.75rem 0 1rem;">Only rows marked ✓ Valid
+                    will be uploaded. Fix and re-upload the file if you'd like to correct failed rows first.</p>
                 <div class="import-review-actions">
-                    <button class="btn btn-secondary" type="button" onclick="cancelImportReview()">Cancel</button>
+                    <button class="btn btn-secondary" type="button" id="import-review-back"
+                        onclick="cancelImportReview()">Cancel</button>
                     <button class="btn" type="button" id="confirm-import-btn" onclick="confirmImportUpload()">Confirm
                         &amp; Upload Valid Rows</button>
                 </div>
@@ -777,6 +1119,21 @@
             </div>
 
             <div id="budget-tab-amounts">
+                <!-- Any month, not just this one: a month that went by without a
+                     budget, or with the wrong one, can be put right afterwards. -->
+                <div class="insights-month budget-month-nav">
+                    <button type="button" class="heat-nav" id="budget-month-prev"
+                        onclick="shiftBudgetMonth(-1)" aria-label="Previous month"
+                        title="Previous month">&lsaquo;</button>
+                    <div class="insights-month-label" id="budget-month-label" aria-live="polite"></div>
+                    <button type="button" class="heat-nav" id="budget-month-next"
+                        onclick="shiftBudgetMonth(1)" aria-label="Next month"
+                        title="Next month">&rsaquo;</button>
+                </div>
+                <div class="budget-month-today-row">
+                    <button type="button" class="link-inline" id="budget-month-today"
+                        style="display: none;" onclick="budgetMonthToday()">Back to this month</button>
+                </div>
                 <form id="budget-form">
                     <div class="form-group" id="budget-total-group" style="display:none;">
                         <label for="total-budget-amount">Monthly budget amount</label>
@@ -1028,12 +1385,14 @@
          offline.js, scan.js and admin.js next: script.js calls into all three,
          and MODAL_CLOSERS names their close functions without a forward
          reference. -->
-    <script src="config.js?v=1.2.0"></script>
-    <script src="voice.js?v=1.2.0"></script>
-    <script src="offline.js?v=1.2.0"></script>
-    <script src="scan.js?v=1.2.0"></script>
-    <script src="admin.js?v=1.2.0"></script>
-    <script src="script.js?v=1.2.0"></script>
+    <script src="config.js?v=1.3.0"></script>
+    <script src="voice.js?v=1.3.0"></script>
+    <script src="offline.js?v=1.3.0"></script>
+    <script src="scan.js?v=1.3.0"></script>
+    <script src="capture.js?v=1.3.0"></script>
+    <script src="help.js?v=1.3.0"></script>
+    <script src="admin.js?v=1.3.0"></script>
+    <script src="script.js?v=1.3.0"></script>
 </body>
 
 </html>

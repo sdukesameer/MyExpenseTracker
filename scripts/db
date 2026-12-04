@@ -1,0 +1,128 @@
+#!/usr/bin/env bash
+# ---------------------------------------------------------------------------
+#  Expense Tracker database helper
+#
+#  Wraps the few Supabase CLI commands this project needs, so none of them
+#  have to be remembered. Run ./scripts/db with no arguments to see them.
+#
+#  Needs the Supabase CLI, signed in once with `supabase login`. No
+#  `supabase link` and no database password: every command names the project
+#  with --remote, and the ref comes from config.js (or SUPABASE_REF).
+#
+#  This project has no migration chain — the schema is a handful of
+#  re-runnable .sql files — so `supabase db push` is deliberately not used.
+#  It would find no supabase/migrations/, report nothing to push, and read
+#  like success while nothing reached the server.
+# ---------------------------------------------------------------------------
+set -euo pipefail
+
+cd "$(dirname "$0")/.."
+
+project_ref() {
+  if [ -n "${SUPABASE_REF:-}" ]; then
+    echo "$SUPABASE_REF"
+  elif [ -f supabase/.temp/project-ref ]; then
+    cat supabase/.temp/project-ref
+  else
+    # https://<ref>.supabase.co in the committed config.
+    sed -n "s/.*SUPABASE_URL: *'https:\/\/\([a-z0-9]\{20\}\)\.supabase\.co'.*/\1/p" config.js | head -1
+  fi
+}
+
+REF="$(project_ref)"
+
+require_cli() {
+  if ! command -v supabase >/dev/null 2>&1; then
+    echo "The Supabase CLI is not installed: brew install supabase/tap/supabase" >&2
+    exit 1
+  fi
+  if [ -z "$REF" ]; then
+    echo "No project ref. Set SUPABASE_REF=<ref> or fix SUPABASE_URL in config.js." >&2
+    exit 1
+  fi
+}
+
+# Reads never need a confirmation; writes to a hosted project always do,
+# and the CLI asks for it itself unless --yes is passed through.
+read_query() {
+  supabase db query --remote="$REF" --read-only "$1"
+}
+
+case "${1:-}" in
+
+status)
+  require_cli
+  echo "Checking project $REF (read-only)…"
+  read_query "
+    select piece, case when present then 'yes' else 'MISSING — ' || fix end as present
+    from (values
+      ('expenses, types, budgets, profiles',
+        to_regclass('public.expenses') is not null and to_regclass('public.expense_types') is not null
+        and to_regclass('public.user_budgets') is not null and to_regclass('public.user_profiles') is not null,
+        'README → Database Schema'),
+      ('recurring expenses', to_regclass('public.recurring_expenses') is not null,
+        'README → Optional migration — recurring expenses'),
+      ('settings sync column', exists (select 1 from information_schema.columns
+        where table_schema = 'public' and table_name = 'user_profiles' and column_name = 'settings'),
+        'README → Optional migration — cross-device settings'),
+      ('admin panel', to_regclass('public.admin_audit') is not null, './scripts/db apply admin'),
+      ('auto-capture', to_regclass('public.captured_expenses') is not null
+        and to_regclass('public.capture_keys') is not null, './scripts/db apply capture'),
+      ('phone notifications', to_regclass('public.push_subscriptions') is not null,
+        './scripts/db apply capture')
+    ) as checks(piece, present, fix)"
+  ;;
+
+apply)
+  require_cli
+  shift
+  target="${1:-}"
+  case "$target" in
+    capture) file=supabase/capture.sql ;;
+    admin)   file=supabase/admin.sql ;;
+    *.sql)   file="$target" ;;
+    *)
+      echo "Usage: ./scripts/db apply capture|admin|<file.sql> [--yes]" >&2
+      exit 1 ;;
+  esac
+  shift || true
+  [ -f "$file" ] || { echo "No such file: $file" >&2; exit 1; }
+  echo "Applying ${file} to project ${REF}…"
+  # Each of these files is written to be re-run: create … if not exists,
+  # drop policy if exists before create, create or replace function.
+  supabase db query --remote="$REF" -f "$file" "$@"
+  echo
+  echo "Done. Check with: ./scripts/db status"
+  ;;
+
+query)
+  require_cli
+  shift
+  [ -n "${1:-}" ] || { echo 'Usage: ./scripts/db query "select …" [--yes]' >&2; exit 1; }
+  sql="$1"; shift
+  supabase db query --remote="$REF" "$sql" "$@"
+  ;;
+
+read)
+  require_cli
+  shift
+  [ -n "${1:-}" ] || { echo 'Usage: ./scripts/db read "select …"' >&2; exit 1; }
+  read_query "$1"
+  ;;
+
+*)
+  cat <<HELP
+Expense Tracker database helper — project ${REF:-<none>}
+
+  ./scripts/db status              what this database has, and what to run for the rest
+  ./scripts/db apply capture       auto-capture + phone notifications (supabase/capture.sql)
+  ./scripts/db apply admin         the admin panel (supabase/admin.sql)
+  ./scripts/db apply <file.sql>    any other re-runnable SQL file
+  ./scripts/db read "select …"     a read-only query, no confirmation needed
+  ./scripts/db query "…"           anything else — the CLI asks before it writes
+
+Needs: supabase login (once). No link or database password is required.
+Set SUPABASE_REF=<ref> to point at a different project than config.js.
+HELP
+  ;;
+esac

@@ -546,6 +546,8 @@ const MODAL_CLOSERS = {
     'recurring-modal': closeRecurringModal,
     'change-password-modal': closeChangePasswordModal,
     'scan-modal': closeScanModal,
+    'capture-modal': closeCaptureModal,
+    'help-modal': closeHelpModal,
     'admin-modal': closeAdminModal
 };
 
@@ -878,6 +880,9 @@ document.addEventListener('keydown', function (event) {
     } else if (event.key === 'n' || event.key === 'N') {
         event.preventDefault();
         focusAddExpense();
+    } else if (event.key === '?') {
+        event.preventDefault();
+        showHelpModal();
     }
 });
 
@@ -1134,6 +1139,13 @@ function closeChangePasswordModal() {
 async function logout() {
     isAdminUser = false;
     show('admin-menu-item', false);
+    // While still signed in, so the server forgets this device too: the next
+    // person to sign in here must not get your payment notifications.
+    await forgetCapturePush();
+    captureKey = null;
+    capturedPending = [];
+    clearFormCapture();
+    renderCaptureInbox();
     try {
         const { error } = await supabase.auth.signOut();
         if (error) console.error('Logout error:', error);
@@ -1196,13 +1208,25 @@ async function showDashboard() {
     loadFiredAlerts();
     applyBillingMode();
 
-    // Amount prefilled by the SMS automation shortcut.
+    // ?capture=<id> from a tapped notification, ?share_text= from the share
+    // sheet. Read before the URL is cleared below.
     const params = new URLSearchParams(window.location.search);
+    const sharedText = readCaptureParams(params);
+
+    // Amount prefilled by the SMS automation shortcut.
     const prefilledAmount = params.get('amount');
     if (prefilledAmount && !isNaN(prefilledAmount)) {
         $('amount').value = Math.ceil(parseFloat(prefilledAmount));
-        window.history.replaceState({}, document.title, window.location.pathname);
         focusAddExpense();
+    }
+    // Only the parameters handled here are cleared: an email-change link
+    // carries its own (?token=&type=), and those are read elsewhere.
+    const handled = ['amount', 'capture', 'share_title', 'share_text', 'share_url'];
+    if (handled.some(name => params.has(name))) {
+        handled.forEach(name => params.delete(name));
+        const rest = params.toString();
+        window.history.replaceState({}, document.title,
+            window.location.pathname + (rest ? '?' + rest : ''));
     }
 
     $('date').value = todayISO();
@@ -1213,12 +1237,16 @@ async function showDashboard() {
     await loadUserBudget();
     updateBudgetHeader();
     await Promise.all([
-        loadUserTypes(),
+        // The captured list offers your types, so it waits for them.
+        loadUserTypes().then(loadCaptured),
         loadExpenses(),
         updateStatistics(),
         updateBudgetDisplay(),
         loadRecurring()
     ]);
+
+    syncCapturePush();
+    if (sharedText) captureSharedText(sharedText);
 }
 
 function toggleUserMenu(event) {
@@ -2169,6 +2197,10 @@ function updateQuickAddPreview() {
     if (parsed.type) bits.push(typeBadge(parsed.type));
     else if (parsed.note) bits.push('<span class="qa-guess">pick a type</span>');
     if (parsed.note) bits.push(esc(parsed.note));
+    // Quick add files on the form's date, so say so when that is not today.
+    if (workingDate() !== todayISO()) {
+        bits.push('<span class="qa-date">' + esc(formatDate(workingDate())) + '</span>');
+    }
 
     preview.innerHTML = bits.join('<span aria-hidden="true">·</span> ');
 }
@@ -2182,9 +2214,10 @@ async function submitQuickAdd() {
     if (parsed.amount !== null && parsed.type && parsed.note) {
         const saved = await createExpense({
             amount: parsed.amount, note: parsed.note,
-            type: parsed.type, date: todayISO(),
+            type: parsed.type, date: workingDate(),
             billed: trackingBilling() && settings.defaultBilled === true
-        }, 'Added ' + money(parsed.amount) + ' · ' + parsed.type, { warnDuplicate: true });
+        }, 'Added ' + money(parsed.amount) + ' · ' + parsed.type + workingDateSuffix(),
+        { warnDuplicate: true });
         if (saved) {
             input.value = '';
             updateQuickAddPreview();
@@ -2241,13 +2274,32 @@ async function applyPreset(index) {
     // A one-tap chip is the easiest thing in the app to press twice.
     await createExpense({
         amount: preset.amount, note: preset.note, type: preset.type,
-        date: todayISO(), billed: trackingBilling() ? preset.billed : false
-    }, 'Added ' + money(preset.amount) + ' · ' + preset.type, { warnDuplicate: true });
+        date: workingDate(), billed: trackingBilling() ? preset.billed : false
+    }, 'Added ' + money(preset.amount) + ' · ' + preset.type + workingDateSuffix(),
+    { warnDuplicate: true });
 }
 
 function setDateOffset(days) {
     $('date').value = days === 0 ? todayISO() : addDaysISO(todayISO(), days);
     updateDateDisplay();
+}
+
+/**
+ * The date new expenses go on: whatever the form's Date says. It survives
+ * each save (see handleAddExpense), so quick add and the one-tap chips file
+ * on it too — otherwise catching up on yesterday would mean the form and the
+ * quick-add box quietly disagreeing about which day it is.
+ */
+function workingDate() {
+    const field = $('date');
+    const value = field && field.value;
+    return value && splitISO(value) ? value : todayISO();
+}
+
+/** " on 3 Dec" when the working date is not today, else nothing. */
+function workingDateSuffix() {
+    const date = workingDate();
+    return date === todayISO() ? '' : ' on ' + formatDate(date);
 }
 
 function updateDateDisplay() {
@@ -2283,6 +2335,12 @@ function updateDateDisplay() {
     if (input.value === today) display.textContent += ' · Today';
     else if (input.value === addDaysISO(today, -1)) display.textContent += ' · Yesterday';
     else if (input.value > today) display.textContent += ' · Future date';
+
+    // The date is kept between saves now, so one that is not today has to be
+    // visible at a glance — otherwise this morning's catch-up date silently
+    // swallows tonight's dinner.
+    display.classList.toggle('not-today', input.value !== today);
+    updateQuickAddPreview();
 }
 
 function toggleFormBilling() {
@@ -2293,12 +2351,15 @@ function toggleFormBilling() {
     $('billed').checked = active;
 }
 
-function resetBillingToggle() {
+function setFormBilling(on) {
     const toggle = $('form-billed-toggle');
-    const on = trackingBilling() && settings.defaultBilled === true;
     toggle.classList.toggle('active', on);
     toggle.setAttribute('aria-checked', String(on));
     $('billed').checked = on;
+}
+
+function resetBillingToggle() {
+    setFormBilling(trackingBilling() && settings.defaultBilled === true);
 }
 
 /**
@@ -2336,9 +2397,10 @@ async function findSameDayDuplicate(fields) {
  * box, presets and recurring.
  *
  * `opts.warnDuplicate` asks for the same-day check first. It is opt-in
- * because three of the callers repeat an expense on purpose — Repeat this
- * expense, a recurring rule, a CSV import — and being asked "are you sure?"
- * about the thing you just explicitly requested is noise, not a safeguard.
+ * because some callers add an expense they already know about — a recurring
+ * rule, a CSV import, a captured bank payment (which shows its own "already
+ * logged?" match) — and being asked "are you sure?" about the thing you just
+ * explicitly requested is noise, not a safeguard.
  */
 async function createExpense(fields, successMessage, opts) {
     const errors = validateExpenseInput(fields.amount, fields.type, fields.note);
@@ -2422,8 +2484,23 @@ async function handleAddExpense(event) {
         const saved = await createExpense(fields, null, { warnDuplicate: true });
         if (!saved) return;
 
+        // A form that came from a captured payment has now been filed.
+        // An offline add has no server id yet, so it is linked by status only.
+        if (formCaptureId) {
+            const captureId = formCaptureId;
+            clearFormCapture();
+            const expenseId = saved && saved.id && !saved.pending ? saved.id : null;
+            markCaptureAdded(captureId, expenseId, fields);
+        }
+
+        // The date stays where it was. Catching up on a day you missed means
+        // several expenses on that one date, and resetting to today after each
+        // made you pick it again every time. Only a page load goes back to
+        // today — and the date line turns amber while it is not today, so a
+        // date left behind from earlier is hard to miss.
+        const keptDate = $('date').value;
         $('expense-form').reset();
-        $('date').value = todayISO();
+        $('date').value = keptDate;
         $('type').value = type;
         $('type').dataset.chosen = '';
         resetBillingToggle();
@@ -2465,16 +2542,18 @@ async function loadExpenses() {
         if (!data.length) {
             container.innerHTML =
                 '<div class="empty-state"><div class="empty-state-icon">🧾</div>' +
-                '<p>No expenses yet. Add your first one above!</p></div>';
+                '<p>No expenses yet. Add your first one above!</p>' +
+                '<button type="button" class="link-inline" onclick="showHelpModal()">' +
+                'New here? See how it works</button></div>';
             return;
         }
 
-        // Repeat belongs to this list only; everything else — edit in place,
+        // Copy belongs to this list only; everything else — edit in place,
         // the billed toggle, delete — is the shared row.
         const repeat = expense => `
                 <button class="icon-btn tone-indigo repeat-btn" type="button"
-                    title="Repeat this expense today" aria-label="Repeat this expense today"
-                    onclick="duplicateExpense('${attr(expense.id)}')">
+                    title="Copy into the form" aria-label="Copy into the form"
+                    onclick="copyExpenseToForm('${attr(expense.id)}')">
                     <svg class="icon"><use href="#i-copy" /></svg>
                 </button>`;
 
@@ -2506,29 +2585,63 @@ async function loadExpenses() {
     }
 }
 
-async function duplicateExpense(id) {
+/**
+ * Copy a past expense into the Add form — note, type, amount, date and
+ * billing — and stop there. Nothing is saved until you press Add Expense.
+ *
+ * It used to insert a copy dated today straight away, which was only right
+ * when nothing about it had changed. The usual case is the same thing on a
+ * different day or for a different amount, and that meant saving a wrong
+ * row and then editing it.
+ */
+function copyExpenseToForm(id) {
     const container = $('expenses-container');
     const source = (container && container._rows || []).find(row => String(row.id) === String(id))
         || filteredExpenses.find(row => String(row.id) === String(id));
     if (!source) return;
 
-    try {
-        const { error } = await supabase.from('expenses').insert([{
-            user_id: currentUser.id,
-            amount: source.amount,
-            date: todayISO(),
-            type: source.type,
-            note: source.note,
-            billed: trackingBilling() ? source.billed : false
-        }]);
-        if (error) throw error;
+    // A copied expense is not the captured payment the form may have held.
+    clearFormCapture();
+    fillExpenseForm({
+        note: source.note || '',
+        type: source.type,
+        amount: Number(source.amount) || '',
+        date: source.date,
+        billed: source.billed
+    });
+    flashAddExpenseCard();
+    focusAddExpense();
+    showNotification('Copied into the form — change anything, then Add Expense', 'info', 3200);
+}
 
-        await Promise.all([loadExpenses(), updateStatistics(), updateBudgetDisplay()]);
-        await checkBudgetWarnings();
-        showNotification('Repeated ' + money(source.amount) + ' on today', 'success');
-    } catch (error) {
-        showNotification('Could not repeat expense: ' + error.message, 'error');
+/**
+ * Put values into the Add form as though they had been typed. A type set
+ * here counts as chosen, so the guess-from-note never replaces it.
+ */
+function fillExpenseForm(fields) {
+    if (fields.note !== undefined) $('note').value = fields.note;
+    if (fields.amount !== undefined) $('amount').value = fields.amount;
+
+    const typeField = $('type');
+    if (fields.type && Array.prototype.some.call(typeField.options, o => o.value === fields.type)) {
+        typeField.value = fields.type;
+        typeField.dataset.chosen = 'yes';
     }
+    if (fields.date && splitISO(fields.date)) $('date').value = fields.date;
+    if (fields.billed !== undefined) setFormBilling(trackingBilling() && !!fields.billed);
+
+    updateDateDisplay();
+    renderAmountChips();
+}
+
+function flashAddExpenseCard() {
+    const card = $('add-expense-card');
+    if (!card) return;
+    card.classList.remove('card-flash');
+    // Restart the animation even when it is already running.
+    void card.offsetWidth;
+    card.classList.add('card-flash');
+    setTimeout(() => card.classList.remove('card-flash'), 1300);
 }
 
 /**
@@ -2700,13 +2813,71 @@ function updateBudgetButtonLabel() {
     button.textContent = exists ? 'Update Budget' : 'Set Budget';
 }
 
+/*
+ * The month the Budget window is editing. It opens on the current month and
+ * the arrows step to any other, so a month that went by without a budget —
+ * or with the wrong one — can be put right after the fact. The dashboard
+ * always shows the current month; only this window moves.
+ */
+let budgetMonth = null;
+// What the open month had when it was loaded, so "nothing changed" is judged
+// against that month rather than against the current one.
+let budgetMonthLoaded = { billed: 0, unbilled: 0 };
+// The table's own CHECK (budget_year >= 2020) is the floor; a year ahead is
+// as far as planning one usefully goes.
+const BUDGET_FIRST_YEAR = 2020;
+const BUDGET_MONTHS_AHEAD = 12;
+
+function budgetMonthIsCurrent() {
+    const now = todayParts();
+    return !budgetMonth || (budgetMonth.year === now.year && budgetMonth.month === now.month);
+}
+
+function budgetMonthOffset(year, month) {
+    const now = todayParts();
+    return (year - now.year) * 12 + (month - now.month);
+}
+
 function setBudget() {
     applyBillingMode();
+    const { year, month } = todayParts();
+    budgetMonth = { year, month };
     openModal('budget-modal');
-    setText('budget-modal-title', getCurrentMonthName() + ' Budget');
     switchBudgetTab('amounts');
-    loadCurrentMonthBudget();
+    loadBudgetMonth();
     renderAlertRules();
+}
+
+function shiftBudgetMonth(delta) {
+    if (!budgetMonth) return;
+    let year = budgetMonth.year;
+    let month = budgetMonth.month + delta;
+    while (month < 1) { month += 12; year--; }
+    while (month > 12) { month -= 12; year++; }
+    if (year < BUDGET_FIRST_YEAR || budgetMonthOffset(year, month) > BUDGET_MONTHS_AHEAD) return;
+    budgetMonth = { year, month };
+    loadBudgetMonth();
+}
+
+function renderBudgetMonthNav() {
+    if (!budgetMonth) return;
+    const { year, month } = budgetMonth;
+    const offset = budgetMonthOffset(year, month);
+    const label = monthLabel(year, month, false);
+    const tag = offset === 0 ? '' : offset < 0 ? 'past month' : 'upcoming';
+
+    setText('budget-modal-title', label + ' Budget');
+    $('budget-month-label').innerHTML = esc(label) +
+        (tag ? ' <span class="insights-month-tag">' + esc(tag) + '</span>' : '');
+    $('budget-month-prev').disabled = year === BUDGET_FIRST_YEAR && month === 1;
+    $('budget-month-next').disabled = offset >= BUDGET_MONTHS_AHEAD;
+    show('budget-month-today', offset !== 0, 'inline-flex');
+}
+
+function budgetMonthToday() {
+    const { year, month } = todayParts();
+    budgetMonth = { year, month };
+    loadBudgetMonth();
 }
 
 function switchBudgetTab(tab) {
@@ -2805,18 +2976,32 @@ async function removeAlertRule(index) {
     renderAlertRules();
 }
 
-async function loadCurrentMonthBudget() {
-    const { year, month } = todayParts();
-    const { data } = await supabase
+async function loadBudgetMonth() {
+    if (!budgetMonth || !currentUser) return;
+    const wanted = budgetMonth;
+    renderBudgetMonthNav();
+
+    // Cleared first, so stepping months never shows the last month's figures
+    // under this month's name while the request is out.
+    ['billed-budget-amount', 'unbilled-budget-amount', 'total-budget-amount']
+        .forEach(id => { $(id).value = ''; });
+    updateBudgetModalTotal();
+
+    const { data, error } = await supabase
         .from('user_budgets')
         .select('monthly_billed_budget, monthly_unbilled_budget')
         .eq('user_id', currentUser.id)
-        .eq('budget_month', month)
-        .eq('budget_year', year);
+        .eq('budget_month', wanted.month)
+        .eq('budget_year', wanted.year);
+    if (error) console.error('Budget query error:', error);
+
+    // Stepped again while this was loading: the newer request owns the form.
+    if (budgetMonth !== wanted) return;
 
     const budget = data && data.length > 0 ? data[0] : null;
     const billed = budget ? parseFloat(budget.monthly_billed_budget) || 0 : 0;
     const unbilled = budget ? parseFloat(budget.monthly_unbilled_budget) || 0 : 0;
+    budgetMonthLoaded = { billed, unbilled };
 
     $('billed-budget-amount').value = billed || '';
     $('unbilled-budget-amount').value = unbilled || '';
@@ -2864,12 +3049,13 @@ async function handleBudgetSubmit(event) {
             showNotification('Budget amount is too large.', 'error');
             return;
         }
-        if (newBilled === monthlyBilledBudget && newUnbilled === monthlyUnbilledBudget) {
+        if (newBilled === budgetMonthLoaded.billed && newUnbilled === budgetMonthLoaded.unbilled) {
             showNotification('Please change a value to update the budget.', 'error');
             return;
         }
 
-        const { year, month } = todayParts();
+        const { year, month } = budgetMonth || todayParts();
+        const isCurrent = budgetMonthIsCurrent();
         const { error } = await supabase.from('user_budgets').upsert([{
             user_id: currentUser.id,
             monthly_billed_budget: newBilled,
@@ -2879,15 +3065,20 @@ async function handleBudgetSubmit(event) {
         }], { onConflict: 'user_id,budget_month,budget_year' });
         if (error) throw error;
 
-        monthlyBilledBudget = newBilled;
-        monthlyUnbilledBudget = newUnbilled;
-        resetFiredAlerts();
+        budgetMonthLoaded = { billed: newBilled, unbilled: newUnbilled };
 
-        await updateBudgetDisplay();
-        updateBudgetHeader();
-        updateBudgetButtonLabel();
+        // Another month's budget changes nothing on the dashboard, which is
+        // always the current month — and must not reset this month's alerts.
+        if (isCurrent) {
+            monthlyBilledBudget = newBilled;
+            monthlyUnbilledBudget = newUnbilled;
+            resetFiredAlerts();
+            await updateBudgetDisplay();
+            updateBudgetHeader();
+            updateBudgetButtonLabel();
+        }
         closeBudgetModal();
-        showNotification(getCurrentMonthName() + ' budget updated', 'success');
+        showNotification(monthLabel(year, month, false) + ' budget updated', 'success');
     } catch (error) {
         console.error('Budget update error:', error);
         showNotification('Failed to update budget: ' + error.message, 'error');
@@ -3812,13 +4003,13 @@ function expenseInScope(scope, expenseId) {
  * out of, so a row without them cannot be edited or cancelled.
  *
  * `leading` is markup for any extra action button that belongs to this list
- * alone, such as Repeat on the dashboard.
+ * alone, such as Copy on the dashboard.
  */
 function expenseItemMarkup(expense, scope, leading) {
     const id = attr(expense.id);
 
     // A queued expense has no database row yet, so there is nothing to edit,
-    // repeat or bin — only to wait for, or to throw away before it goes.
+    // copy or bin — only to wait for, or to throw away before it goes.
     if (expense.pending) {
         return `
         <div class="expense-item is-pending" data-id="${id}">
@@ -5216,6 +5407,11 @@ async function handleEmailChangeConfirmation() {
 
 let importParsedRows = [];
 let importValidRows = [];
+// Which tab is showing, and where the rows now under review came from: a
+// file goes back to the drop zone on Cancel, the grid goes back to the grid
+// with everything still in it.
+let importTab = 'file';
+let importSource = 'file';
 
 // Same order and same names the Excel export writes, so a file that came out
 // of this app goes straight back in. Columns are matched by name, not
@@ -5230,6 +5426,7 @@ function showImportExpenses() {
     resetImportModal();
     applyBillingMode();
     openModal('import-expenses-modal');
+    switchImportTab(localStorage.getItem('importTab') === 'grid' ? 'grid' : 'file');
 }
 
 function closeImportExpensesModal() {
@@ -5250,6 +5447,7 @@ function resetImportModal() {
     const confirmBtn = $('confirm-import-btn');
     confirmBtn.disabled = false;
     confirmBtn.textContent = 'Confirm & Upload Valid Rows';
+    importSource = 'file';
 }
 
 function initImportExpensesUI() {
@@ -5293,6 +5491,8 @@ function initImportExpensesUI() {
     document.addEventListener('paste', event => {
         const modal = $('import-expenses-modal');
         if (!modal || !modal.classList.contains('open')) return;
+        // The grid is being typed into; a stray paste must not replace it.
+        if (importTab !== 'file') return;
         if (/^(INPUT|TEXTAREA)$/.test((event.target.tagName || '').toUpperCase())) return;
         const text = event.clipboardData && event.clipboardData.getData('text/plain');
         if (!text || !text.trim()) return;
@@ -5552,10 +5752,25 @@ function showImportReview(rows) {
     confirmBtn.textContent = validCount === 0
         ? 'No valid rows to upload'
         : `Confirm & Upload ${validCount} Valid Row${validCount === 1 ? '' : 's'}`;
+
+    const fromGrid = importSource === 'grid';
+    setText('import-review-back', fromGrid ? 'Back to edit' : 'Cancel');
+    setText('import-review-note', fromGrid
+        ? 'Only rows marked ✓ Valid will be uploaded. Go back to fix the failed ones — ' +
+          'they stay in the grid after the valid rows are imported.'
+        : 'Only rows marked ✓ Valid will be uploaded. Fix and re-upload the file if ' +
+          "you'd like to correct failed rows first.");
 }
 
 function cancelImportReview() {
+    if (importSource !== 'grid') {
+        resetImportModal();
+        return;
+    }
+    // Back to the grid with each failed row marked where it sits.
+    markGridIssues();
     resetImportModal();
+    switchImportTab('grid');
 }
 
 async function confirmImportUpload() {
@@ -5582,12 +5797,17 @@ async function confirmImportUpload() {
         }
 
         const failedCount = importValidRows.length - toInsert.length;
+        // What went in leaves the grid; what failed stays there to be fixed.
+        if (importSource === 'grid') removeImportedGridRows();
         show('import-step-review', false);
         show('import-step-done', true, 'block');
         setText('import-done-title', 'Import complete');
         setText('import-done-summary',
             toInsert.length + ' expense(s) imported successfully' +
-            (failedCount > 0 ? ', ' + failedCount + ' row(s) skipped due to errors.' : '.'));
+            (failedCount > 0
+                ? ', ' + failedCount + ' row(s) skipped due to errors' +
+                  (importSource === 'grid' ? ' — they are still in the grid to fix.' : '.')
+                : '.'));
 
         await Promise.all([loadExpenses(), updateStatistics(), updateBudgetDisplay()]);
         await loadRecentActivity();
@@ -5601,6 +5821,340 @@ async function confirmImportUpload() {
         confirmBtn.disabled = false;
         confirmBtn.textContent = 'Retry Upload';
     }
+}
+
+/* ---------------------------------------------------------------------
+   Import — typed straight into a grid
+
+   For a batch that never lived in a spreadsheet: ten coffees on a trip are
+   one row filled in and copied nine times with a new note each. The rows go
+   through exactly the same validation and review as a file, by being turned
+   into the same column-name objects a file produces.
+   --------------------------------------------------------------------- */
+
+let gridRows = [];
+let gridTypes = [];
+let gridWired = false;
+
+function gridDraftKey() {
+    return 'importGridDraft:' + (currentUser ? currentUser.id : 'anon');
+}
+
+// Kept on the device as you type: closing the window by accident, or a
+// reload, should not cost twenty rows of typing.
+function saveGridDraft() {
+    try {
+        const filled = gridRows.filter(row => !gridRowBlank(row));
+        if (filled.length) localStorage.setItem(gridDraftKey(), JSON.stringify(gridRows));
+        else localStorage.removeItem(gridDraftKey());
+    } catch (error) { /* storage full or blocked — the grid still works */ }
+}
+const saveGridDraftSoon = debounce(saveGridDraft, 300);
+
+function loadGridDraft() {
+    try {
+        const rows = JSON.parse(localStorage.getItem(gridDraftKey()) || '[]');
+        return Array.isArray(rows) ? rows.filter(row => row && typeof row === 'object').map(row => ({
+            date: String(row.date || ''), type: String(row.type || ''),
+            note: String(row.note || ''), amount: String(row.amount || ''),
+            billed: !!row.billed, issues: []
+        })) : [];
+    } catch (error) {
+        return [];
+    }
+}
+
+function blankGridRow(after) {
+    return {
+        date: after && after.date ? after.date : workingDate(),
+        type: '', note: '', amount: '',
+        billed: after ? !!after.billed : (trackingBilling() && settings.defaultBilled === true),
+        issues: []
+    };
+}
+
+function gridRowBlank(row) {
+    return !String(row.note || '').trim() && !String(row.amount || '').trim() && !row.type;
+}
+
+function switchImportTab(tab) {
+    importTab = tab === 'grid' ? 'grid' : 'file';
+    try { localStorage.setItem('importTab', importTab); } catch (error) { /* ignore */ }
+
+    show('import-tab-file', importTab === 'file', 'block');
+    show('import-tab-grid', importTab === 'grid', 'block');
+    [['import-tab-btn-file', importTab === 'file'], ['import-tab-btn-grid', importTab === 'grid']]
+        .forEach(([id, active]) => {
+            const button = $(id);
+            button.classList.toggle('active', active);
+            button.setAttribute('aria-selected', String(active));
+        });
+    $('import-alert').innerHTML = '';
+    if (importTab === 'grid') openGridEntry();
+}
+
+async function openGridEntry() {
+    wireGridEntry();
+    if (!gridRows.length) gridRows = loadGridDraft();
+    if (!gridRows.length) gridRows = [blankGridRow()];
+    renderGridRows();
+    gridTypes = await loadTypesForEdit();
+    renderGridRows();
+}
+
+/** A typed amount: "120+80" is worked out, anything else is left for validation to judge. */
+function gridAmount(raw) {
+    const text = String(raw || '').trim().replace(/[,\s₹]/g, '');
+    if (/[+\-*/]/.test(text.replace(/^-/, ''))) {
+        const value = evalArithmetic(text);
+        if (value !== null) return String(Math.round(value * 100) / 100);
+    }
+    return text;
+}
+
+function updateGridTotal() {
+    const filled = gridRows.filter(row => !gridRowBlank(row));
+    const total = filled.reduce((sum, row) => {
+        const value = parseFloat(gridAmount(row.amount));
+        return sum + (isFinite(value) && value > 0 ? value : 0);
+    }, 0);
+    setText('grid-entry-total', filled.length
+        ? filled.length + (filled.length === 1 ? ' row' : ' rows') + ' · ' + money(total)
+        : '');
+    $('grid-next-btn').disabled = !filled.length;
+}
+
+function gridTypeOptions(selected) {
+    // A type the row names that is no longer one of yours stays visible, so
+    // validation can say so rather than the row silently losing it.
+    const names = gridTypes.slice();
+    if (selected && names.indexOf(selected) === -1) names.push(selected);
+    return '<option value="">Type…</option>' + names.map(name =>
+        `<option value="${attr(name)}"${name === selected ? ' selected' : ''}>${esc(name)}</option>`
+    ).join('');
+}
+
+function renderGridRows() {
+    const container = $('grid-entry-rows');
+    if (!container) return;
+    $('grid-entry').classList.toggle('no-billing', !trackingBilling());
+
+    container.innerHTML = gridRows.map((row, index) => {
+        const n = index + 1;
+        const issues = row.issues && row.issues.length ? row.issues : null;
+        return `<div class="grid-row${issues ? ' row-invalid' : ''}" role="row" data-index="${index}">
+            <span class="grid-num" aria-hidden="true">${n}</span>
+            <input type="date" data-field="date" value="${attr(row.date)}" aria-label="Date, row ${n}" />
+            <select data-field="type" aria-label="Type, row ${n}">${gridTypeOptions(row.type)}</select>
+            <input type="text" data-field="note" value="${attr(row.note)}" maxlength="${MAX_NOTE_LENGTH}"
+                placeholder="Note" list="note-suggestions" autocomplete="off" aria-label="Note, row ${n}" />
+            <input type="text" data-field="amount" value="${attr(row.amount)}" inputmode="decimal"
+                placeholder="₹0" autocomplete="off" aria-label="Amount, row ${n}" />
+            <label class="grid-billed-cell"><input type="checkbox" data-field="billed"${row.billed ? ' checked' : ''}
+                aria-label="Billed, row ${n}" /><span>Billed</span></label>
+            <div class="grid-row-actions">
+                <button type="button" class="icon-btn tone-indigo" data-action="clone"
+                    title="Copy this row below (Ctrl+D)" aria-label="Copy row ${n}">
+                    <svg class="icon"><use href="#i-copy" /></svg>
+                </button>
+                <button type="button" class="icon-btn tone-red" data-action="remove"
+                    title="Remove this row" aria-label="Remove row ${n}">
+                    <svg class="icon"><use href="#i-trash" /></svg>
+                </button>
+            </div>
+            ${issues ? `<div class="grid-row-issues">${esc(issues.join(' · '))}</div>` : ''}
+        </div>`;
+    }).join('');
+    updateGridTotal();
+}
+
+function focusGridCell(index, field, select) {
+    const cell = document.querySelector(
+        `#grid-entry-rows .grid-row[data-index="${index}"] [data-field="${field}"]`);
+    if (!cell) return;
+    cell.focus();
+    if (select && typeof cell.select === 'function') cell.select();
+}
+
+function addGridRow() {
+    gridRows.push(blankGridRow(gridRows[gridRows.length - 1]));
+    renderGridRows();
+    saveGridDraftSoon();
+    focusGridCell(gridRows.length - 1, 'type');
+}
+
+/** The copy lands directly below, with its note selected — the one field that usually differs. */
+function cloneGridRow(index) {
+    const source = gridRows[index];
+    if (!source) return;
+    gridRows.splice(index + 1, 0, Object.assign({}, source, { issues: [] }));
+    renderGridRows();
+    saveGridDraftSoon();
+    focusGridCell(index + 1, 'note', true);
+}
+
+function removeGridRow(index) {
+    gridRows.splice(index, 1);
+    if (!gridRows.length) gridRows.push(blankGridRow());
+    renderGridRows();
+    saveGridDraftSoon();
+    focusGridCell(Math.min(index, gridRows.length - 1), 'note');
+}
+
+function clearGridRows() {
+    const filled = gridRows.filter(row => !gridRowBlank(row)).length;
+    if (filled && !confirm('Remove all ' + filled + ' row(s) from the grid?')) return;
+    gridRows = [blankGridRow()];
+    renderGridRows();
+    saveGridDraft();
+    $('import-alert').innerHTML = '';
+}
+
+/** Fill in what the note already tells us, the way the Add form does — never over a chosen value. */
+function guessGridRowFromNote(index) {
+    const row = gridRows[index];
+    if (!row || !row.note.trim()) return;
+    const note = row.note.trim();
+    const known = quickAddModel.noteIndex && quickAddModel.noteIndex.get(note.toLowerCase());
+    let changed = false;
+
+    if (!row.type) {
+        const guess = (known && known.type) || typeFromHistory(note) || inferType(note);
+        if (guess && gridTypes.indexOf(guess) > -1) { row.type = guess; changed = true; }
+    }
+    if (!String(row.amount).trim() && known) { row.amount = String(known.amount); changed = true; }
+    if (!changed) return;
+
+    const rowEl = document.querySelector(`#grid-entry-rows .grid-row[data-index="${index}"]`);
+    if (rowEl) {
+        rowEl.querySelector('[data-field="type"]').value = row.type;
+        rowEl.querySelector('[data-field="amount"]').value = row.amount;
+    }
+    updateGridTotal();
+}
+
+function wireGridEntry() {
+    if (gridWired) return;
+    const container = $('grid-entry-rows');
+    if (!container) return;
+    gridWired = true;
+
+    const rowIndex = target => {
+        const rowEl = target.closest('.grid-row');
+        return rowEl ? Number(rowEl.dataset.index) : -1;
+    };
+
+    const onEdit = event => {
+        const field = event.target.dataset && event.target.dataset.field;
+        const index = rowIndex(event.target);
+        if (!field || !gridRows[index]) return;
+        gridRows[index][field] = field === 'billed' ? event.target.checked : event.target.value;
+
+        // Editing a failed row is fixing it; stop showing the old complaint.
+        const rowEl = event.target.closest('.grid-row');
+        if (gridRows[index].issues && gridRows[index].issues.length) {
+            gridRows[index].issues = [];
+            rowEl.classList.remove('row-invalid');
+            const note = rowEl.querySelector('.grid-row-issues');
+            if (note) note.remove();
+        }
+        updateGridTotal();
+        saveGridDraftSoon();
+    };
+    container.addEventListener('input', onEdit);
+    container.addEventListener('change', event => {
+        onEdit(event);
+        if (event.target.dataset.field === 'note') guessGridRowFromNote(rowIndex(event.target));
+        if (event.target.dataset.field === 'amount') {
+            const index = rowIndex(event.target);
+            const worked = gridAmount(event.target.value);
+            if (gridRows[index] && worked !== event.target.value.trim() && /^\d+(\.\d+)?$/.test(worked)) {
+                event.target.value = worked;
+                gridRows[index].amount = worked;
+                updateGridTotal();
+            }
+        }
+    });
+
+    container.addEventListener('click', event => {
+        const button = event.target.closest('[data-action]');
+        if (!button) return;
+        const index = rowIndex(button);
+        if (button.dataset.action === 'clone') cloneGridRow(index);
+        else if (button.dataset.action === 'remove') removeGridRow(index);
+    });
+
+    container.addEventListener('keydown', event => {
+        const field = event.target.dataset && event.target.dataset.field;
+        const index = rowIndex(event.target);
+        if (index < 0) return;
+
+        // Ctrl/Cmd+D: the spreadsheet "fill down", which is what copying a row is.
+        if ((event.ctrlKey || event.metaKey) && (event.key === 'd' || event.key === 'D')) {
+            event.preventDefault();
+            cloneGridRow(index);
+            return;
+        }
+        // Enter walks down the column; on the last row it starts a new one.
+        if (event.key === 'Enter' && field && event.target.tagName === 'INPUT') {
+            event.preventDefault();
+            if (index === gridRows.length - 1) {
+                gridRows.push(blankGridRow(gridRows[index]));
+                renderGridRows();
+                saveGridDraftSoon();
+            }
+            focusGridCell(index + 1, field === 'date' || field === 'billed' ? 'note' : field);
+        }
+    });
+}
+
+function reviewGridRows() {
+    // A blank row is just the empty one at the bottom, not a mistake.
+    const filled = [];
+    gridRows.forEach((row, index) => { if (!gridRowBlank(row)) filled.push({ row, index }); });
+    if (!filled.length) {
+        showAlert('import-alert', 'Fill in at least one row first.', 'error');
+        return;
+    }
+
+    // The same column names a file has, so one validator judges both.
+    const rows = filled.map(({ row, index }) => ({
+        Date: row.date,
+        Type: row.type,
+        Note: row.note.trim(),
+        Amount: gridAmount(row.amount),
+        Billed: row.billed ? 'Yes' : 'No',
+        gridIndex: index
+    }));
+
+    importSource = 'grid';
+    importParsedRows = rows;
+    $('import-alert').innerHTML = '';
+    runImportValidation(rows);
+}
+
+/** Copy each failed row's complaint back onto the grid row it came from. */
+function markGridIssues() {
+    gridRows.forEach(row => { row.issues = []; });
+    importValidRows.forEach((result, i) => {
+        const source = importParsedRows[i];
+        if (!result.valid && source && gridRows[source.gridIndex]) {
+            gridRows[source.gridIndex].issues = result.issues.slice();
+        }
+    });
+}
+
+function removeImportedGridRows() {
+    const imported = new Set();
+    importValidRows.forEach((result, i) => {
+        const source = importParsedRows[i];
+        if (result.valid && source) imported.add(source.gridIndex);
+    });
+    markGridIssues();
+    gridRows = gridRows.filter((row, index) => !imported.has(index) && !gridRowBlank(row));
+    if (!gridRows.length) gridRows = [blankGridRow()];
+    saveGridDraft();
+    renderGridRows();
 }
 
 /* =====================================================================

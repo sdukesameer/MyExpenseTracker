@@ -14,7 +14,7 @@ let issues = 0;
 const fail = (cat, msg) => { issues++; console.log(`  ✗ [${cat}] ${msg}`); };
 const note = (cat, msg) => console.log(`  · [${cat}] ${msg}`);
 
-const APP_SCRIPTS = ['config.js', 'voice.js', 'offline.js', 'scan.js', 'admin.js', 'script.js'];
+const APP_SCRIPTS = ['config.js', 'voice.js', 'offline.js', 'scan.js', 'capture.js', 'help.js', 'admin.js', 'script.js'];
 const html = read('index.html');
 const css = read('style.css');
 const sources = APP_SCRIPTS.map(f => [f, read(f)]);
@@ -196,8 +196,13 @@ PATTERNS.forEach(([re, what]) => {
 
 /* ---- 9. env vars: declared, documented, used ---- */
 console.log('\n[9] environment variables');
+// netlify/lib/ is bundled into the functions that import it, so a variable
+// read there (the VAPID keys, in webpush.mjs) is read by a function.
 const fnSources = fs.readdirSync(ROOT + 'netlify/functions')
-  .map(f => read('netlify/functions/' + f)).join('\n') + read('scripts/build-config.mjs');
+  .map(f => read('netlify/functions/' + f))
+  .concat(fs.existsSync(ROOT + 'netlify/lib')
+    ? fs.readdirSync(ROOT + 'netlify/lib').map(f => read('netlify/lib/' + f)) : [])
+  .join('\n') + read('scripts/build-config.mjs');
 const usedEnv = new Set([...fnSources.matchAll(/process\.env\.([A-Z0-9_]+)/g)].map(m => m[1]));
 for (const m of fnSources.matchAll(/const \{([^}]+)\} = process\.env/g))
   m[1].split(',').map(s => s.trim()).filter(Boolean).forEach(v => usedEnv.add(v));
