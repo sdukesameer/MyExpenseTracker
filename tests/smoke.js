@@ -1543,12 +1543,16 @@ const visible = (page, sel) => page.$eval(sel, el => {
       (await txt(page, '#capture-inbox-title')) === '3 payments to file', await txt(page, '#capture-inbox-title'));
     await mock(() => document.querySelector('#form-capture-banner .link-inline').click());
     await sleep(300);
-    check('"Not this one" puts it back on the card',
-      !!(await mock(() => document.getElementById('capture-item-501'))));
+    check('"Not an expense" dismisses it and it stays off the card', await mock(() =>
+      !document.getElementById('capture-item-501') &&
+      window.__MOCK__.state.captured_expenses.find(c => c.id === 501).status === 'dismissed'));
     check('…and empties the form it had filled, back to the earlier date', await mock(() =>
       document.getElementById('amount').value === '' && document.getElementById('note').value === '' &&
       document.getElementById('type').value === '' && document.getElementById('date').value === todayISO()),
       await mock(() => ['amount', 'note', 'type', 'date'].map(f => document.getElementById(f).value).join(' | ')));
+    // Undo, as after ✕.
+    await mock(async () => { await setCaptureStatus('501', 'pending'); await loadCaptured(); });
+    await sleep(300);
     await mock(() => captureToForm('501'));
     await sleep(300);
     await mock(() => document.getElementById('expense-form').requestSubmit());

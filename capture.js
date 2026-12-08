@@ -43,7 +43,7 @@ let formCaptureId = null;
 // Captures being closed right now: kept off the card while the update runs,
 // so a saved one does not flash back between the form and the database.
 const capturesClosing = new Set();
-// The form's date before ✓ moved a payment in, restored by "Not this one".
+// The form's date before ✓ moved a payment in, restored by "Not an expense".
 let formDateBeforeCapture = null;
 let captureKey = null;
 let captureStatus = null;
@@ -210,7 +210,7 @@ function renderCaptureInbox() {
     if (!card || !list) return;
 
     // The one in the Add form has moved there: listing it here as well reads
-    // as "still to do". "Not this one" on the form brings it back.
+    // as "still to do".
     const waiting = capturedPending.filter(row => String(row.id) !== String(formCaptureId) &&
         !capturesClosing.has(String(row.id)));
 
@@ -431,17 +431,15 @@ function setFormCapture(capture) {
 }
 
 /**
- * "Not this one" on the form: the payment goes back on the card, and the
- * card is brought into view — it sits above the form, off screen, so
- * without this it looks as if the payment vanished.
+ * "Not an expense" on the form's yellow bar: the same as ✕ on the card —
+ * the payment is dismissed (with Undo) — and everything ✓ put in the form
+ * goes too, with the date back to what it was before ✓.
  */
-function releaseFormCapture() {
+async function releaseFormCapture() {
     const id = formCaptureId;
     if (id == null) return;
     const before = formDateBeforeCapture;
-    clearFormCapture();
-    // Everything ✓ put in the form goes too, or saving it next would log
-    // the payment you just said this was not.
+    if (!(await dismissCapture(id))) return;
     $('expense-form').reset();
     $('date').value = before || todayISO();
     $('type').value = '';
@@ -449,12 +447,6 @@ function releaseFormCapture() {
     resetBillingToggle();
     updateDateDisplay();
     renderAmountChips();
-    const item = document.getElementById('capture-item-' + id);
-    if (!item) return;
-    item.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    item.classList.add('card-flash');
-    setTimeout(() => item.classList.remove('card-flash'), 1200);
-    showNotification('Back in payments to file', 'info', 2400);
 }
 
 function clearFormCapture() {
@@ -476,12 +468,12 @@ async function setCaptureStatus(id, status) {
 
 async function dismissCapture(id) {
     const capture = findCapture(id);
-    if (!capture) return;
+    if (!capture) return false;
     try {
         await setCaptureStatus(id, 'dismissed');
     } catch (error) {
         showNotification('Could not dismiss it: ' + error.message, 'error');
-        return;
+        return false;
     }
     capturedPending = capturedPending.filter(row => String(row.id) !== String(id));
     if (String(formCaptureId) === String(id)) clearFormCapture();
@@ -497,6 +489,7 @@ async function dismissCapture(id) {
             }
         }
     });
+    return true;
 }
 
 /* ---------------------------------------------------------------------
