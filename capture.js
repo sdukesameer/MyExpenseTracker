@@ -40,6 +40,9 @@ let captureMatches = {};
 let captureMemory = new Map();
 // Set while the Add form holds a captured payment, so saving the form files it.
 let formCaptureId = null;
+// Captures being closed right now: kept off the card while the update runs,
+// so a saved one does not flash back between the form and the database.
+const capturesClosing = new Set();
 let captureKey = null;
 let captureStatus = null;
 // Pending ?capture=<id> from a notification, focused once the list is drawn.
@@ -204,14 +207,19 @@ function renderCaptureInbox() {
     const list = $('capture-inbox-list');
     if (!card || !list) return;
 
-    if (!captureAvailable || !capturedPending.length) {
+    // The one in the Add form has moved there: listing it here as well reads
+    // as "still to do". "Not this one" on the form brings it back.
+    const waiting = capturedPending.filter(row => String(row.id) !== String(formCaptureId) &&
+        !capturesClosing.has(String(row.id)));
+
+    if (!captureAvailable || !waiting.length) {
         card.style.display = 'none';
         list.innerHTML = '';
         return;
     }
 
     card.style.display = 'block';
-    const count = capturedPending.length;
+    const count = waiting.length;
     setText('capture-inbox-title', count === 1 ? '1 payment to file' : count + ' payments to file');
     const last = captureLastHeard();
     setText('capture-inbox-sub', 'Picked up from your bank\'s messages. Tap ✓ to finish one in the form' +
@@ -222,7 +230,7 @@ function renderCaptureInbox() {
     const tracking = trackingBilling();
     const billedDefault = tracking && settings.defaultBilled === true;
 
-    list.innerHTML = capturedPending.map(capture => {
+    list.innerHTML = waiting.map(capture => {
         const id = attr(capture.id);
         const guess = captureGuess(capture);
         const match = captureMatches[capture.id];
@@ -341,6 +349,7 @@ function captureItemValues(id) {
  */
 async function markCaptureAdded(id, expenseId, fields) {
     const capture = findCapture(id);
+    capturesClosing.add(String(id));
     try {
         const { error } = await supabase
             .from('captured_expenses')
@@ -358,9 +367,12 @@ async function markCaptureAdded(id, expenseId, fields) {
         // The expense is saved; only the reminder failed to clear. Say so,
         // or it will look like the payment needs filing twice.
         console.error('Could not close the capture:', error);
+        capturesClosing.delete(String(id));
+        renderCaptureInbox();
         showNotification('Saved, but the payment is still listed — dismiss it by hand', 'warning');
         return;
     }
+    capturesClosing.delete(String(id));
     if (capture && capture.merchant && fields && fields.note) {
         captureMemory.set(String(capture.merchant).trim().toLowerCase(),
             { note: fields.note, type: fields.type || '' });
@@ -396,9 +408,6 @@ function captureToForm(id) {
     setFormCapture(capture);
     flashAddExpenseCard();
     focusAddExpense();
-    document.querySelectorAll('.capture-item.is-in-form').forEach(el => el.classList.remove('is-in-form'));
-    const item = document.getElementById('capture-item-' + id);
-    if (item) item.classList.add('is-in-form');
     showNotification('In the form — add a note or scan the receipt, then press Add Expense', 'info', 4000);
 }
 
@@ -413,12 +422,14 @@ function setFormCapture(capture) {
         (capture.merchant ? ' payment at ' + capture.merchant : ' payment') +
         ' from ' + formatDate(capture.txn_date));
     show('form-capture-banner', true, 'flex');
+    renderCaptureInbox();
 }
 
 function clearFormCapture() {
+    if (formCaptureId == null) return;
     formCaptureId = null;
     show('form-capture-banner', false);
-    document.querySelectorAll('.capture-item.is-in-form').forEach(el => el.classList.remove('is-in-form'));
+    renderCaptureInbox();
 }
 
 async function setCaptureStatus(id, status) {

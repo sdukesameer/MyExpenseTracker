@@ -4564,12 +4564,6 @@ kbd {
     flex-wrap: wrap;
 }
 
-/* The payment now in the Add form. */
-.capture-item.is-in-form {
-    border-color: var(--brand);
-    box-shadow: 0 0 0 2px var(--brand-soft);
-}
-
 /* The bank's own words, for "what was this?" */
 .capture-raw {
     margin-top: 0.5rem;

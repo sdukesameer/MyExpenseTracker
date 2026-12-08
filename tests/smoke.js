@@ -1538,6 +1538,15 @@ const visible = (page, sel) => page.$eval(sel, el => {
       document.getElementById('amount').value === '450' &&
       document.getElementById('date').value === '2026-08-30' &&
       window.__MOCK__.state.captured_expenses.find(c => c.id === 501).status === 'pending'));
+    check('…and it leaves the card while it is in the form',
+      !(await mock(() => document.getElementById('capture-item-501'))) &&
+      (await txt(page, '#capture-inbox-title')) === '3 payments to file', await txt(page, '#capture-inbox-title'));
+    await mock(() => clearFormCapture());
+    await sleep(200);
+    check('"Not this one" puts it back on the card',
+      !!(await mock(() => document.getElementById('capture-item-501'))));
+    await mock(() => captureToForm('501'));
+    await sleep(300);
     await mock(() => document.getElementById('expense-form').requestSubmit());
     await sleep(800);
     const filed = await mock(() => {

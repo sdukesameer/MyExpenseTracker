@@ -1,6 +1,6 @@
 {
     "name": "expense-tracker",
-    "version": "1.4.0",
+    "version": "1.4.1",
     "description": "Offline-capable expense tracker with receipt scanning, billed/unbilled budgets, analytics, Excel import-export and an admin panel",
     "scripts": {
         "dev": "python3 -m http.server 8000",
