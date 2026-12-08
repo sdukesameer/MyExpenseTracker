@@ -33,7 +33,7 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
     <script src="https://unpkg.com/@supabase/supabase-js@2.39.0/dist/umd/supabase.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-    <link href="style.css?v=1.4.1" rel="stylesheet" />
+    <link href="style.css?v=1.4.2" rel="stylesheet" />
 </head>
 
 <body>
@@ -422,7 +422,7 @@
                             <button type="button" class="btn btn-small btn-secondary" onclick="openScanModal()"
                                 title="Read the order screenshot for the note — the bank's amount is kept">
                                 <svg class="icon"><use href="#i-receipt" /></svg> Scan for the note</button>
-                            <button type="button" class="link-inline" onclick="clearFormCapture()">Not this one</button>
+                            <button type="button" class="link-inline" onclick="releaseFormCapture()">Not this one</button>
                         </span>
                     </div>
                     <div class="form-group">
@@ -1403,14 +1403,14 @@
          offline.js, scan.js and admin.js next: script.js calls into all three,
          and MODAL_CLOSERS names their close functions without a forward
          reference. -->
-    <script src="config.js?v=1.4.1"></script>
-    <script src="voice.js?v=1.4.1"></script>
-    <script src="offline.js?v=1.4.1"></script>
-    <script src="scan.js?v=1.4.1"></script>
-    <script src="capture.js?v=1.4.1"></script>
-    <script src="help.js?v=1.4.1"></script>
-    <script src="admin.js?v=1.4.1"></script>
-    <script src="script.js?v=1.4.1"></script>
+    <script src="config.js?v=1.4.2"></script>
+    <script src="voice.js?v=1.4.2"></script>
+    <script src="offline.js?v=1.4.2"></script>
+    <script src="scan.js?v=1.4.2"></script>
+    <script src="capture.js?v=1.4.2"></script>
+    <script src="help.js?v=1.4.2"></script>
+    <script src="admin.js?v=1.4.2"></script>
+    <script src="script.js?v=1.4.2"></script>
 </body>
 
 </html>

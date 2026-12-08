@@ -1541,8 +1541,8 @@ const visible = (page, sel) => page.$eval(sel, el => {
     check('…and it leaves the card while it is in the form',
       !(await mock(() => document.getElementById('capture-item-501'))) &&
       (await txt(page, '#capture-inbox-title')) === '3 payments to file', await txt(page, '#capture-inbox-title'));
-    await mock(() => clearFormCapture());
-    await sleep(200);
+    await mock(() => document.querySelector('#form-capture-banner .link-inline').click());
+    await sleep(300);
     check('"Not this one" puts it back on the card',
       !!(await mock(() => document.getElementById('capture-item-501'))));
     await mock(() => captureToForm('501'));

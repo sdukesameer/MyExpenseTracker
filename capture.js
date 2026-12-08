@@ -425,6 +425,23 @@ function setFormCapture(capture) {
     renderCaptureInbox();
 }
 
+/**
+ * "Not this one" on the form: the payment goes back on the card, and the
+ * card is brought into view — it sits above the form, off screen, so
+ * without this it looks as if the payment vanished.
+ */
+function releaseFormCapture() {
+    const id = formCaptureId;
+    if (id == null) return;
+    clearFormCapture();
+    const item = document.getElementById('capture-item-' + id);
+    if (!item) return;
+    item.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    item.classList.add('card-flash');
+    setTimeout(() => item.classList.remove('card-flash'), 1200);
+    showNotification('Back in payments to file', 'info', 2400);
+}
+
 function clearFormCapture() {
     if (formCaptureId == null) return;
     formCaptureId = null;
