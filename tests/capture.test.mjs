@@ -304,7 +304,7 @@ const GOOD_KEY = 'k'.repeat(40);
 const OTHER_KEY = 'z'.repeat(40);
 
 // Supabase's REST API and a push service, in memory.
-const db = { rows: [], touched: 0, pushes: [], lookups: 0 };
+const db = { rows: [], touched: 0, pushes: [], lookups: 0, seen: {} };
 globalThis.fetch = async (url, opts = {}) => {
   const u = String(url);
   const method = opts.method || 'GET';
@@ -319,10 +319,12 @@ globalThis.fetch = async (url, opts = {}) => {
   if (u.includes('/capture_keys?key=eq.') && method === 'GET') {
     db.lookups++;
     const key = decodeURIComponent(u.split('key=eq.')[1].split('&')[0]);
-    return Response.json(key === GOOD_KEY ? [{ user_id: 'u-1' }] : []);
+    return Response.json(key === GOOD_KEY ? [{ user_id: 'u-1', last_seen: db.seen }] : []);
   }
   if (u.includes('/capture_keys?user_id=eq.') && method === 'PATCH') {
     db.touched++;
+    const patch = JSON.parse(opts.body);
+    if (patch.last_seen) db.seen = patch.last_seen;
     return new Response(null, { status: 204 });
   }
   if (u.includes('/captured_expenses?on_conflict=user_id,fingerprint') && method === 'POST') {
@@ -380,6 +382,19 @@ const call = async (promise) => {
   check('an OTP: 200, not captured, with the reason',
     r, { status: 200, cors: '*', body: { ok: true, captured: false, reason: 'looks like an OTP' } });
   check('the key is marked as used', db.touched, 1);
+  check('…and the source is remembered with what came of it',
+    [Object.keys(db.seen), db.seen.api && db.seen.api.result], [['api'], 'ignored: looks like an OTP']);
+}
+{
+  const before = db.rows.length;
+  const r = await call(post({ ping: true, source: 'email' }, { headers: withKey }));
+  check('a ping: 200, nothing filed',
+    [r.status, r.body.ping, r.body.captured, db.rows.length], [200, true, false, before]);
+  check('…and email now shows as heard from', db.seen.email && db.seen.email.result, 'test ping');
+  const t = await call(post('ping', { headers: Object.assign({ 'Content-Type': 'text/plain' }, withKey) }));
+  check('the bare text "ping" is a ping too', [t.status, t.body.ping], [200, true]);
+  const bad = await call(post({ ping: true }, { headers: { Authorization: 'Bearer ' + OTHER_KEY } }));
+  check('a ping with a wrong key is still a 401', bad.status, 401);
 }
 {
   // receivedAt pins "today" for the parser, so this does not drift with the
@@ -394,6 +409,7 @@ const call = async (promise) => {
   check('the row', [row.user_id, row.amount, row.merchant, row.source, row.fingerprint],
     ['u-1', 450, 'SWIGGY', 'sms', 'ref:433712345678']);
   check('raw text kept', row.raw_text, DEBITS[0][1]);
+  check('sms marked captured', db.seen.sms && db.seen.sms.result, 'captured');
 
   check('one notification sent', db.pushes.length, 1);
   const msg = decrypt(db.pushes[0].body);

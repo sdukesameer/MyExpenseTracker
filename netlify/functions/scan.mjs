@@ -20,7 +20,17 @@
 //
 //  Note the trade: the picture leaves the phone. The scanner says so before
 //  it is used.
+//
+//  LAST RESORT — OCR.space (OCR_SPACE_API_KEY, free tier). When every vision
+//  model has failed, the app asks again with { engine: 'ocr' } — a request of
+//  its own, so it gets the full 10s rather than whatever the models left.
+//  OCR.space answers with text, not rows; netlify/lib/receipttext.mjs turns
+//  it into rows. It is character recognition, with the weaknesses described
+//  above, so the app labels the result "check every price" and, for a bank-
+//  captured payment, keeps the bank's amount and takes only the item names.
 // ---------------------------------------------------------------------------
+
+import { receiptTextToRows } from '../lib/receipttext.mjs';
 
 const MAX_IMAGES = Number(process.env.SCAN_MAX_IMAGES) || 5;
 
@@ -428,6 +438,61 @@ function startCooldown(id, retryAfter, body) {
 
 const configured = () => PROVIDERS.filter(p => !!process.env[p.env]);
 
+/* ---- OCR.space --------------------------------------------------------- */
+
+const OCR_SPACE_URL = 'https://api.ocr.space/parse/image';
+const ocrConfigured = () => !!process.env.OCR_SPACE_API_KEY;
+
+/** One image -> its text. Engine 2 reads app screenshots and digits best. */
+async function ocrSpaceText(key, image) {
+  const form = new URLSearchParams({
+    base64Image: 'data:' + image.mime + ';base64,' + image.data,
+    language: 'eng',
+    OCREngine: '2',
+    isTable: 'true',
+    scale: 'true',
+    detectOrientation: 'true',
+  });
+  const res = await fetch(OCR_SPACE_URL, {
+    method: 'POST',
+    headers: { apikey: key, 'content-type': 'application/x-www-form-urlencoded' },
+    body: form.toString(),
+  });
+  const body = await res.json().catch(() => null);
+  if (!res.ok || !body) {
+    throw new Refusal(res.status === 403 || res.status === 429 ? 429 : res.status || 502,
+      'OCR.space answered ' + res.status);
+  }
+  if (body.IsErroredOnProcessing) {
+    const why = [].concat(body.ErrorMessage || body.ErrorDetails || 'could not read it').join(' ');
+    throw new Refusal(/maximum|limit|quota/i.test(why) ? 429 : 400, why.slice(0, 200));
+  }
+  return (body.ParsedResults || []).map(r => r.ParsedText || '').join('\n');
+}
+
+async function readWithOcrSpace(images) {
+  const key = process.env.OCR_SPACE_API_KEY;
+  const texts = await withDeadline(
+    Promise.all(images.map(img => ocrSpaceText(key, img))), TIME_BUDGET_MS);
+  return receiptTextToRows(texts.join('\n'));
+}
+
+async function answerWithOcr(images) {
+  try {
+    const rows = await readWithOcrSpace(images);
+    if (!rows.length) {
+      return json({ error: 'Text recognition found no priced lines in that', fallback: true,
+        tried: [{ id: 'ocrspace', label: 'OCR.space', error: 'found nothing' }], retryInMs: 0 }, 503);
+    }
+    return json({ rows, by: 'OCR.space · text recognition', ocr: true });
+  } catch (err) {
+    return json({
+      error: 'Text recognition could not read that either', fallback: true, retryInMs: 0,
+      tried: [{ id: 'ocrspace', label: 'OCR.space', error: err.message || String(err) }],
+    }, 503);
+  }
+}
+
 /**
  * Stop waiting on one attempt once the budget is spent.
  *
@@ -484,8 +549,9 @@ export default async (request) => {
     const url = new URL(request.url);
     if (!url.searchParams.has('diagnose')) {
       return json({
-        ready: ready.length > 0,
-        providers: ready.map(p => p.label),
+        ready: ready.length > 0 || ocrConfigured(),
+        providers: ready.map(p => p.label).concat(ocrConfigured() ? ['OCR.space'] : []),
+        ocr: ocrConfigured(),
         maxImages: MAX_IMAGES,
       });
     }
@@ -502,22 +568,25 @@ export default async (request) => {
         willTry: key ? await candidatesFor(p, key) : [],
       });
     }
-    return json({ ready: ready.length > 0, maxImages: MAX_IMAGES, all });
+    return json({ ready: ready.length > 0 || ocrConfigured(), ocr: ocrConfigured(),
+                  maxImages: MAX_IMAGES, all });
   }
   if (request.method !== 'POST') return json({ error: 'POST only' }, 405);
 
   const ready = configured();
-  if (!ready.length) {
+  if (!ready.length && !ocrConfigured()) {
     return json({
       error: 'unconfigured',
-      detail: 'None of ' + PROVIDERS.map(p => p.env).join(', ') + ' is set',
+      detail: 'None of ' + PROVIDERS.map(p => p.env).concat('OCR_SPACE_API_KEY').join(', ') + ' is set',
     }, 501);
   }
 
   let images;
+  let engine = '';
   try {
     const body = await request.json();
     images = Array.isArray(body.images) ? body.images : [];
+    engine = String(body.engine || '');
   } catch (e) {
     return json({ error: 'Send { images: [{ mime, data }] }' }, 400);
   }
@@ -534,6 +603,11 @@ export default async (request) => {
     if ((String(img.data || '').length * 3) / 4 > MAX_BYTES) {
       return json({ error: 'One of those images is too large' }, 413);
     }
+  }
+
+  if (engine === 'ocr' || !ready.length) {
+    if (!ocrConfigured()) return json({ error: 'OCR_SPACE_API_KEY is not set' }, 501);
+    return answerWithOcr(images);
   }
 
   const tried = [];
@@ -621,6 +695,8 @@ export default async (request) => {
     // Nothing to wait for when it was simply slow: try straight away.
     retryInMs: ranOut ? 0 : soonest,
     fallback: true,
+    // The app asks again with { engine: 'ocr' } when this is set.
+    ocr: ocrConfigured(),
   }, 503);
 };
 

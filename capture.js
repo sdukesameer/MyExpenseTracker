@@ -10,7 +10,9 @@
 
    Nothing is filed by itself. A bank message says "₹450 to SWIGGY", never
    "lunch with the team, Food, billed" — and the point of the tracker is the
-   second half.
+   second half. ✓ on a payment puts it into the Add form — amount and date
+   from the bank, the type guessed — where a receipt can be scanned for the
+   note before it is saved.
 
    Three ways in, all through the same function:
      • a phone automation forwarding the SMS (iPhone Shortcuts, MacroDroid)
@@ -42,6 +44,9 @@ let captureKey = null;
 let captureStatus = null;
 // Pending ?capture=<id> from a notification, focused once the list is drawn.
 let captureFocusId = null;
+// source -> { at, result }: when each forwarder was last heard from.
+let captureSeen = {};
+let captureSeenLoaded = false;
 
 /* ---------------------------------------------------------------------
    The list on the dashboard
@@ -60,7 +65,9 @@ async function loadCaptured() {
         if (error) throw error;
         captureAvailable = true;
         capturedPending = data || [];
-        if (capturedPending.length) await Promise.all([loadCaptureMemory(), findCaptureMatches()]);
+        await Promise.all([loadCaptureSeen(),
+            capturedPending.length ? loadCaptureMemory() : null,
+            capturedPending.length ? findCaptureMatches() : null]);
     } catch (error) {
         // No table yet is the normal state until the migration is run.
         captureAvailable = false;
@@ -119,11 +126,71 @@ function captureTypeNames() {
     return select ? Array.prototype.map.call(select.options, o => o.value).filter(Boolean) : [];
 }
 
-/** The best guess at what a capture is, from your own history only. */
+/**
+ * One of your own expense types named in the bank's message: "Instamart" in
+ * "Spent Rs 500 on your Swiggy HDFC Credit Card at INSTAMART".
+ *
+ * Scored, because a message can name two: the shop beats the card it was
+ * paid with. A name right before "card", "bank" or "a/c" is the card or the
+ * account, not the shop, and never counts — otherwise a Swiggy card would
+ * tag every payment as Swiggy.
+ */
+function captureTypeFromText(capture, types) {
+    const merchant = String(capture.merchant || '');
+    const text = String(capture.raw_text || '');
+    const squash = value => value.toLowerCase().replace(/[^a-z0-9]/g, '');
+    const hits = [];
+    (types || []).forEach(name => {
+        const wanted = squash(name);
+        if (wanted.length < 3) return;
+        const pattern = new RegExp('(^|[^a-z0-9])' +
+            name.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s*') +
+            '(?=$|[^a-z0-9])', 'gi');
+        let score = 0;
+        let start = -1;
+        let end = -1;
+        if (merchant && (pattern.test(merchant) || squash(merchant).includes(wanted))) score = 100;
+        pattern.lastIndex = 0;
+        // Every mention: "on your Swiggy card at SWIGGY" names it twice.
+        for (const found of text.matchAll(pattern)) {
+            const from = found.index + found[1].length;
+            const to = found.index + found[0].length;
+            const after = text.slice(to, to + 30);
+            const before = text.slice(Math.max(0, from - 14), from);
+            const isCard = /^\s*(?:[a-z]+\s+){0,2}(?:bank|credit|debit|card|a\/c|acct|account|wallet)\b/i.test(after);
+            if (isCard) continue;
+            const here = 10 + (/\b(?:at|to|towards|on|for|merchant|info)[:\s]*$/i.test(before) ? 20 : 0);
+            if (here > score || start < 0) {
+                score = Math.max(score, here);
+                start = from;
+                end = to;
+            }
+        }
+        // The longer name, when two tie.
+        if (score) hits.push({ name, score: score + wanted.length / 100, start, end });
+    });
+    // "at Swiggy Instamart": two of your types side by side. The second is
+    // the more specific one, so it inherits the first one's standing.
+    hits.forEach(a => hits.forEach(b => {
+        if (a !== b && a.end > -1 && b.start > a.end - 1 && b.start - a.end <= 2) {
+            b.score = Math.max(b.score, a.score + 1);
+        }
+    }));
+    hits.sort((a, b) => b.score - a.score);
+    return hits.length ? hits[0].name : '';
+}
+
+/**
+ * The best guess at what a capture is. What you called this shop last time
+ * first, then one of your types named in the message, then what your past
+ * notes suggest.
+ */
 function captureGuess(capture) {
     const merchant = String(capture.merchant || '').trim();
     const remembered = merchant ? captureMemory.get(merchant.toLowerCase()) : null;
     if (remembered) return { note: remembered.note, type: remembered.type };
+    const named = captureTypeFromText(capture, captureTypeNames());
+    if (named) return { note: '', type: named };
     const type = merchant ? (typeFromHistory(merchant) || inferType(merchant)) : '';
     return { note: '', type };
 }
@@ -146,6 +213,10 @@ function renderCaptureInbox() {
     card.style.display = 'block';
     const count = capturedPending.length;
     setText('capture-inbox-title', count === 1 ? '1 payment to file' : count + ' payments to file');
+    const last = captureLastHeard();
+    setText('capture-inbox-sub', 'Picked up from your bank\'s messages. Tap ✓ to finish one in the form' +
+        (last ? ' · auto-capture working, last message ' + captureAgo(last.at) + ' (' + captureSourceName(last.source) + ')' : '') +
+        '.');
 
     const types = captureTypeNames();
     const tracking = trackingBilling();
@@ -176,20 +247,18 @@ function renderCaptureInbox() {
                 <button type="button" class="btn btn-small btn-secondary"
                     onclick="linkCapture('${id}', '${attr(match.id)}')">Same one</button>
             </div>` : ''}
+            ${capture.raw_text ? `<details class="capture-raw"><summary>The message</summary>
+                <div class="capture-raw-text">${esc(capture.raw_text)}</div></details>` : ''}
             <div class="capture-item-form">
                 <input type="text" class="capture-note" value="${attr(guess.note)}"
-                    placeholder="What was it for?" maxlength="${MAX_NOTE_LENGTH}" list="note-suggestions"
+                    placeholder="What was it for? (optional)" maxlength="${MAX_NOTE_LENGTH}" list="note-suggestions"
                     autocomplete="off" aria-label="What was ${attr(money(capture.amount))} at ${attr(captureTitle(capture))} for?" />
                 <select class="capture-type" aria-label="Type"${guess.type ? ' data-guessed="yes"' : ''}>${options}</select>
                 ${tracking ? `<label class="capture-billed"><input type="checkbox" class="capture-billed-input"${billedDefault ? ' checked' : ''} /> Billed</label>` : ''}
                 <div class="capture-item-actions">
-                    <button type="button" class="icon-btn tone-green" title="Add this expense"
-                        aria-label="Add this expense" onclick="fileCapture('${id}')">
+                    <button type="button" class="icon-btn tone-green" title="Put it in the Add form"
+                        aria-label="Put it in the Add form" onclick="captureToForm('${id}')">
                         <svg class="icon"><use href="#i-check" /></svg>
-                    </button>
-                    <button type="button" class="icon-btn tone-indigo" title="Finish it in the Add form"
-                        aria-label="Finish it in the Add form" onclick="captureToForm('${id}')">
-                        <svg class="icon"><use href="#i-pencil" /></svg>
                     </button>
                     <button type="button" class="icon-btn tone-red" title="Not an expense (a transfer, say)"
                         aria-label="Not an expense" onclick="dismissCapture('${id}')">
@@ -246,7 +315,7 @@ function wireCaptureInbox() {
         if (event.key !== 'Enter' || !event.target.classList.contains('capture-note')) return;
         event.preventDefault();
         const item = event.target.closest('.capture-item');
-        if (item) fileCapture(item.dataset.capture);
+        if (item) captureToForm(item.dataset.capture);
     });
 }
 
@@ -264,36 +333,6 @@ function captureItemValues(id) {
         type: item.querySelector('.capture-type').value,
         billed: trackingBilling() && !!(billedInput && billedInput.checked)
     };
-}
-
-async function fileCapture(id) {
-    const capture = findCapture(id);
-    const values = captureItemValues(id);
-    if (!capture || !values) return;
-
-    if (!values.note) {
-        values.item.querySelector('.capture-note').focus();
-        showNotification('Say what it was for', 'warning', 2400);
-        return;
-    }
-    if (!values.type) {
-        values.item.querySelector('.capture-type').focus();
-        showNotification('Pick a type', 'warning', 2400);
-        return;
-    }
-
-    values.item.classList.add('is-busy');
-    const saved = await createExpense({
-        amount: Number(capture.amount),
-        type: values.type,
-        note: values.note,
-        date: capture.txn_date,
-        billed: values.billed
-    }, 'Filed ' + money(capture.amount) + ' · ' + values.note);
-    values.item.classList.remove('is-busy');
-    if (!saved) return;
-
-    await markCaptureAdded(id, saved.id && !saved.pending ? saved.id : null, values);
 }
 
 /**
@@ -338,7 +377,11 @@ async function linkCapture(id, expenseId) {
     showNotification('Matched to what you already logged', 'success', 2600);
 }
 
-/** Into the Add form, for when it needs more than a note — a split, a different date. */
+/**
+ * ✓: into the Add form. Amount and date from the bank, the note and type
+ * from the row. The note can be left empty here: Scan receipt on the form
+ * writes it from the order's items, and keeps the bank's amount.
+ */
 function captureToForm(id) {
     const capture = findCapture(id);
     if (!capture) return;
@@ -353,7 +396,10 @@ function captureToForm(id) {
     setFormCapture(capture);
     flashAddExpenseCard();
     focusAddExpense();
-    showNotification('Finish it here — the payment is filed when you press Add Expense', 'info', 3600);
+    document.querySelectorAll('.capture-item.is-in-form').forEach(el => el.classList.remove('is-in-form'));
+    const item = document.getElementById('capture-item-' + id);
+    if (item) item.classList.add('is-in-form');
+    showNotification('In the form — add a note or scan the receipt, then press Add Expense', 'info', 4000);
 }
 
 /**
@@ -372,6 +418,7 @@ function setFormCapture(capture) {
 function clearFormCapture() {
     formCaptureId = null;
     show('form-capture-banner', false);
+    document.querySelectorAll('.capture-item.is-in-form').forEach(el => el.classList.remove('is-in-form'));
 }
 
 async function setCaptureStatus(id, status) {
@@ -406,6 +453,114 @@ async function dismissCapture(id) {
             }
         }
     });
+}
+
+/* ---------------------------------------------------------------------
+   Is it working? — when each forwarder was last heard from
+
+   The capture function writes capture_keys.last_seen = { sms: { at,
+   result }, … } on every message, captured or not (an OTP still proves the
+   phone is forwarding). Payments captured before that column existed are
+   counted too, from captured_expenses.created_at.
+   --------------------------------------------------------------------- */
+
+const CAPTURE_SOURCES = {
+    sms: 'SMS', email: 'Gmail', share: 'Shared to the app', paste: 'Pasted here',
+    test: 'Test sample', api: 'Other'
+};
+// Forwarders that run by themselves. A pasted or sample message proves the
+// site works, not that anything is forwarding.
+const CAPTURE_AUTOMATIC = ['sms', 'email', 'api'];
+
+function captureSourceName(source) {
+    return CAPTURE_SOURCES[source] || source;
+}
+
+async function loadCaptureSeen() {
+    if (!currentUser) return;
+    const seen = {};
+    const note = (source, at, result) => {
+        if (!source || !at) return;
+        if (!seen[source] || new Date(at) > new Date(seen[source].at)) seen[source] = { at, result: result || '' };
+    };
+    try {
+        const [keys, rows] = await Promise.all([
+            supabase.from('capture_keys').select('*').eq('user_id', currentUser.id).maybeSingle(),
+            supabase.from('captured_expenses').select('source, created_at')
+                .eq('user_id', currentUser.id).order('created_at', { ascending: false }).limit(200)
+        ]);
+        ((rows && rows.data) || []).forEach(row => note(row.source, row.created_at, 'captured'));
+        const lastSeen = keys && keys.data && keys.data.last_seen;
+        if (lastSeen && typeof lastSeen === 'object') {
+            Object.keys(lastSeen).forEach(source => {
+                const entry = lastSeen[source] || {};
+                note(source, entry.at, entry.result);
+            });
+        }
+        captureSeen = seen;
+        captureSeenLoaded = true;
+    } catch (error) { /* the panel says "not heard from yet" */ }
+}
+
+/** The most recent message from a forwarder that runs by itself. */
+function captureLastHeard() {
+    let last = null;
+    CAPTURE_AUTOMATIC.forEach(source => {
+        const entry = captureSeen[source];
+        if (entry && (!last || new Date(entry.at) > new Date(last.at))) last = Object.assign({ source }, entry);
+    });
+    return last;
+}
+
+function captureAgo(iso) {
+    const then = new Date(iso);
+    const minutes = Math.round((Date.now() - then.getTime()) / 60000);
+    if (!isFinite(minutes)) return '';
+    if (minutes < 2) return 'just now';
+    if (minutes < 60) return minutes + ' min ago';
+    if (minutes < 24 * 60) return Math.round(minutes / 60) + ' h ago';
+    const day = then.toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+    return day === addDaysISO(todayISO(), -1) ? 'yesterday' : 'on ' + formatDate(day);
+}
+
+function captureResultText(result) {
+    const text = String(result || '');
+    if (text === 'captured') return 'payment captured';
+    if (text === 'duplicate') return 'already had it';
+    if (text === 'test ping') return 'connection test';
+    if (/^ignored: /.test(text)) return 'not a payment (' + text.slice(9) + ')';
+    return text;
+}
+
+const CAPTURE_NEVER_HINT = {
+    sms: 'Not yet. Set up the iPhone Shortcut or MacroDroid below — the next bank SMS then shows here.',
+    email: 'Not yet. In the Gmail script, run testConnection once — it shows here without adding anything.'
+};
+
+function renderCaptureHealth() {
+    const box = $('capture-health');
+    if (!box) return;
+    const last = captureLastHeard();
+    const sources = Object.keys(CAPTURE_SOURCES).filter(source =>
+        captureSeen[source] || source === 'sms' || source === 'email');
+    const rows = sources.map(source => {
+        const entry = captureSeen[source];
+        const when = entry ? captureAgo(entry.at) + (entry.result ? ' · ' + captureResultText(entry.result) : '')
+            : (CAPTURE_NEVER_HINT[source] || 'Never');
+        return `<div class="capture-health-row${entry ? ' is-seen' : ''}">
+            <span class="capture-health-mark" aria-hidden="true">${entry ? '✓' : '–'}</span>
+            <span class="capture-health-source">${esc(captureSourceName(source))}</span>
+            <span class="capture-health-when">${esc(when)}</span>
+        </div>`;
+    }).join('');
+    box.className = 'capture-health ' + (last ? 'is-working' : 'is-waiting');
+    box.innerHTML = `<div class="capture-health-head">${last
+        ? '✓ Auto-capture is working — last message ' + esc(captureAgo(last.at)) + ' from ' + esc(captureSourceName(last.source))
+        : 'Waiting for the first message from your phone or Gmail'}</div>${rows}`;
+    // Once something forwards by itself, the address and key are only needed
+    // for another device: tucked away, not the first thing on the screen.
+    const connect = $('capture-connect');
+    if (connect) connect.open = !last;
 }
 
 /* ---------------------------------------------------------------------
@@ -525,7 +680,7 @@ async function showCaptureModal() {
     setText('capture-setup-loading', 'Checking…');
     show('capture-setup-loading', true, 'block');
 
-    const [key, status] = await Promise.all([ensureCaptureKey(), fetchCaptureStatus()]);
+    const [key, status] = await Promise.all([ensureCaptureKey(), fetchCaptureStatus(), loadCaptureSeen()]);
     captureStatus = status;
     show('capture-setup-loading', false);
 
@@ -535,6 +690,7 @@ async function showCaptureModal() {
     }
     show('capture-setup-body', true, 'block');
     renderCaptureSetup();
+    renderCaptureHealth();
 }
 
 function closeCaptureModal() {
@@ -594,6 +750,8 @@ async function captureFromPaste() {
         box.value = '';
         await loadCaptured();
     }
+    await loadCaptureSeen();
+    renderCaptureHealth();
 }
 
 /** A made-up ₹1 payment with a fresh reference, so it is never a duplicate. */
@@ -609,6 +767,8 @@ async function sendCaptureSample() {
     button.disabled = false;
     showAlert('capture-alert', result.message, result.ok && result.captured ? 'success' : result.ok ? 'info' : 'error');
     if (result.captured) await loadCaptured();
+    await loadCaptureSeen();
+    renderCaptureHealth();
 }
 
 /** A message shared to the installed app (Android's share sheet). */

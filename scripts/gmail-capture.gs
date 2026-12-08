@@ -23,7 +23,11 @@
  *      external service: allow it. (It warns that the app is unverified,
  *      because you wrote it — Advanced, then "Go to ... (unsafe)".)
  *
- *   4. Pick "captureBankEmails" and click Run once to try it now. View ->
+ *   4. Pick "testConnection" and click Run. The log should say
+ *      "Connected", and the app's auto-capture window then shows Email as
+ *      heard from — nothing is added to your list.
+ *
+ *   5. Pick "captureBankEmails" and click Run once to try it now. View ->
  *      Executions shows what happened to each email. From here on it runs
  *      every ten minutes by itself.
  *
@@ -96,6 +100,22 @@ function captureBankEmails() {
     });
     if (allSent) thread.addLabel(label);
   });
+}
+
+// A connection test: proves the address and key are right without filing
+// anything. The app's auto-capture window shows Email as heard from after it.
+function testConnection() {
+  var res = UrlFetchApp.fetch(CAPTURE_URL, {
+    method: 'post',
+    contentType: 'application/json',
+    headers: { Authorization: 'Bearer ' + CAPTURE_KEY },
+    payload: JSON.stringify({ ping: true, source: 'email' }),
+    muteHttpExceptions: true,
+  });
+  Logger.log(res.getResponseCode() + ' ' + res.getContentText().slice(0, 300));
+  if (res.getResponseCode() !== 200) {
+    throw new Error('Not connected — check CAPTURE_URL and CAPTURE_KEY (' + res.getResponseCode() + ')');
+  }
 }
 
 // Run once. Safe to run again: it will not add a second trigger.

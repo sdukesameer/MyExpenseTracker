@@ -33,7 +33,7 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
     <script src="https://unpkg.com/@supabase/supabase-js@2.39.0/dist/umd/supabase.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-    <link href="style.css?v=1.3.0" rel="stylesheet" />
+    <link href="style.css?v=1.4.0" rel="stylesheet" />
 </head>
 
 <body>
@@ -360,10 +360,11 @@
             <section class="card capture-inbox" id="capture-inbox" style="display: none;">
                 <div class="section-head">
                     <h3 class="card-title" id="capture-inbox-title">Payments to file</h3>
-                    <button class="btn btn-small btn-secondary" type="button"
-                        onclick="showCaptureModal()">Set up</button>
+                    <button class="btn btn-small btn-secondary" type="button" onclick="showCaptureModal()"
+                        title="Is auto-capture working, and its settings">Status</button>
                 </div>
-                <p class="capture-inbox-sub">Picked up from your bank's messages. Say what each one was for.</p>
+                <p class="capture-inbox-sub" id="capture-inbox-sub">Picked up from your bank's messages. Tap ✓ to
+                    finish one in the form.</p>
                 <div id="capture-inbox-list"></div>
             </section>
 
@@ -417,7 +418,12 @@
                          it is clear that saving will file that payment. -->
                     <div class="form-capture-banner" id="form-capture-banner" style="display: none;">
                         <span id="form-capture-text"></span>
-                        <button type="button" class="link-inline" onclick="clearFormCapture()">Not this one</button>
+                        <span class="form-capture-actions">
+                            <button type="button" class="btn btn-small btn-secondary" onclick="openScanModal()"
+                                title="Read the order screenshot for the note — the bank's amount is kept">
+                                <svg class="icon"><use href="#i-receipt" /></svg> Scan for the note</button>
+                            <button type="button" class="link-inline" onclick="clearFormCapture()">Not this one</button>
+                        </span>
                     </div>
                     <div class="form-group">
                         <label for="note">Note</label>
@@ -604,27 +610,74 @@
             </div>
 
             <div id="capture-setup-body" style="display: none;">
-                <div class="capture-field">
-                    <label for="capture-url">Send messages to</label>
-                    <div class="copy-row">
-                        <input id="capture-url" type="text" readonly />
-                        <button type="button" class="btn btn-small btn-secondary"
-                            onclick="copyCaptureField('capture-url')">Copy</button>
+                <div id="capture-health" class="capture-health" aria-live="polite"></div>
+
+                <details class="capture-connect" id="capture-connect" open>
+                    <summary>Connect a phone or Gmail — your address and key</summary>
+                    <div class="capture-field">
+                        <label for="capture-url">Send messages to</label>
+                        <div class="copy-row">
+                            <input id="capture-url" type="text" readonly />
+                            <button type="button" class="btn btn-small btn-secondary"
+                                onclick="copyCaptureField('capture-url')">Copy</button>
+                        </div>
                     </div>
-                </div>
-                <div class="capture-field">
-                    <label for="capture-key">Your key</label>
-                    <div class="copy-row">
-                        <input id="capture-key" type="text" readonly />
-                        <button type="button" class="btn btn-small btn-secondary"
-                            onclick="copyCaptureField('capture-key')">Copy</button>
+                    <div class="capture-field">
+                        <label for="capture-key">Your key</label>
+                        <div class="copy-row">
+                            <input id="capture-key" type="text" readonly />
+                            <button type="button" class="btn btn-small btn-secondary"
+                                onclick="copyCaptureField('capture-key')">Copy</button>
+                        </div>
+                        <p class="setting-desc">Send it as <code>Authorization: Bearer &lt;key&gt;</code>, or add
+                            <code>?key=&lt;key&gt;</code> to the address for tools that cannot set a header. It
+                            can only add to your list, never read it — but keep it to yourself.
+                            <button type="button" class="link-inline" onclick="rotateCaptureKey()">Make a new
+                                key</button></p>
                     </div>
-                    <p class="setting-desc">Send it as <code>Authorization: Bearer &lt;key&gt;</code>, or add
-                        <code>?key=&lt;key&gt;</code> to the address for tools that cannot set a header. It
-                        can only add to your list, never read it — but keep it to yourself.
-                        <button type="button" class="link-inline" onclick="rotateCaptureKey()">Make a new
-                            key</button></p>
-                </div>
+                    <div class="capture-guides">
+                        <details>
+                            <summary>iPhone — a Shortcuts automation</summary>
+                            <ol>
+                                <li>Shortcuts → <strong>Automation</strong> → <strong>+</strong> →
+                                    <strong>Message</strong>.</li>
+                                <li><em>Message Contains</em>: <code>debited</code>. Make one more each for
+                                    <code>spent</code> and <code>sent</code> if your bank words it that way.</li>
+                                <li>Choose <strong>Run Immediately</strong>.</li>
+                                <li>Add the action <strong>Get Contents of URL</strong>: the address above,
+                                    Method <strong>POST</strong>, a header <code>Authorization</code> =
+                                    <code>Bearer</code> + your key, Request Body <strong>JSON</strong> with a
+                                    field <code>text</code> set to <em>Shortcut Input</em> and a field
+                                    <code>source</code> = <code>sms</code>.</li>
+                            </ol>
+                        </details>
+                        <details>
+                            <summary>Android — MacroDroid (free)</summary>
+                            <ol>
+                                <li>New macro. Trigger: <strong>SMS Received</strong>, content contains
+                                    <code>debited</code> (or your bank's sender).</li>
+                                <li>Action: <strong>HTTP Request</strong>, POST to the address above, header
+                                    <code>Authorization: Bearer</code> + your key, body type
+                                    <code>text/plain</code>, body <code>[sms_message]</code>.</li>
+                            </ol>
+                            <p class="setting-desc">Or share any bank message to this app once it is installed
+                                — it lands here the same way.</p>
+                        </details>
+                        <details>
+                            <summary>Bank alert emails — Gmail (free)</summary>
+                            <ol>
+                                <li>Open <strong>script.google.com</strong> → New project, and paste in
+                                    <code>scripts/gmail-capture.gs</code> from this project.</li>
+                                <li>Put the address and key above into <code>CAPTURE_URL</code> and
+                                    <code>CAPTURE_KEY</code>.</li>
+                                <li>Run <code>installTrigger</code> once and allow access. It checks every ten
+                                    minutes from then on.</li>
+                                <li>Run <code>testConnection</code>: Gmail then shows as ✓ at the top of this
+                                    window, and nothing is added to your list.</li>
+                            </ol>
+                        </details>
+                    </div>
+                </details>
 
                 <div class="setting-row">
                     <div class="setting-copy">
@@ -648,46 +701,6 @@
                     </div>
                 </div>
 
-                <div class="capture-guides">
-                    <details>
-                        <summary>iPhone — a Shortcuts automation</summary>
-                        <ol>
-                            <li>Shortcuts → <strong>Automation</strong> → <strong>+</strong> →
-                                <strong>Message</strong>.</li>
-                            <li><em>Message Contains</em>: <code>debited</code>. Make one more each for
-                                <code>spent</code> and <code>sent</code> if your bank words it that way.</li>
-                            <li>Choose <strong>Run Immediately</strong>.</li>
-                            <li>Add the action <strong>Get Contents of URL</strong>: the address above,
-                                Method <strong>POST</strong>, a header <code>Authorization</code> =
-                                <code>Bearer</code> + your key, Request Body <strong>JSON</strong> with a
-                                field <code>text</code> set to <em>Shortcut Input</em> and a field
-                                <code>source</code> = <code>sms</code>.</li>
-                        </ol>
-                    </details>
-                    <details>
-                        <summary>Android — MacroDroid (free)</summary>
-                        <ol>
-                            <li>New macro. Trigger: <strong>SMS Received</strong>, content contains
-                                <code>debited</code> (or your bank's sender).</li>
-                            <li>Action: <strong>HTTP Request</strong>, POST to the address above, header
-                                <code>Authorization: Bearer</code> + your key, body type
-                                <code>text/plain</code>, body <code>[sms_message]</code>.</li>
-                        </ol>
-                        <p class="setting-desc">Or share any bank message to this app once it is installed
-                            — it lands here the same way.</p>
-                    </details>
-                    <details>
-                        <summary>Bank alert emails — Gmail (free)</summary>
-                        <ol>
-                            <li>Open <strong>script.google.com</strong> → New project, and paste in
-                                <code>scripts/gmail-capture.gs</code> from this project.</li>
-                            <li>Put the address and key above into <code>CAPTURE_URL</code> and
-                                <code>CAPTURE_KEY</code>.</li>
-                            <li>Run <code>installTrigger</code> once and allow access. It checks every ten
-                                minutes from then on.</li>
-                        </ol>
-                    </details>
-                </div>
             </div>
         </div>
     </div>
@@ -784,13 +797,18 @@
                     <li>Switch on <em>Notify me on this device</em> to get a buzz for each payment (on iPhone,
                         only from the Home Screen app).</li>
                     <li>Paste a real bank message into the test box, or send the ₹1 sample, to see it
-                        work.</li>
+                        work. For Gmail, run <code>testConnection</code> in the script.</li>
                 </ol>
-                <p><strong>Every day:</strong> type what it was for — the type is guessed, and a shop you have
-                    named before comes back filled in — then ✓. <strong>✎</strong> finishes it in the full
-                    form (to change the date or amount). <strong>✕</strong> is for things that are not
-                    spending, like a transfer to your own account. If you already typed it in by hand,
-                    <em>Same one</em> links them instead of logging it twice.</p>
+                <p><strong>Is it working?</strong> Press <em>Status</em> on the payments card, or open
+                    Auto-capture: the top says when SMS and Gmail were last heard from, and what came of it.</p>
+                <p><strong>Every day:</strong> the type is guessed — from what you called that shop last time,
+                    or one of your own types named in the bank's message (<em>Instamart</em> in a Swiggy-card
+                    alert; the card's own name never counts). Tap ✓ and it moves into the Add form with the
+                    bank's amount and date. Type a note, or press <em>Scan for the note</em> to read the order
+                    screenshot: the items become the note and the bank's amount is kept. Then Add Expense.
+                    <strong>✕</strong> is for things that are not spending, like a transfer to your own
+                    account. If you already typed it in by hand, <em>Same one</em> links them instead of
+                    logging it twice.</p>
                 <p class="help-note">OTPs, refunds, money coming in, reminders and failed payments are
                     ignored. The key can only add to your list — it cannot read anything — but keep it to
                     yourself, and make a new one if it leaks.</p>
@@ -1385,14 +1403,14 @@
          offline.js, scan.js and admin.js next: script.js calls into all three,
          and MODAL_CLOSERS names their close functions without a forward
          reference. -->
-    <script src="config.js?v=1.3.0"></script>
-    <script src="voice.js?v=1.3.0"></script>
-    <script src="offline.js?v=1.3.0"></script>
-    <script src="scan.js?v=1.3.0"></script>
-    <script src="capture.js?v=1.3.0"></script>
-    <script src="help.js?v=1.3.0"></script>
-    <script src="admin.js?v=1.3.0"></script>
-    <script src="script.js?v=1.3.0"></script>
+    <script src="config.js?v=1.4.0"></script>
+    <script src="voice.js?v=1.4.0"></script>
+    <script src="offline.js?v=1.4.0"></script>
+    <script src="scan.js?v=1.4.0"></script>
+    <script src="capture.js?v=1.4.0"></script>
+    <script src="help.js?v=1.4.0"></script>
+    <script src="admin.js?v=1.4.0"></script>
+    <script src="script.js?v=1.4.0"></script>
 </body>
 
 </html>

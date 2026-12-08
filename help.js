@@ -118,7 +118,8 @@ const SETUP_CHECKS = [
             return status ? !!status.ready : null;
         },
         fix: 'Set at least one reader key in Netlify — GEMINI_API_KEY is free at ' +
-            'aistudio.google.com/apikey — then redeploy.',
+            'aistudio.google.com/apikey, and OCR_SPACE_API_KEY (ocr.space) is the free fallback — ' +
+            'then redeploy.',
         unknown: 'Not reachable from here. It runs on Netlify, not on a local server.'
     }
 ];

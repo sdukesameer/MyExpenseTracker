@@ -6,7 +6,35 @@ A comprehensive, feature-rich expense tracking web application built with vanill
 [![GitHub Stars](https://img.shields.io/github/stars/sdukesameer/myExpenseTracker?style=for-the-badge)](https://github.com/sdukesameer/myExpenseTracker)
 [![License](https://img.shields.io/badge/License-MIT-green?style=for-the-badge)](LICENSE)
 
-## 🆕 What's new in 1.3
+## 🆕 What's new in 1.4
+
+**Auto-capture says whether it is working.** The payments card's button is
+now *Status*, and the auto-capture window opens with when SMS and Gmail were
+last heard from and what came of it (captured, duplicate, not a payment, or a
+connection test). Once something forwards by itself, the address and key are
+tucked away. The Gmail script has a `testConnection` function that proves
+the address and key without adding anything (`{ "ping": true }` to the
+function does the same for any forwarder). Needs `./scripts/db apply capture`
+re-run once, for the new `capture_keys.last_seen` column.
+
+**✓ on a captured payment fills the Add form** instead of saving: the bank's
+amount and date, the guessed type, and your note if you typed one. *Scan for
+the note* on the form reads the order screenshot, writes the items as the
+note and keeps the bank's amount (and says so if the receipt adds up
+differently). The note is no longer required on the card.
+
+**The type is read from the bank's message.** The whole SMS or email is now
+kept, and if one of your expense types is named in it — *Instamart* in a
+Swiggy-card alert — that is the guess. A name right before *card*, *bank* or
+*a/c* is the card or account and never counts. The message itself can be
+opened on each payment.
+
+**OCR.space as the scanner's last resort.** When every vision model fails,
+the app asks [OCR.space](https://ocr.space/ocrapi) (free tier,
+`OCR_SPACE_API_KEY`). It reads text, not rows, so the result is marked
+*check every name and price*.
+
+## What was new in 1.3
 
 **New — [auto-capture](#-auto-capture).** The expense you forget is the one
 you paid for without thinking, and your bank already texts you about every

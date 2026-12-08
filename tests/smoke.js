@@ -1485,7 +1485,7 @@ const visible = (page, sel) => page.$eval(sel, el => {
         // What SWIGGY was called last time — it should come back as the guess.
         { id: 500, user_id: u, amount: 300, txn_date: '2026-08-01', merchant: 'SWIGGY', account: '',
           source: 'sms', status: 'added', note: 'Team lunch', type: 'Food',
-          fingerprint: 'ref:500', resolved_at: '2026-08-01T10:00:00Z' },
+          fingerprint: 'ref:500', resolved_at: '2026-08-01T10:00:00Z', created_at: '2026-08-31T12:00:00Z' },
         { id: 501, user_id: u, amount: 450, txn_date: '2026-08-30', merchant: 'SWIGGY',
           account: 'HDFC ••1234', source: 'sms', status: 'pending', fingerprint: 'ref:501' },
         // Same amount as the fixture's "Late dinner" on 31 Aug.
@@ -1494,12 +1494,27 @@ const visible = (page, sel) => page.$eval(sel, el => {
         { id: 503, user_id: u, amount: 99, txn_date: '2026-08-29', merchant: 'BLINKIT',
           account: '', source: 'sms', status: 'pending', fingerprint: 'ref:503' },
         { id: 504, user_id: u, amount: 5000, txn_date: '2026-08-28', merchant: 'SELF',
-          account: '', source: 'sms', status: 'pending', fingerprint: 'ref:504' });
+          account: '', source: 'sms', status: 'pending', fingerprint: 'ref:504' },
+        // No shop read out of it, but one of your types is named in it — and
+        // another is the card it was paid with, which must not count.
+        { id: 505, user_id: u, amount: 1200, txn_date: '2026-08-27', merchant: '', account: '',
+          source: 'email', status: 'pending', fingerprint: 'ref:505',
+          raw_text: 'Rs 1200 spent on your Travel HDFC Credit Card XX12 at UTILITIES CO on 27-08-26' });
     });
     await mock(() => loadCaptured());
     await sleep(500);
-    check('card shows with a count', (await txt(page, '#capture-inbox-title')) === '4 payments to file',
+    check('card shows with a count', (await txt(page, '#capture-inbox-title')) === '5 payments to file',
       await txt(page, '#capture-inbox-title'));
+    check('…and says auto-capture is working, not "set up"',
+      /auto-capture working/.test(await txt(page, '#capture-inbox-sub')) &&
+      !/set up/i.test(await txt(page, '#capture-inbox')), await txt(page, '#capture-inbox-sub'));
+    check('a type named in the message is picked, not the card it was paid with',
+      (await mock(() => document.querySelector('#capture-item-505 .capture-type').value)) === 'Utilities');
+    check('the bank\'s message can be read on the row',
+      /Travel HDFC Credit Card/.test(await mock(() =>
+        document.querySelector('#capture-item-505 .capture-raw-text').textContent)));
+    await mock(() => dismissCapture('505'));
+    await sleep(400);
     const swiggyCard = await mock(() => {
       const item = document.getElementById('capture-item-501');
       return { note: item.querySelector('.capture-note').value, type: item.querySelector('.capture-type').value,
@@ -1514,8 +1529,17 @@ const visible = (page, sel) => page.$eval(sel, el => {
       await mock(() => /Late dinner/.test(document.getElementById('capture-item-502').textContent) &&
         !!document.querySelector('#capture-item-502 .capture-item-match button')));
 
-    await mock(() => fileCapture('501'));
-    await sleep(700);
+    // ✓ puts it into the Add form; the form saves it.
+    await mock(() => document.querySelector('#capture-item-501 .tone-green').click());
+    await sleep(500);
+    check('✓ fills the Add form instead of saving', await mock(() =>
+      document.getElementById('note').value === 'Team lunch' &&
+      document.getElementById('type').value === 'Food' &&
+      document.getElementById('amount').value === '450' &&
+      document.getElementById('date').value === '2026-08-30' &&
+      window.__MOCK__.state.captured_expenses.find(c => c.id === 501).status === 'pending'));
+    await mock(() => document.getElementById('expense-form').requestSubmit());
+    await sleep(800);
     const filed = await mock(() => {
       const s = window.__MOCK__.state;
       return { expense: s.expenses.find(e => e.note === 'Team lunch' && Number(e.amount) === 450),
@@ -1550,6 +1574,17 @@ const visible = (page, sel) => page.$eval(sel, el => {
     check('…and the form says which payment it is filing',
       /₹99\.00 payment at BLINKIT/.test(await txt(page, '#form-capture-banner')) &&
       await visible(page, '#form-capture-banner'), await txt(page, '#form-capture-banner'));
+    // A receipt scanned for a captured payment gives the note, never the amount.
+    await mock(() => {
+      scanRows = [{ name: 'Milk', qty: 2, totalPaise: 5600, kind: 'item', on: true },
+                  { name: 'Bread', qty: 1, totalPaise: 4000, kind: 'item', on: true }];
+      applyScan();
+    });
+    await sleep(300);
+    check('scanning keeps the bank\'s amount and writes the note', await mock(() =>
+      document.getElementById('amount').value === '99' &&
+      document.getElementById('note').value === 'Milk ×2 + Bread ×1'),
+      await mock(() => document.getElementById('amount').value + ' | ' + document.getElementById('note').value));
     await mock(() => {
       document.getElementById('note').value = 'Groceries run';
       document.getElementById('type').value = 'Food';
@@ -1570,6 +1605,13 @@ const visible = (page, sel) => page.$eval(sel, el => {
       return row ? row.key : '';
     });
     check('opening setup makes a capture key', key.length >= 40, key);
+    check('the window says it is working, and when it last heard', await mock(() =>
+      document.getElementById('capture-health').classList.contains('is-working') &&
+      /SMS/.test(document.getElementById('capture-health').textContent) &&
+      /Gmail/.test(document.getElementById('capture-health').textContent)),
+      await txt(page, '#capture-health'));
+    check('…and tucks the address and key away', await mock(() =>
+      !document.getElementById('capture-connect').open));
     check('the address and key are shown to copy', await mock(() =>
       document.getElementById('capture-url').value.endsWith('/.netlify/functions/capture') &&
       document.getElementById('capture-key').value.length >= 40));

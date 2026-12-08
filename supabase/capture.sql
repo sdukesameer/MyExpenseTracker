@@ -95,6 +95,13 @@ create table if not exists public.capture_keys (
     last_used_at  timestamptz
 );
 
+-- When each forwarder was last heard from, and what came of it:
+-- { "sms": { "at": "…", "result": "captured" }, "email": { … } }. Written by
+-- the capture function, read by the app's "Is it working?" panel. Added
+-- separately so a database from before 1.4 gets it on a re-run.
+alter table public.capture_keys
+    add column if not exists last_seen jsonb not null default '{}'::jsonb;
+
 alter table public.capture_keys enable row level security;
 
 drop policy if exists capture_keys_owner on public.capture_keys;

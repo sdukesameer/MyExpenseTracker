@@ -9,7 +9,9 @@
    than a scanner that says it cannot read the receipt today.
 
    So the providers are tried in turn and the first that answers wins. When
-   every one of them fails the scanner says so and offers the keyboard.
+   every one of them fails and OCR.space is set up on the server, it is asked
+   next, and what it reads is labelled "check every price". When that fails
+   too, the scanner says so and offers the keyboard.
 
    Loaded before script.js so MODAL_CLOSERS can name closeScanModal.
    ===================================================================== */
@@ -74,6 +76,8 @@ let scanCloudFailure = null;
 // "Gemini · gemini-3.6-flash". Shown above the list: when a scan comes out
 // wrong, the first useful question is which reader produced it.
 let scanReadBy = '';
+// True when the rows on screen came from OCR.space, not a vision model.
+let scanReadByOcr = false;
 
 // A detached input, so the picker can be opened from anywhere without a
 // hidden element having to already exist on the screen.
@@ -177,6 +181,7 @@ function scanProbeCloud() {
 async function scanReadInCloud(files) {
     scanCloudNote = '';
     scanCloudFailure = null;
+    scanReadByOcr = false;
     if (scanCloudReader === 'no') return null;
 
     const images = [];
@@ -188,14 +193,31 @@ async function scanReadInCloud(files) {
         images.push({ mime: 'image/jpeg', data: await scanToBase64(blob) });
     }
 
-    const res = await fetch(SCAN_CLOUD_URL, {
+    const ask = engine => fetch(SCAN_CLOUD_URL, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ images: images })
+        body: JSON.stringify(engine ? { images: images, engine: engine } : { images: images })
     });
 
+    let res = await ask('');
     if (res.status === 501 || res.status === 404) { scanCloudReader = 'no'; return null; }
-    const body = await res.json().catch(() => ({}));
+    let body = await res.json().catch(() => ({}));
+    // Every model failed and the server has OCR.space: ask it, in a request
+    // of its own so it gets the whole time budget.
+    if (!res.ok && body.fallback && body.ocr) {
+        scanSay('The AI readers are busy — trying text recognition.');
+        const modelTried = Array.isArray(body.tried) ? body.tried : [];
+        const ocrRes = await ask('ocr');
+        const ocrBody = await ocrRes.json().catch(() => ({}));
+        if (ocrRes.ok) {
+            res = ocrRes;
+            body = ocrBody;
+        } else {
+            body = Object.assign({}, body, {
+                tried: modelTried.concat(Array.isArray(ocrBody.tried) ? ocrBody.tried : [])
+            });
+        }
+    }
     if (!res.ok) {
         // Every configured reader was tried and none worked.
         if (body.fallback) {
@@ -211,6 +233,7 @@ async function scanReadInCloud(files) {
     scanCloudReader = 'yes';
     const got = Array.isArray(body.rows) ? body.rows : [];
     scanReadBy = String(body.by || '');
+    scanReadByOcr = !!body.ocr;
     if (!got.length) {
         scanCloudFailure = {
             message: 'No reader could find anything in those images.',
@@ -318,7 +341,10 @@ async function scanReadReceipt(files, append) {
 
     if (found) {
         scanProgress(1);
-        return scanApplyRows(found, { merged: 0, by: scanReadBy }, append);
+        return scanApplyRows(found, {
+            merged: 0, by: scanReadBy,
+            note: scanReadByOcr ? 'Read by text recognition, not AI — check every name and price.' : ''
+        }, append);
     }
 
     // Every configured cloud reader was tried and all of them failed. Ask
@@ -667,7 +693,20 @@ function applyScan() {
     const note = scanSummary(kept, MAX_NOTE_LENGTH);
 
     $('note').value = note;
-    $('amount').value = scanRupees(totalPaise);
+    // A payment captured from the bank already has its amount, and the bank
+    // is right about it: the receipt only supplies the items. Said out loud
+    // when the two disagree — a fee the screenshot cut off, or a misread.
+    const bankAmount = typeof formCaptureId !== 'undefined' && formCaptureId
+        ? Number($('amount').value) : 0;
+    let mismatch = '';
+    if (bankAmount > 0) {
+        if (Math.round(bankAmount * 100) !== totalPaise) {
+            mismatch = ' The receipt adds up to ' + money(totalPaise / 100) + '; kept the bank\'s ' +
+                money(bankAmount) + '.';
+        }
+    } else {
+        $('amount').value = scanRupees(totalPaise);
+    }
 
     // Only guess at the type when nothing is chosen, and only guess at one
     // the account actually has — inferType learns from past notes, so a
@@ -684,5 +723,6 @@ function applyScan() {
     closeScanModal();
     focusAddExpense();
     showNotification(kept.length + (kept.length === 1 ? ' line' : ' lines') +
-        ' brought in — check it over, then press Add Expense', 'success', 5000);
+        ' brought in — check it over, then press Add Expense.' + mismatch,
+        mismatch ? 'warning' : 'success', mismatch ? 8000 : 5000);
 }

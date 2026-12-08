@@ -26,6 +26,9 @@
 //             and the VAPID public key the browser subscribes with
 //    OPTIONS  204, the CORS preflight
 //    POST     the alert; see the handler for the accepted shapes
+//    POST     { "ping": true, "source": "email" } (or the text "ping") — a
+//             connection test: proves the forwarder reaches here with a good
+//             key, files nothing, and shows up in the app as "last heard from"
 // ---------------------------------------------------------------------------
 
 import { parseBankMessage, fingerprint } from '../lib/txnparse.mjs';
@@ -103,7 +106,8 @@ export default async (request) => {
   const input = readBody(raw, request.headers.get('content-type') || '', url);
   if (input.error) return json({ error: input.error }, 400);
   const text = input.text.replace(/\r\n?/g, '\n').trim();
-  if (!text) return json({ error: 'No message text' }, 400);
+  const ping = input.ping || /^ping$/i.test(text);
+  if (!text && !ping) return json({ error: 'No message text' }, 400);
   if (text.length > MAX_TEXT) {
     return json({ error: 'Message too long (max ' + MAX_TEXT + ' characters)' }, 413);
   }
@@ -120,21 +124,25 @@ export default async (request) => {
 
   try {
     // ---- 1. whose inbox ---------------------------------------------------
+    // select=* rather than naming last_seen: a database that has not had
+    // the column added yet must still capture.
     const found = await fetch(rest + '/capture_keys?key=eq.' + encodeURIComponent(key) +
-      '&select=user_id', { headers: svc });
+      '&select=*', { headers: svc });
     if (!found.ok) return dbFailure(found);
     const owner = (await found.json())[0];
     if (!owner || !owner.user_id) return json({ error: 'Unknown capture key' }, 401);
     const userId = owner.user_id;
+    const source = cleanSource(input.source);
 
-    // Shown in the app as "last heard from", which is how somebody tells a
-    // forwarder that has quietly stopped from a quiet week. Not worth failing
-    // a capture over, so it runs alongside and its outcome is ignored.
-    const touched = fetch(rest + '/capture_keys?user_id=eq.' + encodeURIComponent(userId), {
-      method: 'PATCH',
-      headers: Object.assign({}, svc, { Prefer: 'return=minimal' }),
-      body: JSON.stringify({ last_used_at: new Date().toISOString() }),
-    }).catch(() => {});
+    // Shown in the app as "last heard from", per source, which is how
+    // somebody tells a forwarder that has quietly stopped from a quiet week.
+    const touch = (result) => touchKey(rest, svc, owner, source, result);
+
+    if (ping) {
+      await touch('test ping');
+      return json({ ok: true, ping: true, captured: false, source,
+        message: 'Connected — this ' + source + ' forwarder reaches the tracker.' });
+    }
 
     // ---- 2. what it says --------------------------------------------------
     // "Today" is the day the alert was received, not the day it was
@@ -143,12 +151,11 @@ export default async (request) => {
     const now = receivedAt(input.receivedAt);
     const parsed = parseBankMessage(text, { now });
     if (parsed.kind !== 'debit') {
-      await touched;
+      await touch('ignored: ' + parsed.reason);
       return json({ ok: true, captured: false, reason: parsed.reason });
     }
 
     // ---- 3. file it, once -------------------------------------------------
-    const source = String(input.source || '').trim().toLowerCase();
     const saved = await fetch(rest + '/captured_expenses?on_conflict=user_id,fingerprint&select=id', {
       method: 'POST',
       headers: Object.assign({}, svc, { Prefer: 'return=representation,resolution=ignore-duplicates' }),
@@ -158,18 +165,26 @@ export default async (request) => {
         txn_date: parsed.date,
         merchant: parsed.merchant,
         account: parsed.account,
-        source: /^[a-z]{1,16}$/.test(source) ? source : 'api',
-        raw_text: text.slice(0, 1000),
+        source,
+        // The whole message, not a preview: the app looks for your own
+        // expense type names in it ("Instamart" in a Swiggy-card alert).
+        raw_text: text.slice(0, MAX_TEXT),
         fingerprint: fingerprint(parsed, text),
       }),
     });
-    await touched;
-    if (!saved.ok) return dbFailure(saved);
+    if (!saved.ok) {
+      await touch('error');
+      return dbFailure(saved);
+    }
     const row = (await saved.json())[0];
 
     // The SMS and the email for one payment, or a forwarder retrying: already
     // filed, and already notified about.
-    if (!row) return json({ ok: true, captured: false, duplicate: true });
+    if (!row) {
+      await touch('duplicate');
+      return json({ ok: true, captured: false, duplicate: true });
+    }
+    await touch('captured');
 
     // ---- 4. tell the phone ------------------------------------------------
     let pushed = 0;
@@ -241,12 +256,41 @@ function readBody(raw, contentType, url) {
         text: pick((f) => (typeof body[f] === 'string' || typeof body[f] === 'number') ? body[f] : null),
         source: typeof body.source === 'string' ? body.source : fromQuery.source,
         receivedAt: body.receivedAt != null ? body.receivedAt : fromQuery.receivedAt,
+        ping: body.ping === true,
       };
     }
     if (isJson) return { error: 'Expected a JSON object like { "text": "..." }' };
   }
 
   return { text: raw, source: fromQuery.source, receivedAt: fromQuery.receivedAt };
+}
+
+function cleanSource(value) {
+  const source = String(value || '').trim().toLowerCase();
+  return /^[a-z]{1,16}$/.test(source) ? source : 'api';
+}
+
+/**
+ * Record when each forwarder was last heard from and what came of it:
+ * capture_keys.last_seen = { sms: { at, result }, email: { … } }. Never fails
+ * a capture — a database without the last_seen column (capture.sql not
+ * re-run) still gets last_used_at.
+ */
+async function touchKey(rest, svc, owner, source, result) {
+  const at = new Date().toISOString();
+  const target = rest + '/capture_keys?user_id=eq.' + encodeURIComponent(owner.user_id);
+  const headers = Object.assign({}, svc, { Prefer: 'return=minimal' });
+  const patch = (body) => fetch(target, { method: 'PATCH', headers, body: JSON.stringify(body) });
+  try {
+    if ('last_seen' in owner) {
+      const seen = Object.assign({}, owner.last_seen && typeof owner.last_seen === 'object'
+        ? owner.last_seen : {});
+      seen[source] = { at, result: String(result).slice(0, 120) };
+      const res = await patch({ last_used_at: at, last_seen: seen });
+      if (res.ok) return;
+    }
+    await patch({ last_used_at: at });
+  } catch (e) { /* only bookkeeping */ }
 }
 
 // An ISO string or epoch milliseconds. Epoch seconds too, since that is what
