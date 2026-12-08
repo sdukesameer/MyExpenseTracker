@@ -43,6 +43,8 @@ let formCaptureId = null;
 // Captures being closed right now: kept off the card while the update runs,
 // so a saved one does not flash back between the form and the database.
 const capturesClosing = new Set();
+// The form's date before ✓ moved a payment in, restored by "Not this one".
+let formDateBeforeCapture = null;
 let captureKey = null;
 let captureStatus = null;
 // Pending ?capture=<id> from a notification, focused once the list is drawn.
@@ -398,6 +400,9 @@ function captureToForm(id) {
     const capture = findCapture(id);
     if (!capture) return;
     const values = captureItemValues(id) || {};
+    // Only the first one: ✓ on a second payment replaces the first, and the
+    // date to go back to is still the one from before either.
+    if (formCaptureId == null) formDateBeforeCapture = $('date').value;
     fillExpenseForm({
         note: values.note || '',
         type: values.type || '',
@@ -433,7 +438,17 @@ function setFormCapture(capture) {
 function releaseFormCapture() {
     const id = formCaptureId;
     if (id == null) return;
+    const before = formDateBeforeCapture;
     clearFormCapture();
+    // Everything ✓ put in the form goes too, or saving it next would log
+    // the payment you just said this was not.
+    $('expense-form').reset();
+    $('date').value = before || todayISO();
+    $('type').value = '';
+    $('type').dataset.chosen = '';
+    resetBillingToggle();
+    updateDateDisplay();
+    renderAmountChips();
     const item = document.getElementById('capture-item-' + id);
     if (!item) return;
     item.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -444,6 +459,7 @@ function releaseFormCapture() {
 
 function clearFormCapture() {
     if (formCaptureId == null) return;
+    formDateBeforeCapture = null;
     formCaptureId = null;
     show('form-capture-banner', false);
     renderCaptureInbox();

@@ -1545,6 +1545,10 @@ const visible = (page, sel) => page.$eval(sel, el => {
     await sleep(300);
     check('"Not this one" puts it back on the card',
       !!(await mock(() => document.getElementById('capture-item-501'))));
+    check('…and empties the form it had filled, back to the earlier date', await mock(() =>
+      document.getElementById('amount').value === '' && document.getElementById('note').value === '' &&
+      document.getElementById('type').value === '' && document.getElementById('date').value === todayISO()),
+      await mock(() => ['amount', 'note', 'type', 'date'].map(f => document.getElementById(f).value).join(' | ')));
     await mock(() => captureToForm('501'));
     await sleep(300);
     await mock(() => document.getElementById('expense-form').requestSubmit());
