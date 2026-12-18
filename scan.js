@@ -193,9 +193,20 @@ async function scanReadInCloud(files) {
         images.push({ mime: 'image/jpeg', data: await scanToBase64(blob) });
     }
 
+    // The function only reads for a signed-in person: it spends provider
+    // quota, so it checks this token with Supabase before anything else.
+    let token = null;
+    try {
+        const { data } = await supabase.auth.getSession();
+        token = data && data.session ? data.session.access_token : null;
+    } catch (error) { /* answered 401 below, and said so */ }
+
+    const headers = { 'content-type': 'application/json' };
+    if (token) headers.authorization = 'Bearer ' + token;
+
     const ask = engine => fetch(SCAN_CLOUD_URL, {
         method: 'POST',
-        headers: { 'content-type': 'application/json' },
+        headers: headers,
         body: JSON.stringify(engine ? { images: images, engine: engine } : { images: images })
     });
 

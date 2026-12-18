@@ -601,6 +601,10 @@ also sync to your account if this column exists:
 ```sql
 ALTER TABLE user_profiles
     ADD COLUMN IF NOT EXISTS settings JSONB NOT NULL DEFAULT '{}'::jsonb;
+
+-- Needed once supabase/admin.sql has run: it limits what the browser may
+-- write to its own profile row to named columns.
+GRANT INSERT (settings), UPDATE (settings) ON user_profiles TO authenticated;
 ```
 
 Without the column the app silently falls back to device-local storage, so

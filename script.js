@@ -129,6 +129,22 @@ function attr(value) {
         .replace(/'/g, '&#39;');
 }
 
+/**
+ * A value as a JavaScript string literal, for building an inline handler.
+ * attr() alone is not enough there: the browser decodes &#39; back into a
+ * quote before the handler is parsed, so 'x' + attr(v) + 'y' lets a value
+ * containing a quote end the string and run code. jsArg() is the form to put
+ * straight into an inline handler call; jsString() is for a call that goes through
+ * attr() later anyway.
+ */
+function jsString(value) {
+    return JSON.stringify(value === null || value === undefined ? '' : String(value));
+}
+
+function jsArg(value) {
+    return attr(jsString(value));
+}
+
 // Kept as aliases: older call sites (and any external snippets) use these names.
 const sanitizeHTML = esc;
 const escapeHtml = esc;

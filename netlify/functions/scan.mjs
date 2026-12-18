@@ -28,6 +28,10 @@
 //  it into rows. It is character recognition, with the weaknesses described
 //  above, so the app labels the result "check every price" and, for a bank-
 //  captured payment, keeps the bank's amount and takes only the item names.
+//
+//  WHO MAY ASK. A POST needs the caller's Supabase access token (Authorization:
+//  Bearer), checked against SUPABASE_URL, and is rate-limited per person.
+//  Without that, anybody who found this URL could spend the provider keys.
 // ---------------------------------------------------------------------------
 
 import { receiptTextToRows } from '../lib/receipttext.mjs';
@@ -511,6 +515,69 @@ function withDeadline(promise, ms) {
   ]);
 }
 
+/* ---- who is asking --------------------------------------------------------
+
+   The same check admin.mjs makes: the caller's own Supabase access token,
+   verified by Supabase itself. The apikey header only has to be a valid key
+   for the project; identity comes from the bearer token.
+   ------------------------------------------------------------------------- */
+
+const AUTH_TIMEOUT_MS = 3000;
+
+const authConfigured = () => !!process.env.SUPABASE_URL &&
+  !!(process.env.SUPABASE_ANON_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY);
+
+async function signedInUser(request) {
+  const bearer = (request.headers.get('authorization') || '').replace(/^Bearer\s+/i, '').trim();
+  if (!bearer) return { error: 'Not signed in', status: 401 };
+
+  const { SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY } = process.env;
+  const apikey = SUPABASE_ANON_KEY || SUPABASE_SERVICE_ROLE_KEY;
+  if (!SUPABASE_URL || !apikey) {
+    const missing = [];
+    if (!SUPABASE_URL) missing.push('SUPABASE_URL');
+    if (!apikey) missing.push('SUPABASE_ANON_KEY');
+    return { error: 'Not configured: ' + missing.join(' and ') + ' not set in Netlify', missing, status: 501 };
+  }
+
+  try {
+    const res = await fetch(SUPABASE_URL.replace(/\/+$/, '') + '/auth/v1/user', {
+      headers: { apikey, Authorization: 'Bearer ' + bearer },
+      signal: AbortSignal.timeout(AUTH_TIMEOUT_MS),
+    });
+    if (!res.ok) return { error: 'Your session has expired — sign in again', status: 401 };
+    const me = await res.json();
+    if (!me || !me.id) return { error: 'Could not identify you', status: 401 };
+    return { id: String(me.id) };
+  } catch (err) {
+    return { error: 'Could not check your sign-in just now — try again', status: 503 };
+  }
+}
+
+// Per person, per warm container. Not a hard quota — a cold start forgets,
+// and Netlify may run several containers — but it stops one account looping
+// the endpoint. A real receipt is one or two calls (models, then OCR.space).
+const RATE_WINDOW_MS = 10 * 60 * 1000;
+const RATE_MAX = 20;
+const recentScans = new Map();   // user id -> [timestamps]
+
+function overLimit(userId) {
+  const now = Date.now();
+  const kept = (recentScans.get(userId) || []).filter(t => now - t < RATE_WINDOW_MS);
+  if (kept.length >= RATE_MAX) {
+    recentScans.set(userId, kept);
+    return true;
+  }
+  kept.push(now);
+  recentScans.set(userId, kept);
+  if (recentScans.size > 1000) {
+    for (const [id, times] of recentScans) {
+      if (!times.some(t => now - t < RATE_WINDOW_MS)) recentScans.delete(id);
+    }
+  }
+  return false;
+}
+
 /** Whatever came back, as the rows the client expects. Throws if unusable. */
 function toRows(text) {
   // Models wrap JSON in a ```json fence despite being told not to, and some
@@ -549,7 +616,7 @@ export default async (request) => {
     const url = new URL(request.url);
     if (!url.searchParams.has('diagnose')) {
       return json({
-        ready: ready.length > 0 || ocrConfigured(),
+        ready: (ready.length > 0 || ocrConfigured()) && authConfigured(),
         providers: ready.map(p => p.label).concat(ocrConfigured() ? ['OCR.space'] : []),
         ocr: ocrConfigured(),
         maxImages: MAX_IMAGES,
@@ -568,7 +635,7 @@ export default async (request) => {
         willTry: key ? await candidatesFor(p, key) : [],
       });
     }
-    return json({ ready: ready.length > 0 || ocrConfigured(), ocr: ocrConfigured(),
+    return json({ ready: (ready.length > 0 || ocrConfigured()) && authConfigured(), ocr: ocrConfigured(),
                   maxImages: MAX_IMAGES, all });
   }
   if (request.method !== 'POST') return json({ error: 'POST only' }, 405);
@@ -579,6 +646,15 @@ export default async (request) => {
       error: 'unconfigured',
       detail: 'None of ' + PROVIDERS.map(p => p.env).concat('OCR_SPACE_API_KEY').join(', ') + ' is set',
     }, 501);
+  }
+
+  // Every POST spends somebody's provider quota — and OPENAI_API_KEY and
+  // ANTHROPIC_API_KEY spend money — so only a signed-in person of this app
+  // may ask, and only so often.
+  const who = await signedInUser(request);
+  if (who.error) return json({ error: who.error, missing: who.missing }, who.status);
+  if (overLimit(who.id)) {
+    return json({ error: 'Too many scans just now — wait a few minutes and try again' }, 429);
   }
 
   let images;

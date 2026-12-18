@@ -122,7 +122,24 @@ export function encryptPayload(text, keys, { salt = crypto.randomBytes(16), ecdh
 // Sends one notification. Resolves to { ok, status, gone, reason } and never
 // throws for an HTTP failure. `gone` means the browser dropped this
 // subscription (app removed, permission revoked) and it should be deleted.
+// The browsers' push services. An endpoint is whatever the signed-in browser
+// handed save_push_subscription(), so without this anybody could register an
+// arbitrary https:// URL and have this function POST to it on every capture.
+const PUSH_HOSTS = /(^|\.)(fcm\.googleapis\.com|android\.googleapis\.com|push\.services\.mozilla\.com|push\.apple\.com|notify\.windows\.com)$/i;
+
+export function isPushEndpoint(endpoint) {
+  try {
+    const url = new URL(String(endpoint || ''));
+    return url.protocol === 'https:' && !url.port && PUSH_HOSTS.test(url.hostname);
+  } catch (e) {
+    return false;
+  }
+}
+
 export async function sendPush(sub, payload, vapid, { ttl = 24 * 3600, urgency = 'normal' } = {}) {
+  if (!isPushEndpoint(sub.endpoint)) {
+    return { ok: false, status: 0, gone: false, reason: 'not a push service endpoint' };
+  }
   let res;
   try {
     const body = encryptPayload(JSON.stringify(payload), sub.keys || sub);

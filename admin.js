@@ -312,18 +312,18 @@ async function openAdminUser(userId) {
                             profile.is_admin ? 'Remove admin' : 'Make admin',
                             "adminToggleAdmin('" + attr(userId) + "', " + (!profile.is_admin) + ")"),
                         adminActionButton('btn-secondary', 'Sign in as them',
-                            "adminActAs('" + attr(email) + "')"),
+                            "adminActAs(" + jsString(email) + ")"),
                         adminActionButton('btn-secondary', 'Password reset link',
-                            "adminResetPassword('" + attr(email) + "')"),
+                            "adminResetPassword(" + jsString(email) + ")"),
                         adminActionButton('btn-secondary', 'Sign out everywhere',
-                            "adminSignOutEverywhere('" + attr(email) + "')"),
+                            "adminSignOutEverywhere(" + jsString(email) + ")"),
                         adminActionButton(listed.banned ? 'btn-success' : 'btn-danger',
                             listed.banned ? 'Unblock' : 'Block',
                             listed.banned
-                                ? "adminUnban('" + attr(email) + "')"
-                                : "adminBan('" + attr(email) + "')"),
+                                ? "adminUnban(" + jsString(email) + ")"
+                                : "adminBan(" + jsString(email) + ")"),
                         adminActionButton('btn-danger', 'Delete account',
-                            "adminDeleteUser('" + attr(email) + "')")
+                            "adminDeleteUser(" + jsString(email) + ")")
                     ].join('')) +
             '</div>' +
         '</div>';
@@ -573,8 +573,8 @@ function adminBannedRows(rows) {
                 '<span class="admin-row-sub">' + esc(row.reason || 'no reason given') +
                     ' · ' + esc(adminDate(row.at)) + '</span>' +
             '</span>' +
-            '<button type="button" class="btn btn-small btn-secondary" onclick="adminUnbanFromList(\'' +
-                attr(row.email) + '\')">Unblock</button>' +
+            '<button type="button" class="btn btn-small btn-secondary" onclick="adminUnbanFromList(' +
+                jsArg(row.email) + ')">Unblock</button>' +
         '</div>').join('');
 }
 
@@ -591,8 +591,8 @@ function adminAllowedRows(rows) {
                 '<span class="admin-row-sub">' + esc(row.note || 'no note') +
                     ' · ' + esc(adminDate(row.at)) + '</span>' +
             '</span>' +
-            '<button type="button" class="btn btn-small btn-secondary" onclick="adminRemoveAllowed(\'' +
-                attr(row.email) + '\')">Remove</button>' +
+            '<button type="button" class="btn btn-small btn-secondary" onclick="adminRemoveAllowed(' +
+                jsArg(row.email) + ')">Remove</button>' +
         '</div>').join('');
 }
 

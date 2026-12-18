@@ -77,7 +77,8 @@ const SETUP_CHECKS = [
         label: 'Settings follow you between devices',
         test: () => setupTableExists('user_profiles', 'settings'),
         fix: './scripts/db query "alter table user_profiles add column if not exists settings ' +
-            'jsonb not null default \'{}\'::jsonb"'
+            'jsonb not null default \'{}\'::jsonb; grant insert (settings), update (settings) ' +
+            'on user_profiles to authenticated"'
     },
     {
         label: 'Auto-capture tables',
@@ -119,7 +120,7 @@ const SETUP_CHECKS = [
         },
         fix: 'Set at least one reader key in Netlify — GEMINI_API_KEY is free at ' +
             'aistudio.google.com/apikey, and OCR_SPACE_API_KEY (ocr.space) is the free fallback — ' +
-            'then redeploy.',
+            'and SUPABASE_URL, which it checks every caller\'s sign-in against, then redeploy.',
         unknown: 'Not reachable from here. It runs on Netlify, not on a local server.'
     }
 ];

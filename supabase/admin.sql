@@ -164,15 +164,28 @@ create policy admin_audit_admin on public.admin_audit
 --
 --  from the browser console. RLS is row-level, not column-level, so the
 --  policy cannot express "every column but this one". A trigger can.
+--
+--  It guards INSERT as well as UPDATE. The same policy also allows DELETE and
+--  INSERT of your own row, so an update-only guard was walked straight past
+--  by deleting your profile and inserting it again with is_admin = true —
+--  and from there admin_user_detail() reads everybody's expenses and
+--  netlify/functions/admin.mjs hands out sign-in links to any account.
 -- ---------------------------------------------------------------------------
 create or replace function public.guard_admin_flag()
 returns trigger language plpgsql security definer set search_path = public as $$
+declare granting boolean;
 begin
+    if tg_op = 'INSERT' then
+        granting := coalesce(new.is_admin, false);
+    else
+        granting := new.is_admin is distinct from old.is_admin;
+    end if;
+
     -- The coalesce is load-bearing. current_setting(name, true) is NULL when
     -- the setting has never been set, and `NULL <> 'yes'` is NULL rather than
     -- true — so without it this `if` never fires and the guard permits
     -- everything it exists to refuse.
-    if new.is_admin is distinct from old.is_admin
+    if granting
        and coalesce(current_setting('expensetracker.granting_admin', true), 'no') <> 'yes'
        and coalesce(auth.role(), '') <> 'service_role' then
         raise exception 'is_admin can only be changed by an administrator.'
@@ -183,8 +196,39 @@ end $$;
 
 drop trigger if exists on_profile_admin_guard on public.user_profiles;
 create trigger on_profile_admin_guard
-    before update on public.user_profiles
+    before insert or update on public.user_profiles
     for each row execute function public.guard_admin_flag();
+
+-- ---------------------------------------------------------------------------
+--  4a. What the browser may write to its own profile row
+--
+--  Column privileges, as the second lock on the same door. The app only ever
+--  upserts user_id, requires_password_reset and settings (script.js); email,
+--  full_name and is_admin are written by the signup trigger and the admin_*
+--  functions, which are security definer and so unaffected. Without this a
+--  person could rewrite the email the admin panel shows for them — and acts
+--  on — or delete their own profile row outright.
+--
+--  Revoking the table privilege also drops any column grants, so this is
+--  safe to re-run. settings is optional (README → cross-device settings): if
+--  it is added after this has run, run this file again, or grant it by hand:
+--    grant insert (settings), update (settings) on public.user_profiles to authenticated;
+-- ---------------------------------------------------------------------------
+revoke all on public.user_profiles from anon;
+revoke insert, update, delete on public.user_profiles from authenticated;
+grant select on public.user_profiles to authenticated;
+
+do $$
+declare cols text := 'user_id, requires_password_reset';
+begin
+    if exists (select 1 from information_schema.columns
+                where table_schema = 'public' and table_name = 'user_profiles'
+                  and column_name = 'settings') then
+        cols := cols || ', settings';
+    end if;
+    execute format('grant insert (%s), update (%s) on public.user_profiles to authenticated',
+                   cols, cols);
+end $$;
 
 -- ---------------------------------------------------------------------------
 --  4b. Bootstrapping the first admin

@@ -9,7 +9,7 @@
    a stale script.js can never outlive the index.html that points at it.
    ===================================================================== */
 
-const CACHE = 'expense-tracker-v1.4.2';
+const CACHE = 'expense-tracker-v1.4.3';
 
 const SHELL = [
     './',
@@ -136,8 +136,10 @@ self.addEventListener('push', function (event) {
 // already open rather than stacking up a new one each time.
 self.addEventListener('notificationclick', function (event) {
     event.notification.close();
-    const url = new URL((event.notification.data && event.notification.data.url) || '/',
-        self.location.origin).href;
+    let url = new URL((event.notification.data && event.notification.data.url) || '/',
+        self.location.origin);
+    // Only ever this app: an absolute URL in a payload must not open elsewhere.
+    url = url.origin === self.location.origin ? url.href : self.location.origin + '/';
     event.waitUntil(
         self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (all) {
             const app = all[0];
