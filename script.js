@@ -905,8 +905,19 @@ document.addEventListener('keydown', function (event) {
 function handleSecureEmailLink() {
     const params = new URLSearchParams(window.location.search);
     const actualLink = params.get('link');
-    if (actualLink && window.location.pathname === '/secure-email-link') {
-        window.location.href = actualLink;
+    if (!actualLink || window.location.pathname !== '/secure-email-link') return;
+    // Follow only https links to this site or to our own Supabase project or
+    // its proxy: the confirmation links Supabase's emails carry. Anything else
+    // (javascript:, data:, another site) would make this page an open
+    // redirect, or run script with the signed-in user's session.
+    const allowed = new Set([window.location.origin]);
+    for (const base of [DIRECT_SUPABASE_URL, PROXY_URL]) {
+        try { if (base) allowed.add(new URL(base).origin); } catch (_) { /* ignore a bad config value */ }
+    }
+    let target;
+    try { target = new URL(actualLink); } catch (_) { return; }
+    if (target.protocol === 'https:' && allowed.has(target.origin)) {
+        window.location.href = target.href;
     }
 }
 

@@ -96,7 +96,9 @@ function serve() {
           : { error: 'unconfigured' }));
       }
 
-      const file = path.join(ROOT, route === '/' ? 'index.html' : route);
+      const file = path.resolve(ROOT, '.' + (route === '/' ? '/index.html' : route));
+      // Serve only files inside the project, never ../ out of it.
+      if (path.relative(ROOT, file).startsWith('..')) { res.writeHead(403); return res.end('forbidden'); }
       fs.readFile(file, (err, data) => {
         if (err) { res.writeHead(404); return res.end('nf'); }
         res.writeHead(200, { 'Content-Type': MIME[path.extname(file)] || 'application/octet-stream' });

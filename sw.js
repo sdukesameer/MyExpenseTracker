@@ -9,7 +9,7 @@
    a stale script.js can never outlive the index.html that points at it.
    ===================================================================== */
 
-const CACHE = 'expense-tracker-v1.4.4';
+const CACHE = 'expense-tracker-v1.4.5';
 
 const SHELL = [
     './',
