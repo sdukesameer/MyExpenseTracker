@@ -100,6 +100,12 @@ function serve() {
       fs.readFile(file, (err, data) => {
         if (err) { res.writeHead(404); return res.end('nf'); }
         res.writeHead(200, { 'Content-Type': MIME[path.extname(file)] || 'application/octet-stream' });
+        // supabase-js is replaced by a stub below, so its integrity hash can't
+        // match: drop the hash from that one tag in the page the tests load.
+        // Chart.js and xlsx still come from the CDN and are still checked.
+        if (path.basename(file) === 'index.html') {
+          data = data.toString().replace(/(supabase-js@[^"]+")\s+integrity="[^"]+"/, '$1');
+        }
         res.end(data);
       });
     });
@@ -146,7 +152,8 @@ async function boot(browser, { timezone = 'Asia/Kolkata', viewport = { width: 12
   await page.setRequestInterception(true);
   page.on('request', req => {
     if (req.url().includes('supabase-js')) {
-      req.respond({ status: 200, contentType: 'text/javascript', body: '/* blocked in tests */' });
+      // The tag is crossorigin="anonymous", so the stub needs a CORS header.
+      req.respond({ status: 200, contentType: 'text/javascript', headers: { 'Access-Control-Allow-Origin': '*' }, body: '/* blocked in tests */' });
     } else {
       req.continue();
     }
