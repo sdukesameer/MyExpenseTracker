@@ -30,11 +30,14 @@ const b64u = (buf) => Buffer.from(buf).toString('base64url');
 // Node's decoder accepts both alphabets and optional padding, so a key pasted
 // in standard base64 still works.
 const unb64u = (s) => Buffer.from(String(s || ''), 'base64url');
+const pad32 = (buf) => Buffer.concat([Buffer.alloc(Math.max(0, 32 - buf.length)), buf]);
 
 export function generateVapidKeys() {
   const ecdh = crypto.createECDH('prime256v1');
   ecdh.generateKeys();
-  return { publicKey: b64u(ecdh.getPublicKey()), privateKey: b64u(ecdh.getPrivateKey()) };
+  // getPrivateKey() drops leading zero bytes (about 1 key in 256), so pad
+  // the scalar back to the 32 bytes every reader of the key expects.
+  return { publicKey: b64u(ecdh.getPublicKey()), privateKey: b64u(pad32(ecdh.getPrivateKey())) };
 }
 
 // The VAPID settings from Netlify's environment, or null when push is not
@@ -58,7 +61,9 @@ export function vapidFromEnv(request) {
 
 function signingKey(publicKey, privateKey) {
   const pub = unb64u(publicKey);
-  const d = unb64u(privateKey);
+  // A key saved before generateVapidKeys padded it may be a byte or two short.
+  const raw = unb64u(privateKey);
+  const d = raw.length > 0 && raw.length < 32 ? pad32(raw) : raw;
   if (pub.length !== 65 || pub[0] !== 4) {
     throw new Error('VAPID_PUBLIC_KEY is not an uncompressed P-256 public key');
   }

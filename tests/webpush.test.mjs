@@ -157,6 +157,32 @@ console.log('\n[4] one person, every device');
     ['https://fcm.googleapis.com/fcm/send/gone']);
 }
 
+// ---------------------------------------------------------------------------
+console.log('\nVAPID keys with a leading zero byte');
+{
+  // Node's getPrivateKey() drops leading zero bytes: about 1 key in 256
+  // came out 31 bytes long, and every push signed with it failed.
+  let full = 0;
+  for (let i = 0; i < 2000; i++) {
+    if (Buffer.from(generateVapidKeys().privateKey, 'base64url').length === 32) full++;
+  }
+  check('generated private keys are always 32 bytes', full, 2000);
+
+  let ecdh;
+  do { ecdh = crypto.createECDH('prime256v1'); ecdh.generateKeys(); } while (ecdh.getPrivateKey().length === 32);
+  const pub = ecdh.getPublicKey();
+  const short = { publicKey: pub.toString('base64url'),
+    privateKey: ecdh.getPrivateKey().toString('base64url'), subject: 'mailto:a@b.invalid' };
+  const token = vapidHeader('https://fcm.googleapis.com/fcm/send/x', short)
+    .slice('vapid t='.length).split(',')[0];
+  const [head, claims, sig] = token.split('.');
+  const key = crypto.createPublicKey({ format: 'jwk', key: { kty: 'EC', crv: 'P-256',
+    x: pub.subarray(1, 33).toString('base64url'), y: pub.subarray(33).toString('base64url') } });
+  check('a key saved short still signs a valid token',
+    crypto.verify('sha256', Buffer.from(head + '.' + claims),
+      { key, dsaEncoding: 'ieee-p1363' }, Buffer.from(sig, 'base64url')), true);
+}
+
 console.log(fails === 0
   ? '\n✅ All web push checks passed\n'
   : '\n❌ ' + fails + ' problem(s)\n');
