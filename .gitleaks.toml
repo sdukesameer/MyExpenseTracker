@@ -2,16 +2,18 @@
 #
 # scripts/app-config.mjs holds the Supabase *publishable* key. It is public by
 # design: it is compiled into the page every visitor downloads and grants only
-# what Row Level Security allows. Only that key shape, only in that file, is
-# allowed; a secret key (sb_secret_…) or a service_role JWT anywhere — that file
-# included — is still reported.
+# what Row Level Security allows. Only secrets of that exact shape are allowed;
+# a secret key (sb_secret_…), a service_role JWT or any other credential is
+# still reported, in every file.
+#
+# (Written as the single [allowlist] table because gitleaks-action pins
+# gitleaks 8.24, which predates the [[allowlists]] array.)
 title = "Expenses gitleaks config"
 
 [extend]
 useDefault = true
 
-[[allowlists]]
+[allowlist]
 description = "Supabase publishable (anon) key, public by design"
-condition = "AND"
-paths = ['''^scripts/app-config\.mjs$''']
-regexes = ['''sb_publishable_[A-Za-z0-9_-]+''']
+regexTarget = "secret"
+regexes = ['''^sb_publishable_[A-Za-z0-9_-]{20,}$''']
