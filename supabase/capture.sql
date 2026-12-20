@@ -146,7 +146,10 @@ create or replace function public.save_push_subscription(
 returns void language plpgsql security definer set search_path = public as $$
 begin
     if auth.uid() is null then raise exception 'Not signed in'; end if;
-    if p_endpoint is null or p_endpoint !~ '^https://' or length(p_endpoint) > 1000
+    -- Only the browsers' own push services (the same list netlify/lib/webpush.mjs
+    -- sends to), so a made-up URL cannot sit in the table at all.
+    if p_endpoint is null or length(p_endpoint) > 1000
+       or p_endpoint !~* '^https://([a-z0-9-]+\.)*(fcm\.googleapis\.com|android\.googleapis\.com|push\.services\.mozilla\.com|push\.apple\.com|notify\.windows\.com)/'
        or coalesce(p_p256dh, '') = '' or length(p_p256dh) > 200
        or coalesce(p_auth, '') = ''   or length(p_auth) > 100 then
         raise exception 'That is not a valid push subscription';

@@ -1,6 +1,6 @@
 .env
-.env.local
-.env.production
+.env.*
+!.env.example
 node_modules/
 
 # test artefacts
@@ -11,3 +11,6 @@ supabase/.temp/
 
 # Netlify CLI link state (netlify link)
 .netlify/
+dist/
+dist-e2e/
+*.tsbuildinfo

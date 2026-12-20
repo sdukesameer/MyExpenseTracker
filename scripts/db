@@ -7,7 +7,7 @@
 #
 #  Needs the Supabase CLI, signed in once with `supabase login`. No
 #  `supabase link` and no database password: every command names the project
-#  with --remote, and the ref comes from config.js (or SUPABASE_REF).
+#  with --remote, and the ref comes from scripts/app-config.mjs (or SUPABASE_REF).
 #
 #  This project has no migration chain — the schema is a handful of
 #  re-runnable .sql files — so `supabase db push` is deliberately not used.
@@ -24,8 +24,8 @@ project_ref() {
   elif [ -f supabase/.temp/project-ref ]; then
     cat supabase/.temp/project-ref
   else
-    # https://<ref>.supabase.co in the committed config.
-    sed -n "s/.*SUPABASE_URL: *'https:\/\/\([a-z0-9]\{20\}\)\.supabase\.co'.*/\1/p" config.js | head -1
+    # https://<ref>.supabase.co in the committed defaults.
+    sed -n "s/.*SUPABASE_URL: *'https:\/\/\([a-z0-9]\{20\}\)\.supabase\.co'.*/\1/p" scripts/app-config.mjs | head -1
   fi
 }
 
@@ -37,7 +37,7 @@ require_cli() {
     exit 1
   fi
   if [ -z "$REF" ]; then
-    echo "No project ref. Set SUPABASE_REF=<ref> or fix SUPABASE_URL in config.js." >&2
+    echo "No project ref. Set SUPABASE_REF=<ref> or fix SUPABASE_URL in scripts/app-config.mjs." >&2
     exit 1
   fi
 }
@@ -69,7 +69,9 @@ status)
       ('auto-capture', to_regclass('public.captured_expenses') is not null
         and to_regclass('public.capture_keys') is not null, './scripts/db apply capture'),
       ('phone notifications', to_regclass('public.push_subscriptions') is not null,
-        './scripts/db apply capture')
+        './scripts/db apply capture'),
+      ('scheduled reminders', to_regclass('public.notification_log') is not null,
+        './scripts/db apply notify')
     ) as checks(piece, present, fix)"
   ;;
 
@@ -80,9 +82,10 @@ apply)
   case "$target" in
     capture) file=supabase/capture.sql ;;
     admin)   file=supabase/admin.sql ;;
+    notify)  file=supabase/notify.sql ;;
     *.sql)   file="$target" ;;
     *)
-      echo "Usage: ./scripts/db apply capture|admin|<file.sql> [--yes]" >&2
+      echo "Usage: ./scripts/db apply capture|admin|notify|<file.sql> [--yes]" >&2
       exit 1 ;;
   esac
   shift || true
@@ -117,12 +120,13 @@ Expense Tracker database helper — project ${REF:-<none>}
   ./scripts/db status              what this database has, and what to run for the rest
   ./scripts/db apply capture       auto-capture + phone notifications (supabase/capture.sql)
   ./scripts/db apply admin         the admin panel (supabase/admin.sql)
+  ./scripts/db apply notify        scheduled reminders + settings sync (supabase/notify.sql)
   ./scripts/db apply <file.sql>    any other re-runnable SQL file
   ./scripts/db read "select …"     a read-only query, no confirmation needed
   ./scripts/db query "…"           anything else — the CLI asks before it writes
 
 Needs: supabase login (once). No link or database password is required.
-Set SUPABASE_REF=<ref> to point at a different project than config.js.
+Set SUPABASE_REF=<ref> to point at a different project than scripts/app-config.mjs.
 HELP
   ;;
 esac

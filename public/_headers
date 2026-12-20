@@ -1,0 +1,8 @@
+# Production Content-Security-Policy. Kept here rather than in netlify.toml so
+# the dev server never applies it (the React dev preamble is an inline script).
+# The connect-src placeholder is filled at build time with 'self' plus this build's
+# Supabase origins, and scripts/check-csp.mjs fails the build if the policy is
+# ever loosened. No CDN: every script is bundled, so script-src is just 'self'.
+
+/*
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src __CONNECT_SRC__; manifest-src 'self'; worker-src 'self'; media-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests

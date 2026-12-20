@@ -1,0 +1,228 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/inter';
+@import '@fontsource-variable/outfit';
+
+@custom-variant light (&:where([data-theme='light'], [data-theme='light'] *));
+
+/* Every colour is a token, so the light theme is a handful of reassignments. */
+@theme {
+  --color-bg: #0b0d17;
+  --color-bg-2: #10131f;
+  --color-surface: #151827;
+  --color-surface-2: #1c2033;
+  --color-surface-3: #252a40;
+  --color-line: rgb(255 255 255 / 0.07);
+  --color-line-strong: rgb(255 255 255 / 0.13);
+  --color-ink: #eef0f8;
+  --color-ink-2: #a4aac2;
+  --color-ink-3: #6c7290;
+
+  --color-brand: #7c6cff;
+  --color-brand-2: #c056ff;
+  --color-brand-ink: #b9b0ff;
+  --color-good: #34d399;
+  --color-warn: #fbbf24;
+  --color-bad: #fb7185;
+  --color-info: #38bdf8;
+
+  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: 'Outfit Variable', 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --animate-fade-in: fade-in 0.35s var(--ease-out-expo) both;
+  --animate-rise: rise 0.5s var(--ease-out-expo) both;
+  --animate-pop: pop 0.35s var(--ease-spring) both;
+  --animate-sheet: sheet 0.42s var(--ease-out-expo) both;
+  --animate-shimmer: shimmer 1.6s linear infinite;
+  --animate-pulse-ring: pulse-ring 1.4s ease-out infinite;
+
+  @keyframes fade-in {
+    from { opacity: 0 }
+    to { opacity: 1 }
+  }
+  @keyframes rise {
+    from { opacity: 0; transform: translateY(12px) }
+    to { opacity: 1; transform: none }
+  }
+  @keyframes pop {
+    from { opacity: 0; transform: scale(0.92) }
+    to { opacity: 1; transform: none }
+  }
+  @keyframes sheet {
+    from { transform: translateY(100%) }
+    to { transform: none }
+  }
+  @keyframes shimmer {
+    from { background-position: -200% 0 }
+    to { background-position: 200% 0 }
+  }
+  @keyframes pulse-ring {
+    0% { box-shadow: 0 0 0 0 rgb(251 113 133 / 0.55) }
+    100% { box-shadow: 0 0 0 22px rgb(251 113 133 / 0) }
+  }
+}
+
+@layer base {
+  [data-theme='light'] {
+    --color-bg: #f4f5fb;
+    --color-bg-2: #eceef7;
+    --color-surface: #ffffff;
+    --color-surface-2: #f2f3f9;
+    --color-surface-3: #e7e9f3;
+    --color-line: rgb(20 24 48 / 0.08);
+    --color-line-strong: rgb(20 24 48 / 0.15);
+    --color-ink: #141729;
+    --color-ink-2: #4c5270;
+    --color-ink-3: #828aa6;
+    --color-brand: #5b4cf0;
+    --color-brand-ink: #5141e0;
+    --color-good: #059669;
+    --color-warn: #d97706;
+    --color-bad: #e11d48;
+    --color-info: #0284c7;
+  }
+
+  html {
+    color-scheme: dark;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: 100%;
+  }
+  [data-theme='light'] {
+    color-scheme: light;
+  }
+  body {
+    @apply bg-bg font-sans text-ink antialiased;
+    font-feature-settings: 'cv11', 'ss01', 'tnum';
+    overscroll-behavior-y: none;
+    min-height: 100dvh;
+  }
+  h1, h2, h3, h4 {
+    @apply font-display tracking-tight;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-brand);
+    outline-offset: 2px;
+    border-radius: 8px;
+  }
+  ::selection {
+    background: color-mix(in oklab, var(--color-brand) 40%, transparent);
+  }
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-line-strong) transparent;
+  }
+  /* iOS zooms into any input under 16px; keep every field at 16px on phones. */
+  input, select, textarea {
+    font-size: max(16px, 1em);
+  }
+  @media (min-width: 768px) {
+    input, select, textarea {
+      font-size: inherit;
+    }
+  }
+  input[type='date']::-webkit-calendar-picker-indicator {
+    filter: invert(0.7);
+    cursor: pointer;
+  }
+  [data-theme='light'] input[type='date']::-webkit-calendar-picker-indicator {
+    filter: none;
+  }
+  button {
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: not-allowed;
+  }
+}
+
+@layer components {
+  .card {
+    @apply rounded-3xl border border-line bg-surface;
+  }
+  .card-pad {
+    @apply p-4 sm:p-5;
+  }
+  .field {
+    @apply w-full rounded-2xl border border-line bg-surface-2 px-3.5 py-2.5 text-ink outline-none transition placeholder:text-ink-3 focus:border-brand/60 focus:bg-surface focus:ring-4 focus:ring-brand/15;
+  }
+  .label {
+    @apply mb-1.5 block text-xs font-semibold tracking-wide text-ink-2 uppercase;
+  }
+  .chip {
+    @apply inline-flex shrink-0 items-center gap-1.5 rounded-full border border-line bg-surface-2 px-3 py-1.5 text-sm font-medium text-ink-2 transition hover:border-line-strong hover:text-ink active:scale-95;
+  }
+  .chip-on {
+    @apply border-brand/50 bg-brand/15 text-brand-ink;
+  }
+  .rail {
+    @apply flex gap-2 overflow-x-auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  .rail::-webkit-scrollbar {
+    display: none;
+  }
+  .skeleton {
+    background: linear-gradient(90deg, var(--color-surface-2) 25%, var(--color-surface-3) 50%, var(--color-surface-2) 75%);
+    background-size: 200% 100%;
+    @apply animate-shimmer rounded-xl;
+  }
+  .num {
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* The month hero: an aurora of the brand colours behind the big number. */
+  .aurora {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    background:
+      radial-gradient(120% 140% at 0% 0%, rgb(124 108 255 / 0.55), transparent 55%),
+      radial-gradient(90% 120% at 100% 0%, rgb(192 86 255 / 0.45), transparent 55%),
+      radial-gradient(120% 120% at 50% 120%, rgb(56 189 248 / 0.28), transparent 60%),
+      linear-gradient(160deg, #1b1840, #121327);
+    color: #f5f3ff;
+  }
+  .aurora::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background-image: radial-gradient(rgb(255 255 255 / 0.09) 1px, transparent 1px);
+    background-size: 18px 18px;
+    mask-image: linear-gradient(180deg, black, transparent 80%);
+  }
+  [data-theme='light'] .aurora {
+    background:
+      radial-gradient(120% 140% at 0% 0%, rgb(124 108 255 / 0.95), transparent 55%),
+      radial-gradient(90% 120% at 100% 0%, rgb(192 86 255 / 0.8), transparent 55%),
+      radial-gradient(120% 120% at 50% 120%, rgb(56 189 248 / 0.6), transparent 60%),
+      linear-gradient(160deg, #4f46e5, #6d28d9);
+  }
+
+  /* Blur every amount when privacy mode is on (for showing the app to someone). */
+  [data-privacy='on'] .money {
+    filter: blur(7px);
+    transition: filter 0.2s;
+  }
+  [data-privacy='on'] .money:hover {
+    filter: none;
+  }
+}
+
+/* Room for the iPhone home indicator and the notch when installed. */
+.pb-safe {
+  padding-bottom: max(env(safe-area-inset-bottom), 0px);
+}
+.pt-safe {
+  padding-top: env(safe-area-inset-top);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
