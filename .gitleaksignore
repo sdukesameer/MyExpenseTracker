@@ -1,0 +1,5 @@
+# Findings reviewed and accepted. Each is the legacy Supabase anon JWT (role "anon"),
+# public by design, in the 1.x frontend's history. Fingerprint = commit:file:rule:line.
+63aa96053ced5286aae1fbb704dee4f066394149:index.html:jwt:1031
+655ec25224c9e3265aacb4e9ae196d1e1b3521aa:index.html:jwt:910
+cfe9b666bb286117b9af57e0f47505188e85559a:script.js:jwt:13
