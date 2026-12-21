@@ -431,6 +431,54 @@ function findRef(text) {
 }
 
 /* ===========================================================================
+   Uber trip receipts
+
+   Not a bank alert, but the only record of a ride paid from Uber Cash: that
+   balance is prepaid, so the bank says nothing. The receipt never says
+   "debited" or "paid", so it is recognised by its own wording instead.
+   =========================================================================== */
+
+const UBER_RECEIPT = /\btrip with uber\b|\bthanks for riding\b/i;
+const UBER_TOTAL = new RegExp('\\btotal[\\s*:]*(?:₹|rs\\.?|inr)\\s*' + NUM, 'i');
+const CLOCK = /\b\d{1,2}:\d{2}(?:\s*[ap]m)?\b/i;
+
+function parseUberReceipt(raw, now) {
+  if (!/\buber\b/i.test(raw) || !UBER_RECEIPT.test(raw) || !/\btotal\b/i.test(raw)) return null;
+  const text = raw.replace(/<?https?:\/\/[^\s>]+>?/gi, ' ').replace(/\u202f|\u00a0/g, ' ');
+  if (/\brefund(?:ed)?\b/i.test(text.split('\n')[0])) return ignore('money coming in, not going out');
+
+  const total = text.match(UBER_TOTAL);
+  const amount = total ? toNumber(total[1]) : NaN;
+  if (!inRange(amount)) return ignore('no amount found');
+
+  // The first date is the trip's, written "Dec 20, 2026". The payment line's
+  // "12/20/26" is month first, and comes later.
+  const date = findDate(text, now);
+
+  // "Payments / Uber Cash ₹56.33 / 12/20/26 3:52 PM", possibly several.
+  const payments = (text.split(/^[\s*]*payments?[\s*]*$/im)[1] || '').split(/\btrip details\b|\bswitch\b/i)[0];
+  const methods = [...payments.matchAll(/^[\s*]*([a-z][^₹\n]*?)[\s*]*(?:₹|\n\s*₹)/gim)].map((m) => tidy(m[1])).filter(Boolean);
+
+  // One ride, one payment, however often its receipt arrives: forwarded, or
+  // sent again after a tip. Known by its day and pick-up time.
+  const trip = text.split(/\btrip details\b/i)[1] || '';
+  const start = trip.match(CLOCK);
+  return {
+    kind: 'debit',
+    amount,
+    date: settleDate(date && date.iso, now),
+    merchant: 'Uber',
+    account: methods[0] || '',
+    bank: '',
+    ref: '',
+    receipt: true,
+    // No bank alert will ever arrive for these.
+    prepaid: methods.length > 0 && methods.every((m) => /^(?:uber )?cash$/i.test(m)),
+    trip: date && start ? date.iso + ' ' + start[0].toLowerCase().replace(/\s+/g, '') : '',
+  };
+}
+
+/* ===========================================================================
    The two exports
    =========================================================================== */
 
@@ -439,6 +487,9 @@ const ignore = (reason) => ({ kind: 'ignore', reason });
 export function parseBankMessage(text, { now = Date.now() } = {}) {
   const raw = String(text == null ? '' : text).replace(/\r\n?/g, '\n').trim();
   if (!raw) return ignore('empty message');
+
+  const uber = parseUberReceipt(raw, now);
+  if (uber) return uber;
 
   const core = raw.replace(WARNINGS, ' ');
 
@@ -491,6 +542,7 @@ export function parseBankMessage(text, { now = Date.now() } = {}) {
 // forwarder that retries does not create a second.
 export function fingerprint(parsed, text) {
   if (parsed && parsed.ref) return 'ref:' + parsed.ref;
+  if (parsed && parsed.trip) return 'uber:' + parsed.trip;
   const norm = String(text == null ? '' : text).toLowerCase().replace(/\s+/g, ' ').trim();
   return 'txt:' + createHash('sha256').update(norm).digest('hex');
 }

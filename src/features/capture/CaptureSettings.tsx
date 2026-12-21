@@ -146,11 +146,12 @@ export function CaptureSettings() {
                     <li>Action: <strong>HTTP Request</strong>, POST to the address above, header <code>Authorization: Bearer</code> + your key, body type <code>text/plain</code>, body <code>[sms_message]</code>.</li>
                     <li>Or share any bank message to the installed app — it lands here the same way.</li>
                   </Guide>
-                  <Guide icon={<Mail className="size-4" />} title="Bank alert emails — Gmail (free)">
+                  <Guide icon={<Mail className="size-4" />} title="Bank alerts and Uber receipts — Gmail (free)">
                     <li>Open <strong>script.google.com</strong> → New project, and paste in <code>scripts/gmail-capture.gs</code> from this project.</li>
                     <li>Put the address and key above into <code>CAPTURE_URL</code> and <code>CAPTURE_KEY</code>.</li>
                     <li>Run <code>installTrigger</code> once and allow access. It checks every ten minutes from then on.</li>
                     <li>Run <code>testConnection</code>: Gmail then shows as ✓ above, and nothing is added to your list.</li>
+                    <li>Another Gmail account? Do the same there, with the same address and key.</li>
                   </Guide>
                 </div>
               </div>

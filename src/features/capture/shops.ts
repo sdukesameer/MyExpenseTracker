@@ -16,6 +16,7 @@ const KNOWN: [RegExp, string][] = [
   [/^blinkcommerce/, 'Blinkit'],
   [/^anitechnologies/, 'Ola'],
   [/^roppentransport/, 'Rapido'],
+  [/^uber(?:india|rides?|trip|$)/, 'Uber'],
   [/^amazonpaybalanceload/, 'Amazon Pay balance'],
 ]
 

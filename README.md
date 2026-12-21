@@ -357,10 +357,11 @@ bank SMS / alert email ──► your phone or Gmail ──► /.netlify/functio
      `Authorization: Bearer <key>`.
    - **Android:** MacroDroid (free): *SMS Received* trigger, *HTTP Request*
      action, raw text body. Sharing a message to the installed app works too.
-   - **Bank alert emails:** paste
+   - **Bank alert emails and Uber trip receipts:** paste
      [`scripts/gmail-capture.gs`](scripts/gmail-capture.gs) into
      script.google.com, fill in the address and key, and run `installTrigger`
-     once. It checks every ten minutes.
+     once. It checks every ten minutes. For a second Gmail account, do the
+     same there with the same address and key.
 
 Notifications on iPhone need iOS 16.4+ and the app added to the Home Screen,
 then opened from that icon. Safari in a tab cannot receive push.
@@ -371,6 +372,10 @@ then opened from that icon. Safari in a tab cannot receive push.
   *Team lunch · Food · billed*. Each payment waits until you add it, finish
   it in the Add form, link it to an expense you already typed in, or dismiss
   it (a transfer to yourself, say).
+- **Uber rides come from Uber's own receipt**, so rides paid from Uber Cash are
+  caught too. When the bank also reports the ride and names Uber, it is listed
+  once. Topping up Uber Cash is not a ride: dismiss it, or the money counts
+  twice.
 - **It ignores what is not a payment:** OTPs, money coming in, refunds,
   autopay reminders, collect requests, failed or declined payments, offers,
   balance alerts. The reason is returned, and the paste box shows it.

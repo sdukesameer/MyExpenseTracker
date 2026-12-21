@@ -294,6 +294,32 @@ console.log('\n[4] fingerprints');
 }
 
 /* ===========================================================================
+   Uber receipts
+   =========================================================================== */
+
+console.log('\n[4b] Uber receipts');
+const uberMail = ({ total = '56.33', method = 'Uber Cash', at = '3:36 PM' } = {}) =>
+  '[Personal] Your Thursday afternoon trip with Uber\nDec 3, 2026\n3:33 PM\nThanks for riding, Mr.\n\n' +
+  'Total ₹' + total + '\n\nThanks for riding with Uber!\n₹5.63\nUber One credits earned\nBooking fee\n' +
+  '<https://tracking.example/click/abc=>\n₹1.00\nSuggested fare ₹74.33\nPromotion -₹15.00\nUber One credits -₹4.00\n\n' +
+  'Payments\n\n' + method + ' ₹' + total + '\n12/3/26 3:52 PM\n\nWant to switch your payment method?\nSwitch\n' +
+  'Trip details\nBike Saver\n6.20 kilometres, 15 minutes\n' + at + '\nSector V, Kolkata\n3:52 PM\nMani Square Mall, Kolkata';
+{
+  const r = parse(uberMail());
+  check('the total, not the fare, fee or credits', pick(r),
+    { amount: 56.33, date: '2026-12-03', merchant: 'Uber', account: 'Uber Cash', bank: '', ref: '' });
+  check('Uber Cash is prepaid, UPI is not', [r.prepaid, parse(uberMail({ method: 'UPI' })).prepaid], [true, false]);
+  const fwd = 'Fwd: [Personal] Your trip with Uber\n---------- Forwarded message ---------\nFrom: Uber Receipts <noreply@uber.com>\n' +
+    'Date: Thu, 3 Dec 2026 at 3:52 PM\n' + uberMail();
+  check('a forwarded copy is the same ride', fingerprint(parse(fwd), fwd), fingerprint(r, uberMail()));
+  const later = uberMail({ at: '6:10 PM' });
+  check('another ride at the same fare is not', fingerprint(parse(later), later) === fingerprint(r, uberMail()), false);
+  check('bold and line breaks around the total', parse(uberMail().replace('Total ₹56.33', '*Total*\n*₹1,056.33*')).amount, 1056.33);
+  check('a free ride is ignored', parse(uberMail({ total: '0.00' })), { kind: 'ignore', reason: 'no amount found' });
+  check('an Uber offer is still an offer', parse('Uber: Get 50% off, use code RIDE50. Total savings Rs 100').kind, 'ignore');
+}
+
+/* ===========================================================================
    The function
    =========================================================================== */
 
@@ -363,6 +389,12 @@ globalThis.fetch = async (url, opts = {}) => {
     const patch = JSON.parse(opts.body);
     if (patch.last_seen) db.seen = patch.last_seen;
     return new Response(null, { status: 204 });
+  }
+  if (u.includes('/captured_expenses?user_id=eq.u-1&amount=eq.') && method === 'GET') {
+    const q = new URL(u).searchParams;
+    const [from, to] = q.getAll('txn_date').map((v) => v.slice(4));
+    return Response.json(db.rows.filter((r) => 'eq.' + r.amount === q.get('amount') &&
+      r.txn_date >= from && r.txn_date <= to && /uber/i.test(r.merchant)));
   }
   if (u.includes('/captured_expenses?on_conflict=user_id,fingerprint') && method === 'POST') {
     const row = JSON.parse(opts.body);
@@ -547,6 +579,21 @@ const call = async (promise) => {
   db.namesDown = true;
   check('names unavailable: still captured, with the bank name', await title('RAJ STORES'), [201, '₹63 · RAJ STORES', 'RAJ STORES']);
   db.namesDown = false;
+}
+{
+  // The same UPI ride from both sides, in either order; then Uber Cash.
+  const send = async (text) => (await call(post({ text, source: 'email', receivedAt: NOW }, { headers: withKey }))).body;
+  const bank = (rs, ref) => 'Sent Rs.' + rs + '\nFrom HDFC Bank A/C *1234\nTo UBER INDIA SYSTEMS\nOn 03/12/26\nRef ' + ref;
+  const upi = (total, at) => uberMail({ total, at, method: 'UPI' });
+  check('receipt, then its bank alert: one payment',
+    [(await send(upi('81.00', '9:05 AM'))).captured, (await send(bank('81.00', '533712345601'))).duplicate], [true, true]);
+  check('bank alert, then its receipt: one payment',
+    [(await send(bank('82.00', '533712345602'))).captured, (await send(upi('82.00', '9:06 AM'))).duplicate], [true, true]);
+  check('two rides at the same fare: both kept',
+    [(await send(upi('83.00', '9:07 AM'))).captured, (await send(upi('83.00', '7:07 PM'))).captured], [true, true]);
+  check('a top-up is not the ride paid from Uber Cash',
+    [(await send(uberMail({ total: '84.00' }))).captured, (await send(bank('84.00', '533712345604'))).captured], [true, true]);
+  check('the notification says Uber', decrypt(db.pushes.at(-1).body).title, '₹84 · Uber');
 }
 {
   const res = await capture(new Request(ENDPOINT, { method: 'PUT' }));

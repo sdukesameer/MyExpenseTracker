@@ -1,5 +1,6 @@
 /**
- * Auto-capture from Gmail — forwards bank alert emails to the expense tracker.
+ * Auto-capture from Gmail — forwards bank alerts and Uber trip receipts to the
+ * expense tracker.
  *
  * Runs in your own Google account on Google's servers, free, every ten
  * minutes. It reads only the emails QUERY matches, sends each one's text to
@@ -31,6 +32,9 @@
  *      Executions shows what happened to each email. From here on it runs
  *      every ten minutes by itself.
  *
+ * More than one Gmail: do the same in each account, with the same address and
+ * key. A payment that reaches both is still listed once.
+ *
  * To stop it: Triggers (the clock icon on the left), delete the trigger.
  */
 
@@ -44,7 +48,9 @@ var CAPTURE_KEY = 'PASTE-YOUR-CAPTURE-KEY-HERE';
 // Which emails to look at. Already-sent threads carry LABEL and are skipped.
 // Two days back is a safety margin: the trigger runs every ten minutes, so a
 // day without internet on Google's side still gets caught up.
-var QUERY = 'newer_than:2d -label:expense-captured (debited OR spent OR "sent rs" OR "txn")';
+// The subject part finds Uber's receipts, which use none of the banks' words.
+var QUERY = 'newer_than:2d -label:expense-captured ' +
+  '{debited spent "sent rs" "txn" subject:"trip with uber"}';
 
 // Tighter, if your inbox has a lot of noise: only your banks' alert senders.
 // Check the exact "From" address on one of your own alerts first.
@@ -65,13 +71,19 @@ function captureBankEmails() {
   }
   var label = GmailApp.getUserLabelByName(LABEL) || GmailApp.createLabel(LABEL);
   var threads = GmailApp.search(QUERY, 0, 50);
+  // Gmail can group receipts with the same subject, so a new one may bring
+  // old messages along. Those are left alone.
+  var oldest = Date.now() - 3 * 24 * 60 * 60 * 1000;
 
   threads.forEach(function (thread) {
     var allSent = true;
     thread.getMessages().forEach(function (message) {
+      if (message.getDate().getTime() < oldest) return;
       // Plain text, with the runs of blank lines HTML emails turn into
-      // squeezed out, so the cap keeps as much of the alert as possible.
+      // squeezed out, so the cap keeps as much of the alert as possible. Links
+      // go too: Uber's are hundreds of characters each.
       var body = message.getPlainBody()
+        .replace(/<?https?:\/\/[^\s>]+>?/g, ' ')
         .replace(/[ \t ]+/g, ' ')
         .replace(/\n\s*\n\s*\n+/g, '\n\n')
         .slice(0, MAX_BODY);

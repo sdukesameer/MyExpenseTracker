@@ -160,6 +160,13 @@ export default async (request) => {
     }
 
     // ---- 3. file it, once -------------------------------------------------
+    // An Uber ride paid by UPI or card is told twice, by Uber and by the bank,
+    // with nothing in common but the shop, the amount and the day.
+    if (await hasUberTwin(rest, svc, userId, parsed)) {
+      await touch('duplicate');
+      return json({ ok: true, captured: false, duplicate: true });
+    }
+
     const saved = await fetch(rest + '/captured_expenses?on_conflict=user_id,fingerprint&select=id', {
       method: 'POST',
       headers: Object.assign({}, svc, { Prefer: 'return=representation,resolution=ignore-duplicates' }),
@@ -226,6 +233,27 @@ export default async (request) => {
 };
 
 /* ------------------------------------------------------------------------ */
+
+// Is the other half of this ride, receipt or bank alert, already filed? Only
+// the opposite kind counts, so two rides at the same fare both stay. A ride
+// paid from Uber Cash has no other half: a bank alert for that amount is a
+// top-up. If the look-up fails the payment is filed; a repeat can be dismissed.
+async function hasUberTwin(rest, svc, userId, parsed) {
+  if (!/uber/i.test(parsed.merchant) || parsed.prepaid) return false;
+  const day = (n) => new Date(Date.parse(parsed.date + 'T00:00:00Z') + n * 86400e3).toISOString().slice(0, 10);
+  try {
+    const res = await fetch(rest + '/captured_expenses?user_id=eq.' + encodeURIComponent(userId) +
+      '&amount=eq.' + parsed.amount + '&txn_date=gte.' + day(-1) + '&txn_date=lte.' + day(1) +
+      '&merchant=ilike.*uber*&select=account,raw_text', { headers: svc });
+    if (!res.ok) return false;
+    return (await res.json()).some((row) => {
+      const other = parseBankMessage(row.raw_text);
+      return Boolean(other.receipt) !== Boolean(parsed.receipt) && !other.prepaid;
+    });
+  } catch (e) {
+    return false;
+  }
+}
 
 // Every forwarder sends something different. Apps Script and most webhooks
 // send JSON; HTML forms and some SMS apps send form fields; Tasker and iOS

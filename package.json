@@ -1,7 +1,7 @@
 {
   "name": "expense-tracker",
   "private": true,
-  "version": "2.1.1",
+  "version": "2.2.0",
   "type": "module",
   "description": "Installable, offline-capable personal expense tracker: quick add, voice, receipt scanning, bank-alert auto-capture, budgets, insights and push reminders.",
   "scripts": {
