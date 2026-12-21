@@ -116,8 +116,8 @@ function MonthView({ ym, onPickMonth, min }: { ym: YearMonth; onPickMonth: (ym: 
             m.change === null ? (
               <span className="text-white/60">Nothing in {prevName} to compare</span>
             ) : (
-              <span className={cn('inline-flex items-center gap-1 font-semibold', m.change > 0 ? 'text-rose-200' : 'text-emerald-200')}>
-                {m.change > 0 ? <ArrowUpRight className="size-3.5" /> : <ArrowDownRight className="size-3.5" />}
+              <span className={cn('font-semibold', m.change > 0 ? 'text-rose-200' : 'text-emerald-200')}>
+                {m.change > 0 ? <ArrowUpRight className="mr-0.5 inline size-3.5" /> : <ArrowDownRight className="mr-0.5 inline size-3.5" />}
                 {Math.abs(m.change).toFixed(0)}% vs {prevName} ({moneyShort(m.previousTotal)})
               </span>
             )
@@ -161,7 +161,7 @@ function MonthView({ ym, onPickMonth, min }: { ym: YearMonth; onPickMonth: (ym: 
                       <span className="size-2.5 shrink-0 rounded-full" style={{ background: color(t.type) }} />
                       <span className="min-w-0 flex-1 truncate">{t.type}</span>
                       <span className="text-xs text-ink-3">{((t.amount / whole.total) * 100).toFixed(0)}%</span>
-                      <Money value={t.amount} className="w-20 text-right font-semibold" />
+                      <Money value={t.amount} className="min-w-20 shrink-0 text-right font-semibold" />
                     </button>
                   </li>
                 ))}
@@ -324,6 +324,7 @@ function PaceNote({ pace }: { pace: number[] }) {
   return (
     <p className="mt-3 flex items-center gap-2 rounded-xl bg-surface-2 px-3 py-2 text-xs text-ink-2">
       <Gauge className="size-4 shrink-0 text-brand-ink" />
+      <span className="min-w-0">
       {Math.abs(diff) < 5 ? (
         <>Right on your usual pace.</>
       ) : diff > 0 ? (
@@ -335,6 +336,7 @@ function PaceNote({ pace }: { pace: number[] }) {
           <strong className="text-good">{Math.abs(diff).toFixed(0)}% slower</strong> than your usual by this day ({moneyShort(avg)}).
         </>
       )}
+      </span>
     </p>
   )
 }
@@ -411,11 +413,11 @@ function Explorer() {
           ))}
         </div>
         <div className="flex flex-wrap items-end gap-2">
-          <label className="min-w-36 flex-1">
+          <label className="min-w-0 flex-[1_1_9rem]">
             <span className="label">From</span>
             <input type="date" className="field" value={range.start} max={range.end || todayISO()} onChange={(e) => (setPreset('custom'), setRange({ ...range, start: e.target.value }))} />
           </label>
-          <label className="min-w-36 flex-1">
+          <label className="min-w-0 flex-[1_1_9rem]">
             <span className="label">To</span>
             <input type="date" className="field" value={range.end} min={range.start} onChange={(e) => (setPreset('custom'), setRange({ ...range, end: e.target.value }))} />
           </label>
@@ -444,7 +446,7 @@ function Explorer() {
       </div>
 
       <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
-        <div className="flex gap-6">
+        <div className="flex flex-wrap gap-x-6 gap-y-2">
           <Stat label="Total" value={<Money value={total} />} />
           <Stat label="Expenses" value={list.length} />
           <Stat label="Average" value={<Money value={list.length ? total / list.length : 0} />} />
@@ -494,7 +496,7 @@ function Kpi({ label, value, foot, accent, tone }: { label: string; value: numbe
     <div className={cn('min-w-0 animate-rise rounded-3xl p-4', accent ? 'aurora shadow-xl shadow-brand/20' : 'card')}>
       <p className={cn('truncate text-xs font-semibold tracking-wide uppercase', accent ? 'text-white/70' : 'text-ink-3')}>{label}</p>
       <p className={cn('money num mt-1 truncate font-display text-2xl font-semibold md:text-[28px]', tone)}>{moneyShort(value)}</p>
-      {foot && <p className={cn('mt-1 truncate text-xs', accent ? 'text-white/75' : 'text-ink-3')}>{foot}</p>}
+      {foot && <p className={cn('mt-1 text-xs leading-snug', accent ? 'text-white/75' : 'text-ink-3')}>{foot}</p>}
     </div>
   )
 }

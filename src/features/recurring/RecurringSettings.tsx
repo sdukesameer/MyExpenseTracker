@@ -11,6 +11,7 @@ import { cn } from '@/lib/cn'
 import type { RecurringRule } from '@/lib/types'
 import { Button, CategoryIcon, Field, IconButton, Money, Notice, Sheet, Switch } from '@/components/ui'
 import { SettingsSection } from '@/components/Section'
+import { RecurringSuggestions } from './ComingUp'
 import { RECURRING_SQL, dueRules, handledThisMonth, ordinal } from './recurring'
 
 type Draft = { id?: number; amount: string; type: string; note: string; billed: boolean; day: string }
@@ -94,6 +95,9 @@ export function RecurringSettings() {
       <Button className="mt-4" variant="secondary" icon={<Plus className="size-4" />} onClick={() => setDraft({ ...blank(), billed: settings.trackBilling && settings.defaultBilled })}>
         Add recurring expense
       </Button>
+      <div className="mt-4 space-y-3 empty:hidden">
+        <RecurringSuggestions />
+      </div>
       <RuleEditor draft={draft} onClose={() => setDraft(null)} onSaved={refresh} />
     </SettingsSection>
   )

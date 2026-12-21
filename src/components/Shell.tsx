@@ -9,6 +9,7 @@ import { openAdd, openSearch } from '@/lib/ui-store'
 import { applyUpdate, usePwa } from '@/lib/pwa'
 import { resolvedTheme, usePrivacy, useTheme } from '@/lib/theme'
 import { IconButton } from './ui'
+import { Avatar } from './Avatar'
 import { Logo } from './Logo'
 
 const NAV = [
@@ -93,7 +94,6 @@ export function Shell() {
 
   const dark = resolvedTheme(themePref) === 'dark'
   const title = TITLES[pathname] ?? ''
-  const initial = displayName.charAt(0).toUpperCase()
 
   const syncChip =
     !online || pendingCount > 0 ? (
@@ -137,7 +137,7 @@ export function Shell() {
         </button>
         <div className="mt-auto flex items-center gap-2 rounded-2xl border border-line bg-surface p-2">
           <NavLink to="/settings" className="flex min-w-0 flex-1 items-center gap-2.5">
-            <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-brand to-brand-2 font-bold text-white">{initial}</span>
+            <Avatar className="size-9" />
             <span className="min-w-0">
               <span className="block truncate text-sm font-semibold">{displayName}</span>
               <span className="block truncate text-xs text-ink-3">{user?.email}</span>
@@ -174,8 +174,8 @@ export function Shell() {
             <IconButton label={privacy ? 'Show amounts' : 'Hide amounts'} className="md:hidden" onClick={() => setPrivacy(!privacy)}>
               {privacy ? <EyeOff className="size-5" /> : <Eye className="size-5" />}
             </IconButton>
-            <NavLink to="/settings" aria-label="Settings" className="grid size-9 place-items-center rounded-xl bg-gradient-to-br from-brand to-brand-2 text-sm font-bold text-white md:hidden">
-              {initial}
+            <NavLink to="/settings" aria-label="Settings" className="shrink-0 md:hidden">
+              <Avatar className="size-9 text-sm" />
             </NavLink>
           </div>
         </header>

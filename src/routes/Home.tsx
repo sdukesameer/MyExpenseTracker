@@ -15,7 +15,9 @@ import { Button, CategoryIcon, Empty, Money, Progress, Ring, SectionTitle } from
 import { ExpenseRow } from '@/components/ExpenseRow'
 import { QuickAddBar } from '@/features/entry/QuickAdd'
 import { CaptureInbox } from '@/features/capture/CaptureInbox'
+import { QuietNotice } from '@/features/capture/QuietNotice'
 import { RecurringDue } from '@/features/recurring/RecurringDue'
+import { ComingUp, RecurringSuggestions } from '@/features/recurring/ComingUp'
 
 export default function Home() {
   const { displayName } = useAuth()
@@ -31,8 +33,11 @@ export default function Home() {
       </div>
       <MonthHero />
       <QuickAddBar />
+      <QuietNotice />
       <CaptureInbox />
       <RecurringDue />
+      <ComingUp />
+      <RecurringSuggestions limit={1} />
       <InstallNudge />
       <div className="grid gap-5 lg:grid-cols-[1.4fr_1fr]">
         <Recent />

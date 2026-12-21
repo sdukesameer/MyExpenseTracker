@@ -64,6 +64,12 @@ export interface Settings {
   /** A monthly limit per type, applied to every month. */
   categoryBudgets: Record<string, number>
   notify: NotifySettings
+  /** Your name for a shop, by the bank's name for it in lower case. */
+  shopNames: Record<string, string>
+  /** Your picture: a small square JPEG as a data URL, or '' for the initial. */
+  photo: string
+  /** Recurring suggestions you turned down, by key. */
+  ignoredRecurring: string[]
 }
 
 export interface Profile {

@@ -121,6 +121,18 @@
       font-size: inherit;
     }
   }
+  /* iPhone draws date fields at their own width and lets them run over their
+     neighbour; without the native look they follow the layout like any input. */
+  input[type='date'], input[type='time'], input[type='month'] {
+    -webkit-appearance: none;
+    appearance: none;
+    min-width: 0;
+    max-width: 100%;
+    min-height: 2.875rem;
+  }
+  input[type='date']::-webkit-date-and-time-value {
+    text-align: left;
+  }
   input[type='date']::-webkit-calendar-picker-indicator {
     filter: invert(0.7);
     cursor: pointer;

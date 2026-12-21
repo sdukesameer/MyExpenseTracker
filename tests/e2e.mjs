@@ -201,11 +201,136 @@ await step('search + sheets', async () => {
   check('?add=1 is removed from the URL', !page.url().includes('add=1'))
   await page.keyboard.press('Escape')
 
-  await page.goto(BASE + '/settings', { waitUntil: 'networkidle0' })
+  await page.goto(BASE + '/settings#appearance', { waitUntil: 'networkidle0' })
   await page.click('[role=radio] [aria-label="Light"]').catch(() => undefined)
   await sleep(300)
   check('theme switches to light', (await page.evaluate(() => document.documentElement.dataset.theme)) === 'light')
   check('no errors in search/sheets', !page.errors.length, page.errors.join(' | '))
+  await ctx.close()
+})
+
+/* 4b. Captured payments: one-tap save, undo, naming, the quiet warning ------------ */
+await step('capture inbox', async () => {
+  const { page, ctx } = await newPage({ mobile: true })
+  await signIn(page)
+  await page.waitForFunction(() => /Save as Food/.test(document.body.innerText), { timeout: 5000 })
+  let t = await text(page)
+  check('a forwarder silent for days is reported', /Nothing from Gmail for \d+ days/.test(t))
+  check('a long inbox is folded', /Show all 4/.test(t))
+  check('what falls due soon shows', /coming up/.test(t) || /recurring (is|are) due/.test(t))
+  check('a monthly habit is suggested as recurring', /“Gym membership” looks monthly/.test(t))
+
+  const pending = () => page.evaluate(() => globalThis.__mockState.captured_expenses.filter((c) => c.status === 'pending').length)
+  const logged = () => page.evaluate(() => globalThis.__mockState.expenses.filter((e) => e.note === 'Team dinner').length)
+  await clickText(page, 'button', /Save as Food/)
+  await page.waitForFunction(() => /Added ₹450.*Team dinner/.test(document.body.innerText), { timeout: 5000 })
+  await sleep(300)
+  check('one tap files it and clears it', (await pending()) === 3 && (await logged()) === 1)
+  await clickText(page, 'button', /^Undo$/)
+  await sleep(800)
+  check('undo removes the expense and brings the payment back', (await pending()) === 4 && (await logged()) === 0)
+
+  await clickText(page, 'button', /Show all 4/)
+  await clickText(page, 'button', /^\s*Name the shop/)
+  await page.type('input[aria-label="Shop name"]', 'Chai stall')
+  await page.keyboard.press('Enter')
+  await page.waitForFunction(() => /₹60 · Chai stall/.test(document.body.innerText), { timeout: 5000 })
+  check('a payment with no shop can be named', true)
+
+  await page.evaluate(() => [...document.querySelectorAll('li')].find((l) => /AMAZON PAY/.test(l.innerText)).querySelectorAll('button').forEach((b) => /Rename the shop/.test(b.textContent) && b.click()))
+  await page.waitForSelector('input[aria-label="Shop name"]')
+  await page.$eval('input[aria-label="Shop name"]', (i) => (i.focus(), i.select()))
+  await page.keyboard.type('Amazon')
+  await page.keyboard.press('Enter')
+  await page.waitForFunction(() => /₹1,299 · Amazon\n/.test(document.body.innerText), { timeout: 5000 })
+  await page.waitForFunction(() => globalThis.__mockState.user_profiles[0].settings.shopNames?.['amazon pay'], { timeout: 3000 })
+  check('a renamed shop is remembered in settings', (await page.evaluate(() => globalThis.__mockState.user_profiles[0].settings.shopNames?.['amazon pay'])) === 'Amazon')
+  check('no errors in the inbox', !page.errors.length, page.errors.join(' | '))
+  await ctx.close()
+})
+
+/* 4c. Settings fold, the photo, and the Help checklist ---------------------------- */
+await step('settings + photo + help', async () => {
+  const { page, ctx } = await newPage({ mobile: true })
+  await signIn(page)
+  await page.goto(BASE + '/settings', { waitUntil: 'networkidle0' })
+  const bodies = () => page.$$eval('[id$="-body"]', (els) => els.map((e) => e.id))
+  check('every section starts folded', (await bodies()).length === 0)
+  await clickText(page, 'button[aria-expanded]', /^Appearance/)
+  await sleep(200)
+  await clickText(page, 'button[aria-expanded]', /^Categories/)
+  await sleep(200)
+  check('opening one folds the other', (await bodies()).join() === 'categories-body', (await bodies()).join())
+  check('and the URL names it', page.url().endsWith('/settings#categories'))
+  check('long category list is cut short', /Show all 10/.test(await text(page)))
+
+  // The profile photo: a wide picture comes back as a small square, and shows in the header.
+  await clickText(page, 'button[aria-expanded]', /Profile/)
+  await page.waitForSelector('input[aria-label="Profile photo"]')
+  await page.evaluate(async () => {
+    const c = Object.assign(document.createElement('canvas'), { width: 900, height: 500 })
+    const g = c.getContext('2d')
+    for (let i = 0; i < 4000; i++) {
+      g.fillStyle = `hsl(${(i * 47) % 360} 80% 50%)`
+      g.fillRect((i * 31) % 900, (i * 17) % 500, 24, 24)
+    }
+    const blob = await new Promise((r) => c.toBlob(r, 'image/png'))
+    const dt = new DataTransfer()
+    dt.items.add(new File([blob], 'me.png', { type: 'image/png' }))
+    const input = document.querySelector('input[aria-label="Profile photo"]')
+    input.files = dt.files
+    input.dispatchEvent(new Event('change', { bubbles: true }))
+  })
+  await page.waitForFunction(() => document.querySelector('header img')?.naturalWidth > 0 && globalThis.__mockState.user_profiles[0].settings.photo, { timeout: 5000 })
+  const photo = await page.evaluate(() => ({ w: document.querySelector('header img').naturalWidth, h: document.querySelector('header img').naturalHeight, len: globalThis.__mockState.user_profiles[0].settings.photo.length }))
+  check('photo is a small square, saved with the settings', photo.w === photo.h && photo.len < 28_001, JSON.stringify(photo))
+  await clickText(page, 'button', /^Remove$/)
+  await sleep(300)
+  check('photo can be removed', !(await page.$('header img')))
+
+  await page.evaluate(() => { history.pushState({}, '', '/help'); dispatchEvent(new PopStateEvent('popstate')) })
+  await page.waitForFunction(() => /Your first five minutes/.test(document.body.innerText), { timeout: 5000 })
+  await sleep(400)
+  const struck = await page.$$eval('p.line-through', (els) => els.map((e) => e.textContent))
+  check('Help ticks categories and bank alerts when they are done', struck.some((s) => /categories yours/.test(s)) && struck.some((s) => /bank alerts/.test(s)), struck.join(', '))
+  check('no errors in settings', !page.errors.length, page.errors.join(' | '))
+  await ctx.close()
+})
+
+/* 4d. Insights text never collides, at phone widths and with large amounts ---------- */
+await step('insights overlap', async () => {
+  const { page, ctx } = await newPage({ mobile: true })
+  await signIn(page)
+  await page.evaluate(() => globalThis.__mockState.expenses.forEach((e) => (e.amount = Math.min(900000, e.amount * 37))))
+  await page.evaluate(() => { history.pushState({}, '', '/insights'); dispatchEvent(new PopStateEvent('popstate')) })
+  for (const width of [390, 360, 320]) {
+    await page.setViewport({ width, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true })
+    await sleep(500)
+    for (const kind of ['Doughnut', 'Bars', 'Horizontal bars', 'Running total', 'Bubbles']) {
+      await page.evaluate((k) => document.querySelector(`[role=radio] [aria-label="${k}"]`).closest('button').click(), kind)
+      await sleep(120)
+      const bad = await page.evaluate(() => {
+        const out = []
+        const hit = (a, b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 2
+        // Labels within one chart.
+        for (const svg of document.querySelectorAll('main svg')) {
+          const texts = [...svg.querySelectorAll('text')].map((t) => [t.textContent, t.getBoundingClientRect()])
+          texts.forEach(([a, ra], i) => texts.slice(i + 1).forEach(([b, rb]) => hit(ra, rb) && !/^Budget/.test(a) && !/^Budget/.test(b) && out.push(`${a} / ${b}`)))
+        }
+        // Anything wider than the card it is in, except the sideways-scrolling rails.
+        for (const card of document.querySelectorAll('main .card, main .aurora')) {
+          const box = card.getBoundingClientRect()
+          for (const el of card.querySelectorAll('*')) {
+            if (el.closest('.rail') || el.closest('svg')) continue
+            const r = el.getBoundingClientRect()
+            if (r.width && (r.right > box.right + 1 || r.left < box.left - 1)) out.push(`outside its card: ${el.tagName} ${el.textContent.slice(0, 30)}`)
+          }
+        }
+        return out
+      })
+      check(`Insights at ${width}px, ${kind}: nothing overlaps`, !bad.length, bad.slice(0, 4).join(' | '))
+    }
+  }
   await ctx.close()
 })
 

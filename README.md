@@ -4,6 +4,16 @@ A personal expense tracker you can install on your phone or desktop. Log a spend
 
 **Live:** <https://mypersonalexpensetracker.netlify.app> · installable PWA · works offline · Web Push notifications
 
+## 🆕 What's new in 2.1
+
+- **Your photo** in *Settings → Profile*. It is cropped and shrunk on your device, then synced with your settings, so there is no storage bucket to set up.
+- **Captured payments take fewer taps.** A shop you have filed before gets a one-tap **Save** (with Undo). **Rename the shop** once and the name sticks, and a payment with no shop name can be given one. More bank formats are read correctly: IndusInd SMS and INDIE emails, HDFC and ICICI RuPay cards on UPI, and card bill payments.
+- **Auto-capture tells you when it goes quiet.** If SMS stops for 5 days, or Gmail for 7, Home says so.
+- **Coming up:** Home shows recurring expenses due in the next 10 days, and suggests a rule for anything you log at the same time every month.
+- **Settings fold.** One section is open at a time, and Categories shows your most used first with a search box.
+- **Insights on a phone:** nothing overlaps or gets cut off, down to 320px wide.
+- **Help's checklist** ticks the category and bank-alert steps once they are done.
+
 ## 🆕 What's new in 2.0
 
 2.0 is a ground-up rebuild of the app you use. Your account, your data and every feature carry over unchanged, and nothing needs migrating to keep working.

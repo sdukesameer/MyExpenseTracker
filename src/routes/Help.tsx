@@ -12,7 +12,9 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowRight, BellRing, Check, ChevronDown, CircleHelp, Copy, Download, Keyboard, Mic, Repeat, ScanLine, Sparkles, Target, Upload, WifiOff, X, Zap } from 'lucide-react'
 import { useAuth } from '@/lib/auth'
-import { useExpenses, useBudgets } from '@/lib/data'
+import { useExpenses, useBudgets, useTypes } from '@/lib/data'
+import { DEFAULT_TYPES } from '@/lib/config'
+import { ago, lastHeard, useCaptured, useCaptureSeen } from '@/features/capture/api'
 import { supabase } from '@/lib/supabase'
 import { openAdd } from '@/lib/ui-store'
 import { currentYM } from '@/lib/dates'
@@ -53,13 +55,22 @@ function FirstSteps() {
   const { expenses } = useExpenses()
   const { budgetFor } = useBudgets()
   const pwa = usePwa()
+  const { settings } = useAuth()
+  const { names } = useTypes()
+  const { available } = useCaptured()
+  const { seen } = useCaptureSeen(available)
+  const heard = lastHeard(seen)
+  // An icon, a colour, or a list that is no longer the one every account starts with.
+  const ownCategories =
+    Object.keys(settings.typeIcons).length + Object.keys(settings.typeColors).length > 0 ||
+    (names.length > 0 && (names.length !== DEFAULT_TYPES.length || names.some((n) => !DEFAULT_TYPES.includes(n))))
   const ym = currentYM()
   const steps: { done: boolean; title: string; text: string; action: ReactNode }[] = [
     { done: expenses.length > 0, title: 'Add an expense', text: 'Type “450 lunch” in the box on Home, or tap +.', action: <Button size="sm" variant="soft" onClick={() => openAdd()}>Add one</Button> },
     { done: !!budgetFor(ym.year, ym.month), title: 'Set this month’s budget', text: 'Home then shows what is left per day.', action: <GoLink to="/budget">Budget</GoLink> },
-    { done: false, title: 'Make the categories yours', text: 'Rename, merge, and pick an icon and colour for each.', action: <GoLink to="/settings#categories">Categories</GoLink> },
+    { done: ownCategories, title: 'Make the categories yours', text: 'Rename, merge, and pick an icon and colour for each.', action: <GoLink to="/settings#categories">Categories</GoLink> },
     { done: pwa.installed, title: 'Install the app', text: pwa.isIOS ? 'Safari → Share → Add to Home Screen.' : 'Full-screen, offline, and able to notify you.', action: <GoLink to="/settings#app">How</GoLink> },
-    { done: false, title: 'Forward your bank alerts', text: 'Each payment waits on Home for a note — nothing is forgotten.', action: <GoLink to="/settings#capture">Set up</GoLink> },
+    { done: !!heard, title: 'Forward your bank alerts', text: heard ? `Working — last message ${ago(heard.at)}.` : 'Each payment waits on Home for a note — nothing is forgotten.', action: <GoLink to="/settings#capture">Set up</GoLink> },
   ]
   const done = steps.filter((s) => s.done).length
   return (
@@ -147,7 +158,7 @@ const TOPICS: { id: string; icon: typeof Zap; title: string; body: ReactNode }[]
     title: 'Auto-capture bank alerts',
     body: (
       <p>
-        Forward payment SMS (iPhone Shortcuts, MacroDroid on Android) or alert emails (a free Google Apps Script) to your capture address. Each payment appears on Home as <em>“₹450 · SWIGGY — what was it for?”</em>, with the type guessed. Nothing is filed by itself: add it, finish it in the Add form, link it to something you already typed, or dismiss it. OTPs, refunds, money coming in and failed payments are ignored. Set it up in <Link className="text-brand-ink underline" to="/settings#capture">Settings → Auto-capture</Link>.
+        Forward payment SMS (iPhone Shortcuts, MacroDroid on Android) or alert emails (a free Google Apps Script) to your capture address. Each payment appears on Home as <em>“₹450 · SWIGGY — what was it for?”</em>, with the type guessed. Nothing is filed by itself: ✓ finishes it in the Add form, ✕ dismisses it, and “Same one” links it to something you already typed. A shop you have filed before gets a one-tap <strong>Save</strong>. If the bank’s name for a shop means nothing to you, <strong>Rename the shop</strong> once and it sticks. If messages stop arriving for a few days, Home tells you. OTPs, refunds, money coming in and failed payments are ignored. Set it up in <Link className="text-brand-ink underline" to="/settings#capture">Settings → Auto-capture</Link>.
       </p>
     ),
   },
@@ -167,7 +178,7 @@ const TOPICS: { id: string; icon: typeof Zap; title: string; body: ReactNode }[]
     title: 'Recurring expenses',
     body: (
       <p>
-        Rent, EMIs and subscriptions. On their day each month they are offered on Home — add or skip each one, or add them all. Nothing is inserted behind your back, and a rule on the 31st lands on the last day of shorter months. Manage them in <Link className="text-brand-ink underline" to="/settings#recurring">Settings → Recurring</Link>.
+        Rent, EMIs and subscriptions. On their day each month they are offered on Home — add or skip each one, or add them all. Nothing is inserted behind your back, and a rule on the 31st lands on the last day of shorter months. Home also shows what is coming up in the next 10 days, and points out things you log every month that have no rule yet. Manage them in <Link className="text-brand-ink underline" to="/settings#recurring">Settings → Recurring</Link>.
       </p>
     ),
   },
@@ -357,7 +368,7 @@ function SiteSetup() {
           <h2 className="text-lg font-semibold">Site setup</h2>
           <p className="text-sm text-ink-3">Checked live against this deployment. Only admins see this.</p>
         </div>
-        <Button size="sm" variant="secondary" onClick={run}>
+        <Button size="sm" variant="secondary" className="shrink-0" onClick={run}>
           Check again
         </Button>
       </div>

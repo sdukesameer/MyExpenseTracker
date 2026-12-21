@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { BellRing, Check, ChevronDown, Link2, MessageSquareText, X } from 'lucide-react'
-import { useUser } from '@/lib/auth'
-import { useExpenses, useTypes } from '@/lib/data'
+import { BellRing, Check, ChevronDown, Link2, MessageSquareText, Pencil, X, Zap } from 'lucide-react'
+import { useAuth, useUser } from '@/lib/auth'
+import { useAddExpense, useDeleteExpense, useExpenses, useTypes } from '@/lib/data'
 import { formatDate, relativeDay } from '@/lib/dates'
 import { money } from '@/lib/money'
 import { openAdd } from '@/lib/ui-store'
@@ -10,13 +10,18 @@ import { setAppBadge } from '@/lib/pwa'
 import { toast } from '@/lib/toast'
 import { confirmDialog } from '@/lib/confirm'
 import { cn } from '@/lib/cn'
-import { CategoryIcon, Money } from '@/components/ui'
+import { Button, CategoryIcon, Money } from '@/components/ui'
+import { confirmDuplicate } from '@/features/entry/AddExpenseSheet'
 import { syncPush } from '@/features/notifications/push'
 import {
-  ago, captureTitle, dismissCapture, lastHeard, linkCapture, sendToCapture, SOURCES, useCaptureSeen, useInbox,
+  ago, captureTitle, dismissCapture, lastHeard, linkCapture, nameCapture, reopenCapture, sendToCapture, settleCapture, SOURCES, useCaptureSeen, useInbox,
   type CapturedRow, type CaptureMemory,
 } from './api'
+import { isCardBill, shopKey } from './shops'
 import type { Expense } from '@/lib/types'
+
+/** Shown before "Show all", so a backlog does not push the rest of Home away. */
+const FIRST = 3
 
 /* The URL a launch arrived with: ?capture=<id> from a tapped notification,
    ?share_text= from the share sheet. Read once per page load, before anything
@@ -69,10 +74,12 @@ export function CaptureInbox() {
   const user = useUser()
   const { names } = useTypes()
   const { expenses } = useExpenses()
-  const { items, available, isLoading } = useInbox(names, expenses)
+  const { settings } = useAuth()
+  const { items, available, isLoading } = useInbox(names, expenses, settings.shopNames)
   const { seen } = useCaptureSeen(available)
   const [focusId, setFocusId] = useState<number | null>(null)
   const [open, setOpen] = useState(true)
+  const [all, setAll] = useState(false)
 
   // This device's notifications follow whoever is signed in.
   const synced = useRef<string | null>(null)
@@ -94,13 +101,15 @@ export function CaptureInbox() {
       type: guess?.type || undefined,
       note: guess?.note || '',
       captureId: c.id,
-      source: `${money(c.amount)}${c.merchant ? ` at ${c.merchant}` : ''} from your bank, ${formatDate(c.txn_date)}`,
+      source: `${money(c.amount)}${c.merchant ? ` at ${captureTitle(c, settings.shopNames)}` : ''} from your bank, ${formatDate(c.txn_date)}`,
     })
   }
   useLaunchParams(items.map((i) => i.capture), available && !isLoading, (c) => fill(c, items.find((i) => i.capture.id === c.id)?.guess), setFocusId)
 
   if (!available || !items.length) return null
   const last = lastHeard(seen)
+  // A payment opened from a notification is shown even past the fold.
+  const shown = all || items.findIndex((i) => i.capture.id === focusId) >= FIRST ? items : items.slice(0, FIRST)
 
   return (
     <section className="card animate-rise overflow-hidden border-warn/25">
@@ -117,11 +126,23 @@ export function CaptureInbox() {
         <ChevronDown className={cn('size-5 text-ink-3 transition', !open && '-rotate-90')} />
       </button>
       {open && (
+        <>
         <ul className="divide-y divide-line">
-          {items.map(({ capture, guess, match }) => (
+          {shown.map(({ capture, guess, match }) => (
             <CaptureItem key={capture.id} capture={capture} guess={guess} match={match} focused={focusId === capture.id} onFile={() => fill(capture, guess)} />
           ))}
         </ul>
+        {items.length > FIRST && shown.length === FIRST && (
+          <button type="button" onClick={() => setAll(true)} className="w-full border-t border-line py-3 text-sm font-semibold text-brand-ink hover:bg-surface-2">
+            Show all {items.length}
+          </button>
+        )}
+        {all && items.length > FIRST && (
+          <button type="button" onClick={() => setAll(false)} className="w-full border-t border-line py-3 text-sm font-semibold text-ink-3 hover:bg-surface-2">
+            Show fewer
+          </button>
+        )}
+        </>
       )}
     </section>
   )
@@ -129,6 +150,45 @@ export function CaptureInbox() {
 
 function CaptureItem({ capture, guess, match, focused, onFile }: { capture: CapturedRow; guess: CaptureMemory; match: Expense | null; focused: boolean; onFile: () => void }) {
   const [raw, setRaw] = useState(false)
+  const [naming, setNaming] = useState<string | null>(null)
+  const { settings, saveSettings } = useAuth()
+  const add = useAddExpense()
+  const remove = useDeleteExpense()
+  const [saving, setSaving] = useState(false)
+  const title = captureTitle(capture, settings.shopNames)
+  // Both known from last time, and nothing like it logged already: one tap is enough.
+  const ready = !!guess.note && !!guess.type && !match
+
+  const saveNow = async () => {
+    setSaving(true)
+    const saved = await add.mutateAsync({
+      fields: { amount: capture.amount, type: guess.type, note: guess.note, date: capture.txn_date, billed: settings.trackBilling && settings.defaultBilled },
+      opts: { warnDuplicate: true, confirmDuplicate, quiet: true },
+    })
+    if (saved) {
+      await settleCapture(capture.id, saved)
+      if (!saved.pending)
+        toast(`Added ${money(saved.amount)} · ${saved.note}`, 'success', {
+          action: {
+            label: 'Undo',
+            onClick: async () => {
+              if (await remove.mutateAsync({ expense: saved, silent: true })) await reopenCapture(capture.id)
+            },
+          },
+        })
+    }
+    setSaving(false)
+  }
+
+  const saveName = async () => {
+    const name = (naming ?? '').trim().replace(/\s+/g, ' ')
+    if (!name) return setNaming(null)
+    // Named by the bank: remember your name for it. Not named: it belongs to this payment alone.
+    if (capture.merchant) await saveSettings({ shopNames: { ...settings.shopNames, [shopKey(capture.merchant)]: name } })
+    else if (!(await nameCapture(capture.id, name))) return
+    setNaming(null)
+    toast(capture.merchant ? `Payments to “${capture.merchant}” now show as ${name}` : `Named ${name}`, 'success')
+  }
   const ref = useRef<HTMLLIElement>(null)
   useEffect(() => {
     if (focused) ref.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
@@ -147,11 +207,13 @@ function CaptureItem({ capture, guess, match, focused, onFile }: { capture: Capt
         )}
         <div className="min-w-0 flex-1">
           <p className="truncate font-semibold">
-            <Money value={capture.amount} /> · {captureTitle(capture)}
+            <Money value={capture.amount} /> · {title}
           </p>
           <p className="truncate text-xs text-ink-3">{meta}</p>
-          <p className="mt-0.5 truncate text-xs text-ink-2">
-            {guess.note || guess.type ? (
+          <p className={cn('mt-0.5 text-xs text-ink-2', !isCardBill(title) && 'truncate')}>
+            {isCardBill(title) ? (
+              'If you log that card’s purchases, tap ✕ — this would count them twice'
+            ) : guess.note || guess.type ? (
               <>
                 Looks like {guess.type && <strong className="text-ink">{guess.type}</strong>}
                 {guess.note && <> · “{guess.note}”</>}
@@ -165,7 +227,7 @@ function CaptureItem({ capture, guess, match, focused, onFile }: { capture: Capt
           <button
             type="button"
             onClick={onFile}
-            aria-label={`File ${money(capture.amount)} at ${captureTitle(capture)}`}
+            aria-label={`File ${money(capture.amount)} at ${title}`}
             title="Finish it in the Add form"
             className="grid size-10 place-items-center rounded-2xl bg-good/15 text-good transition hover:bg-good/25 active:scale-95"
           >
@@ -173,7 +235,7 @@ function CaptureItem({ capture, guess, match, focused, onFile }: { capture: Capt
           </button>
           <button
             type="button"
-            onClick={() => dismissCapture(capture)}
+            onClick={() => dismissCapture(capture, title)}
             aria-label="Not an expense"
             title="Not an expense (a transfer, say)"
             className="grid size-10 place-items-center rounded-2xl bg-surface-2 text-ink-3 transition hover:bg-bad/15 hover:text-bad active:scale-95"
@@ -182,6 +244,13 @@ function CaptureItem({ capture, guess, match, focused, onFile }: { capture: Capt
           </button>
         </div>
       </div>
+      {ready && (
+        <Button size="sm" variant="soft" className="mt-2.5 w-full" loading={saving} icon={<Zap className="size-4 shrink-0" />} onClick={saveNow}>
+          <span className="truncate">
+            Save as {guess.type} · “{guess.note}”
+          </span>
+        </Button>
+      )}
       {match && (
         <div className="mt-2.5 flex items-center gap-2 rounded-2xl border border-info/25 bg-info/8 px-3 py-2 text-xs">
           <Link2 className="size-4 shrink-0 text-info" />
@@ -193,14 +262,33 @@ function CaptureItem({ capture, guess, match, focused, onFile }: { capture: Capt
           </button>
         </div>
       )}
-      {capture.raw_text && (
-        <div className="mt-2">
+      <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1">
+        {naming === null && (
+          <button type="button" onClick={() => setNaming(title === 'Payment' ? '' : title)} className={cn('inline-flex items-center gap-1 text-xs font-medium hover:text-ink-2', capture.merchant ? 'text-ink-3' : 'text-brand-ink')}>
+            <Pencil className="size-3.5" /> {capture.merchant ? 'Rename the shop' : 'Name the shop'}
+          </button>
+        )}
+        {capture.raw_text && (
           <button type="button" onClick={() => setRaw(!raw)} className="inline-flex items-center gap-1 text-xs font-medium text-ink-3 hover:text-ink-2" aria-expanded={raw}>
             <MessageSquareText className="size-3.5" /> {raw ? 'Hide the message' : 'The message'}
           </button>
-          {raw && <p className="mt-1.5 rounded-xl bg-surface-2 p-2.5 font-mono text-xs break-words whitespace-pre-wrap text-ink-2">{capture.raw_text}</p>}
-        </div>
+        )}
+      </div>
+      {naming !== null && (
+        <form
+          className="mt-2 flex gap-2"
+          onSubmit={(e) => {
+            e.preventDefault()
+            void saveName()
+          }}
+        >
+          <input className="field min-w-0 flex-1 py-1.5" autoFocus maxLength={60} placeholder="Chai stall" aria-label="Shop name" value={naming} onChange={(e) => setNaming(e.target.value)} onKeyDown={(e) => e.key === 'Escape' && setNaming(null)} />
+          <Button type="submit" size="sm" className="h-auto">
+            Save name
+          </Button>
+        </form>
       )}
+      {raw && <p className="mt-1.5 rounded-xl bg-surface-2 p-2.5 font-mono text-xs break-words whitespace-pre-wrap text-ink-2">{capture.raw_text}</p>}
     </li>
   )
 }

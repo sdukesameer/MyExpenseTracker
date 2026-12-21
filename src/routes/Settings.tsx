@@ -1,6 +1,6 @@
-import { useState, type FormEvent, type ReactNode } from 'react'
-import { Link } from 'react-router-dom'
-import { ChevronRight, Download, GitMerge, LifeBuoy, LogOut, Monitor, Moon, Pencil, Plus, Shield, Sun, Trash2 } from 'lucide-react'
+import { useEffect, useRef, useState, type ComponentType, type FormEvent, type ReactNode } from 'react'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { Bell, Camera, ChevronDown, ChevronRight, Download, FileSpreadsheet, GitMerge, Landmark, LifeBuoy, LogOut, Monitor, Moon, Palette, Pencil, Plus, Repeat, Shield, SlidersHorizontal, Smartphone, Sun, Tags, Trash2, UserRound, type LucideIcon } from 'lucide-react'
 import { useAuth } from '@/lib/auth'
 import { useExpenses, useTypeMutations, useTypes } from '@/lib/data'
 import { supabase } from '@/lib/supabase'
@@ -12,52 +12,81 @@ import { ICON_CHOICES, PALETTE, categoryColor, categoryIcon } from '@/lib/catego
 import { APP_VERSION } from '@/lib/config'
 import { cn } from '@/lib/cn'
 import { Button, CategoryIcon, Field, IconButton, Money, Notice, Segmented, Sheet, Switch } from '@/components/ui'
-import { SettingRow, SettingsSection } from '@/components/Section'
+import { Avatar } from '@/components/Avatar'
+import { InsideCard, SettingRow, SettingsSection } from '@/components/Section'
+import { squarePhoto } from '@/lib/photo'
 import { RecurringSettings } from '@/features/recurring/RecurringSettings'
 import { CaptureSettings } from '@/features/capture/CaptureSettings'
 import { NotificationSettings } from '@/features/notifications/NotificationSettings'
 import { LockSettings } from '@/features/lock/LockGate'
 import { DataSettings } from '@/features/data/DataSettings'
 
-const JUMPS = [
-  ['profile', 'Profile'],
-  ['appearance', 'Appearance'],
-  ['tracking', 'Tracking'],
-  ['categories', 'Categories'],
-  ['recurring', 'Recurring'],
-  ['capture', 'Auto-capture'],
-  ['notifications', 'Notifications'],
-  ['app', 'App & security'],
-  ['data', 'Import & export'],
-] as const
+const SECTIONS: { id: string; label: string; hint: string; icon: LucideIcon; body: ComponentType }[] = [
+  { id: 'profile', label: 'Profile', hint: 'Photo, name, email, password', icon: UserRound, body: ProfileSection },
+  { id: 'appearance', label: 'Appearance', hint: 'Theme, hide amounts', icon: Palette, body: AppearanceSection },
+  { id: 'tracking', label: 'Tracking', hint: 'Billed and unbilled', icon: SlidersHorizontal, body: TrackingSection },
+  { id: 'categories', label: 'Categories', hint: 'Icons, colours, rename, merge', icon: Tags, body: CategoriesSection },
+  { id: 'recurring', label: 'Recurring', hint: 'Rent, EMIs, subscriptions', icon: Repeat, body: RecurringSettings },
+  { id: 'capture', label: 'Auto-capture', hint: 'Bank SMS and email', icon: Landmark, body: CaptureSettings },
+  { id: 'notifications', label: 'Notifications', hint: 'Reminders and alerts on this device', icon: Bell, body: NotificationSettings },
+  { id: 'app', label: 'App & security', hint: 'Install, Face ID or fingerprint lock', icon: Smartphone, body: AppSection },
+  { id: 'data', label: 'Import & export', hint: 'Spreadsheets and full backup', icon: FileSpreadsheet, body: DataSettings },
+]
 
+/** A folding list: one section open at a time, and which one is in the URL (/settings#categories). */
 export default function Settings() {
   const { isAdmin, signOut } = useAuth()
+  const { hash } = useLocation()
+  const navigate = useNavigate()
+  const open = hash.slice(1)
+  const list = useRef<HTMLDivElement>(null)
+
+  // Opening one folds the one above it, so bring the opened header back into view.
+  useEffect(() => {
+    if (!open) return
+    const el = document.getElementById(open)
+    if (el && list.current?.contains(el)) requestAnimationFrame(() => el.scrollIntoView({ block: 'start' }))
+  }, [open])
+
   return (
     <div className="space-y-5">
-      <nav className="rail -mx-4 px-4 md:mx-0 md:flex-wrap md:px-0" aria-label="Settings sections">
-        {JUMPS.map(([id, label]) => (
-          <a key={id} href={`#${id}`} className="chip">
-            {label}
-          </a>
-        ))}
-      </nav>
-      <ProfileSection />
-      <AppearanceSection />
-      <TrackingSection />
-      <CategoriesSection />
-      <div id="recurring" className="scroll-mt-20">
-        <RecurringSettings />
-      </div>
-      <div id="capture" className="scroll-mt-20">
-        <CaptureSettings />
-      </div>
-      <div id="notifications" className="scroll-mt-20">
-        <NotificationSettings />
-      </div>
-      <AppSection />
-      <div id="data" className="scroll-mt-20">
-        <DataSettings />
+      <div ref={list} className="space-y-2.5">
+        {SECTIONS.map(({ id, label, hint, icon: Icon, body: Body }) => {
+          const on = open === id
+          return (
+            <section key={id} id={id} className={cn('card scroll-mt-20', on && 'border-line-strong')}>
+              <h2>
+                <button
+                  type="button"
+                  aria-expanded={on}
+                  aria-controls={`${id}-body`}
+                  onClick={() => navigate({ hash: on ? '' : id }, { replace: true })}
+                  className="flex w-full items-center gap-3 rounded-3xl px-4 py-3 text-left sm:px-5"
+                >
+                  {id === 'profile' ? (
+                    <Avatar className="size-10" />
+                  ) : (
+                    <span className={cn('grid size-10 shrink-0 place-items-center rounded-xl transition', on ? 'bg-brand/15 text-brand-ink' : 'bg-surface-2 text-ink-2')}>
+                      <Icon className="size-5" />
+                    </span>
+                  )}
+                  <span className="min-w-0 flex-1">
+                    <span className="block font-semibold">{label}</span>
+                    <span className="block truncate font-sans text-xs font-normal tracking-normal text-ink-3">{hint}</span>
+                  </span>
+                  <ChevronDown className={cn('size-5 shrink-0 text-ink-3 transition', on && 'rotate-180')} />
+                </button>
+              </h2>
+              {on && (
+                <div id={`${id}-body`} className="animate-fade-in border-t border-line p-4 sm:p-5">
+                  <InsideCard value={true}>
+                    <Body />
+                  </InsideCard>
+                </div>
+              )}
+            </section>
+          )
+        })}
       </div>
       <section className="card card-pad space-y-1">
         <LinkRow to="/help" icon={<LifeBuoy className="size-5" />} label="Help & shortcuts" />
@@ -90,6 +119,7 @@ function ProfileSection() {
   const [busy, setBusy] = useState(false)
   const [pw, setPw] = useState({ next: '', confirm: '' })
   const [pwBusy, setPwBusy] = useState(false)
+  const [changing, setChanging] = useState(false)
 
   const saveProfile = async (e: FormEvent) => {
     e.preventDefault()
@@ -130,11 +160,13 @@ function ProfileSection() {
     setPwBusy(false)
     if (error) return toast(error.message, 'error')
     setPw({ next: '', confirm: '' })
+    setChanging(false)
     toast('Password changed', 'success')
   }
 
   return (
     <SettingsSection id="profile" title="Profile">
+      <PhotoPicker />
       <form onSubmit={saveProfile} className="grid gap-3 sm:grid-cols-2">
         <Field label="Name">
           <input className="field" value={name} maxLength={60} onChange={(e) => setName(e.target.value)} autoComplete="name" />
@@ -148,6 +180,11 @@ function ProfileSection() {
           </Button>
         </div>
       </form>
+      {!changing ? (
+        <Button variant="ghost" className="mt-3 -ml-2" onClick={() => setChanging(true)}>
+          Change password…
+        </Button>
+      ) : (
       <form onSubmit={savePassword} className="mt-5 grid gap-3 border-t border-line pt-5 sm:grid-cols-2">
         <Field label="New password">
           <input className="field" type="password" autoComplete="new-password" value={pw.next} onChange={(e) => setPw({ ...pw, next: e.target.value })} />
@@ -161,7 +198,61 @@ function ProfileSection() {
           </Button>
         </div>
       </form>
+      )}
     </SettingsSection>
+  )
+}
+
+function PhotoPicker() {
+  const { settings, saveSettings, displayName } = useAuth()
+  const input = useRef<HTMLInputElement>(null)
+  const [busy, setBusy] = useState(false)
+
+  const pick = async (file: File | undefined) => {
+    if (!file) return
+    setBusy(true)
+    try {
+      await saveSettings({ photo: await squarePhoto(file) })
+      toast('Photo updated', 'success')
+    } catch (e) {
+      toast((e as Error).message, 'error')
+    }
+    setBusy(false)
+  }
+  const remove = async () => {
+    const before = settings.photo
+    await saveSettings({ photo: '' })
+    toast('Photo removed', 'info', { action: { label: 'Undo', onClick: () => void saveSettings({ photo: before }) } })
+  }
+
+  return (
+    <div className="mb-5 flex items-center gap-4">
+      <Avatar className="size-20 !rounded-3xl text-3xl" />
+      <div className="min-w-0">
+        <p className="truncate font-semibold">{displayName}</p>
+        <div className="mt-2 flex flex-wrap gap-2">
+          <Button size="sm" variant="secondary" loading={busy} icon={<Camera className="size-4" />} onClick={() => input.current?.click()}>
+            {settings.photo ? 'Change photo' : 'Add a photo'}
+          </Button>
+          {settings.photo && (
+            <Button size="sm" variant="ghost" onClick={remove}>
+              Remove
+            </Button>
+          )}
+        </div>
+      </div>
+      <input
+        ref={input}
+        type="file"
+        accept="image/*"
+        className="hidden"
+        aria-label="Profile photo"
+        onChange={(e) => {
+          void pick(e.target.files?.[0])
+          e.target.value = ''
+        }}
+      />
+    </div>
   )
 }
 
@@ -215,12 +306,17 @@ function TrackingSection() {
 
 /* ------------------------------ categories ------------------------------- */
 
+const FIRST_CATEGORIES = 8
+
 function CategoriesSection() {
   const { types } = useTypes()
   const { expenses } = useExpenses()
   const m = useTypeMutations()
   const [adding, setAdding] = useState('')
   const [editing, setEditing] = useState<string | null>(null)
+
+  const [find, setFind] = useState('')
+  const [all, setAll] = useState(false)
 
   const usage = new Map<string, { count: number; total: number }>()
   for (const e of expenses) {
@@ -229,6 +325,12 @@ function CategoriesSection() {
     u.total += e.amount
     usage.set(e.type, u)
   }
+
+  // Most used first; the long tail stays folded until you ask or search for it.
+  const sorted = [...types].sort((a, b) => (usage.get(b.name)?.count ?? 0) - (usage.get(a.name)?.count ?? 0) || a.name.localeCompare(b.name))
+  const wanted = find.trim().toLowerCase()
+  const matching = wanted ? sorted.filter((t) => t.name.toLowerCase().includes(wanted)) : sorted
+  const shown = all || wanted ? matching : matching.slice(0, FIRST_CATEGORIES)
 
   return (
     <SettingsSection id="categories" title="Categories" description="Give each one an icon and colour. Renaming updates every past expense.">
@@ -244,8 +346,11 @@ function CategoriesSection() {
           Add
         </Button>
       </form>
+      {types.length > FIRST_CATEGORIES && (
+        <input className="field mb-3" type="search" placeholder={`Find one of ${types.length}`} aria-label="Find a category" value={find} onChange={(e) => setFind(e.target.value)} />
+      )}
       <div className="grid gap-2 sm:grid-cols-2">
-        {types.map((t) => {
+        {shown.map((t) => {
           const u = usage.get(t.name)
           return (
             <button key={t.id} type="button" onClick={() => setEditing(t.name)} className="flex items-center gap-3 rounded-2xl border border-line bg-surface-2/50 p-2.5 text-left transition hover:border-line-strong">
@@ -267,6 +372,12 @@ function CategoriesSection() {
           )
         })}
       </div>
+      {wanted && !matching.length && <p className="py-3 text-sm text-ink-3">No category matches “{find.trim()}”.</p>}
+      {!wanted && types.length > FIRST_CATEGORIES && (
+        <Button variant="ghost" className="mt-2 w-full" onClick={() => setAll(!all)}>
+          {all ? 'Show fewer' : `Show all ${types.length}`}
+        </Button>
+      )}
       <CategoryEditor name={editing} onClose={() => setEditing(null)} inUse={editing ? (usage.get(editing)?.count ?? 0) : 0} />
     </SettingsSection>
   )

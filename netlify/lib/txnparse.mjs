@@ -240,6 +240,8 @@ function tidy(s) {
 function plausible(s) {
   if (!s) return false;
   if (/@|https?:|www\./i.test(s)) return false;
+  // "support you at every step", "our best services at all times": email prose.
+  if (/^(?:every step|all times|any ?time)\b/i.test(s)) return false;
   if (/^(?:your|you|the|a\/c|ac|acct|account|card|xx|\*|mob|mobile|bank|us|block|report|call|on|at|to)\b/i.test(s)) return false;
   if (/\ba\/c\b|\bacct\b/i.test(s)) return false;
   // "UPI/433712345678" or a phone number is not a payee.
@@ -251,9 +253,14 @@ function plausible(s) {
 const STOP = '(?=\\s+(?:on|from|via|using|with|for|ref|refno|upi|txn|avl|available|has|is|was|umrn)\\b|[.,;(\\n]|$)';
 
 const MERCHANT_RULES = [
+  // IndusInd: "Ref-Billpay/<ref>/Credit Card/SBI Card." — paying off a card.
+  // The issuer is often cut short ("Axis Bank Cred"), so it is named afresh.
+  (t) => [...t.matchAll(/\bbillpay\/[^\/\n]*\/credit card\/([^.\n]+)/gi)]
+    .map((m) => [findBank(m[1]), 'card bill'].filter(Boolean).join(' ')),
+
   // Axis: UPI/P2M/433712345678/SWIGGY — and UPI/DR/<ref>/NAME/BANK/...,
   // and Federal's UPI-433712345678-SWIGGY.
-  (t) => [...t.matchAll(/\bUPI[\/-](?:[A-Z0-9]{2,4}[\/-])?\d{6,}[\/-]([^\/\n-]+)/gi)].map((m) => m[1]),
+  (t) => [...t.matchAll(/\bUPI[\/-](?:[A-Z0-9]{2,4}[\/-])?\d{6,}[\/-]([^\/\n-]+?)(?=\.(?:\s|$)|[\/\n-]|$)/gi)].map((m) => m[1]),
 
   // A cash withdrawal's "merchant" is the machine; its terminal id is noise.
   (t) => (/\b(?:withdrawn|withdrawal)\b/i.test(t) && /\batm\b/i.test(t) ? ['ATM'] : []),
@@ -272,7 +279,7 @@ const MERCHANT_RULES = [
   // footer ("write to support@hdfcbank.net").
   (t) => {
     const out = [];
-    for (const m of t.matchAll(/\b(?:to|vpa)\s*:?\s*(?:vpa\s+)?([\w.\-]{2,})@([a-z][a-z0-9]{1,20})(?![\w@]|\.[a-z])/gi)) {
+    for (const m of t.matchAll(/\b(?:to|vpa|towards)\s*:?\s*(?:vpa\s+)?([\w.\-]{2,})@([a-z][a-z0-9]{1,20})(?![\w@]|\.[a-z])/gi)) {
       const after = t.slice(m.index + m[0].length);
       const name = after.match(/^[ \t]+(?!(?:on|ref|upi|from|via|at|is|has|for)\b)([a-z][a-z&'. ]{1,58}?)(?=\s+(?:on|ref|upi|from|via)\b|[.,;(\n]|$)/i);
       if (name) out.push(name[1]);
@@ -280,6 +287,13 @@ const MERCHANT_RULES = [
     }
     return out;
   },
+
+  // A payee known only by a phone-number handle, or a masked one: "Paid to
+  // ******1666@ybl", "******t0tr@pty". The last characters still tell one payee from another,
+  // which is what remembering "that is the tea stall" needs. It also has to be
+  // settled here, before the loose "to …" rule reads the email's prose instead.
+  (t) => [...t.matchAll(/\b(?:to|vpa|towards)\s*:?\s*(?:vpa\s+)?(?:[x*•]{2,}(?=[a-z\d]{3,6}@)|\d*(?=\d{4}@))([a-z\d]{3,6})@[a-z][a-z0-9]{1,20}(?![\w@]|\.[a-z])/gi)]
+    .map((m) => ({ exact: 'UPI ••' + m[1] })),
 
   // SBI: "trf to SWIGGY Refno 433712345678"
   (t) => [...t.matchAll(new RegExp('\\btrf\\s+to\\s+(.+?)' + STOP, 'gi'))].map((m) => m[1]),
@@ -308,6 +322,7 @@ function findMerchant(text, date) {
   for (const rule of MERCHANT_RULES) {
     const candidates = rule ? rule(text) : afterDate(text, date);
     for (const c of candidates) {
+      if (c && c.exact) return c.exact;
       const name = tidy(c);
       if (plausible(name)) return name;
     }
@@ -338,7 +353,7 @@ function afterDate(text, date) {
 
 // "A/C *1234", "A/c XX1234", "A/c no. XX1234", "Acct XX123", "AC X1234",
 // "account **1234", "A/c ...1234", "Card XX1234", "Card 1234", "Card ending 1234".
-const ACCOUNT = /\b(a\/c|acct|account|ac|\w*card)\b\.?\s*(?:no\.?|number|num)?\s*(?:ending(?:\s+(?:with|in))?)?\s*[:\-]?\s*[x*•.]*\s*(\d{3,18})(?!\d)/i;
+const ACCOUNT = /\b(a\/c|acct|account|ac|\w*card)\b\.?\s*(?:no\.?|number|num)?\s*\(?(?:ending(?:\s+(?:with|in))?)?\s*[:\-]?\s*(?:\d{0,4}[x*•]{2,})?[x*•.]*\s*(\d{3,18})(?!\d)/i;
 
 const BANKS = [
   ['HDFC', /\bhdfc/i],
@@ -446,6 +461,14 @@ export function parseBankMessage(text, { now = Date.now() } = {}) {
   // leads with the debit, which is the one that counts.
   if (credit && credit.index < debit.index) return ignore('money coming in, not going out');
 
+  // Emails arrive as text squeezed out of HTML: words run together where a tag
+  // was ("RAILWAYwith Reference Number: 1930The balance") and bold turned into
+  // asterisks ("Paid to *******1666@ybl*"). Masks (two or more) are kept.
+  const plain = raw
+    .replace(/(\S)(with Reference Number)/gi, '$1 $2')
+    .replace(/(\d)(The balance)/g, '$1 $2')
+    .replace(/(?<![*xX\d])\*(?!\*|\d)|(?<=[a-z.])\*(?!\*)/gi, '');
+
   const amount = findAmount(raw);
   if (amount == null) return ignore('no amount found');
 
@@ -455,8 +478,8 @@ export function parseBankMessage(text, { now = Date.now() } = {}) {
     kind: 'debit',
     amount,
     date: settleDate(date && date.iso, now),
-    merchant: findMerchant(raw, date),
-    account: findAccount(raw, bank),
+    merchant: findMerchant(plain, findDate(plain, now)),
+    account: findAccount(plain, bank),
     bank,
     ref: findRef(raw),
   };

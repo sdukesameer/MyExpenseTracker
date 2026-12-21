@@ -35,10 +35,23 @@ export function niceTicks(max: number, count = 4): number[] {
   return out
 }
 
+/** Text drawn over lines or bubbles keeps a rim of the card's colour, so it stays readable. */
+const HALO = { paintOrder: 'stroke', stroke: 'var(--color-surface)', strokeWidth: 4, strokeLinejoin: 'round' } as const
+
+/** Whether to label point i of n: every `every`-th, plus the last, never two side by side. */
+export const showLabel = (i: number, n: number, every: number) => i === n - 1 || (i % every === 0 && n - 1 - i >= every)
+
 function Tooltip({ x, y, width, children }: { x: number; y: number; width: number; children: ReactNode }) {
-  const left = Math.min(Math.max(x, 80), width - 80)
+  // Measured, so a long one near an edge stays inside the chart on a phone.
+  const ref = useRef<HTMLDivElement>(null)
+  const [half, setHalf] = useState(80)
+  useLayoutEffect(() => {
+    if (ref.current) setHalf(ref.current.offsetWidth / 2)
+  }, [children])
+  const left = half * 2 >= width ? width / 2 : Math.min(Math.max(x, half), width - half)
   return (
     <div
+      ref={ref}
       className="pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-full rounded-xl border border-line-strong bg-surface-2/95 px-2.5 py-1.5 text-xs whitespace-nowrap shadow-xl backdrop-blur"
       style={{ left, top: Math.max(y - 8, 40) }}
     >
@@ -216,7 +229,7 @@ export function LineChart({
           </g>
         ))}
         {labels.map((l, i) =>
-          i % every === 0 || i === n - 1 ? (
+          showLabel(i, n, every) ? (
             <text key={i} x={x(i)} y={height - 6} textAnchor="middle" className="fill-ink-3 text-[10px]">
               {xTick(l, i)}
             </text>
@@ -225,9 +238,6 @@ export function LineChart({
         {reference && reference.value > 0 && (
           <g>
             <line x1={pad.l} x2={width - pad.r} y1={y(reference.value)} y2={y(reference.value)} stroke="var(--color-bad)" strokeDasharray="6 5" strokeWidth={1.5} opacity={0.75} />
-            <text x={pad.l + 6} y={y(reference.value) - 6} className="fill-bad text-[10px] font-semibold">
-              {reference.label}
-            </text>
           </g>
         )}
         {series.map((s, i) => (
@@ -248,6 +258,11 @@ export function LineChart({
             )}
           </g>
         ))}
+        {reference && reference.value > 0 && (
+          <text x={pad.l + 6} y={y(reference.value) - 6} className="fill-bad text-[10px] font-semibold" style={HALO}>
+            {reference.label}
+          </text>
+        )}
         {hover !== null && (
           <g>
             <line x1={x(hover)} x2={x(hover)} y1={pad.t} y2={height - pad.b} stroke="var(--color-line-strong)" />
@@ -298,7 +313,7 @@ export function BarChart({ data, height = 220, onSelect }: { data: Bar[]; height
   const slot = inner / Math.max(1, data.length)
   const bw = Math.max(4, Math.min(40, slot * 0.62))
   const y = (v: number) => pad.t + (1 - v / top) * (height - pad.t - pad.b)
-  const every = Math.max(1, Math.ceil(data.length / Math.max(2, Math.floor(width / 40))))
+  const every = Math.max(1, Math.ceil((Math.max(3, ...data.map((d) => d.label.length)) * 6.2 + 8) / slot))
   return (
     <div ref={ref} className="relative w-full select-none" style={{ height }}>
       <svg width={width} height={height} onMouseLeave={() => setHover(null)}>
@@ -342,7 +357,7 @@ export function BarChart({ data, height = 220, onSelect }: { data: Bar[]; height
                   />
                 )
               })}
-              {(i % every === 0 || i === data.length - 1) && (
+              {showLabel(i, data.length, every) && (
                 <text x={cx} y={height - 8} textAnchor="middle" className={cn('text-[10px]', d.highlight ? 'fill-brand-ink font-semibold' : 'fill-ink-3')}>
                   {d.label}
                 </text>
@@ -416,15 +431,17 @@ export function HBars({
 export function BubbleChart({ data, height = 260 }: { data: { label: string; count: number; average: number; total: number; color: string }[]; height?: number }) {
   const [ref, width] = useWidth<HTMLDivElement>()
   const [hover, setHover] = useState<number | null>(null)
-  const pad = { l: 48, r: 24, t: 24, b: 30 }
-  const xTicks = niceTicks(Math.max(1, ...data.map((d) => d.count)))
+  // Room for the largest bubble at either end, so none covers the axis numbers.
+  const R = width < 420 ? 16 : 24
+  const pad = { l: 48, r: R + 8, t: R + 8, b: 30 + R / 2 }
+  const xTicks = niceTicks(Math.max(1, ...data.map((d) => d.count))).filter(Number.isInteger)
   const yTicks = niceTicks(Math.max(1, ...data.map((d) => d.average)))
   const xTop = xTicks[xTicks.length - 1]
   const yTop = yTicks[yTicks.length - 1]
   const tMax = Math.max(1, ...data.map((d) => d.total))
-  const x = (v: number) => pad.l + (v / xTop) * (width - pad.l - pad.r)
+  const x = (v: number) => pad.l + R + (v / xTop) * (width - pad.l - R - pad.r)
   const y = (v: number) => pad.t + (1 - v / yTop) * (height - pad.t - pad.b)
-  const r = (v: number) => 6 + Math.sqrt(v / tMax) * 24
+  const r = (v: number) => 6 + Math.sqrt(v / tMax) * R
   return (
     <div ref={ref} className="relative w-full select-none" style={{ height }}>
       <svg width={width} height={height} onMouseLeave={() => setHover(null)} className="overflow-visible">
@@ -507,7 +524,7 @@ export function Heatmap({
               title={future ? undefined : `${day}: ${v ? moneyShort(v) : 'nothing logged'}`}
               className={cn(
                 'grid aspect-square place-items-center rounded-lg text-[11px] font-medium',
-                future ? 'border border-dashed border-line text-ink-3/40' : v ? 'text-white' : 'border border-line text-ink-3',
+                future ? 'border border-dashed border-line text-ink-3/40' : v ? cn('text-white', levelOf(v) < 0.45 && 'light:text-ink') : 'border border-line text-ink-3',
                 isToday(day) && 'ring-2 ring-brand-ink ring-offset-1 ring-offset-surface',
               )}
               style={v && !future ? { background: `color-mix(in oklab, var(--color-brand) ${Math.round(22 + levelOf(v) * 78)}%, var(--color-surface-3))` } : undefined}

@@ -19,6 +19,7 @@ import { addDaysISO, formatDate, todayISO } from '@/lib/dates'
 import { money } from '@/lib/money'
 import { toast } from '@/lib/toast'
 import type { Expense } from '@/lib/types'
+import { cleanMerchant, shopKey, shopName } from './shops'
 
 export const CAPTURE_URL = '/.netlify/functions/capture'
 /** A hand-logged expense this close (same amount, ±1 day) is offered as "Same one". */
@@ -77,7 +78,7 @@ export function useCaptured() {
         if (missingTable(error.message)) return { available: false, rows: [] as CapturedRow[] }
         throw error
       }
-      return { available: true, rows: (data as CapturedRow[]).map((r) => ({ ...r, amount: Number(r.amount) })) }
+      return { available: true, rows: (data as CapturedRow[]).map((r) => ({ ...r, amount: Number(r.amount), merchant: cleanMerchant(r.merchant) })) }
     },
     staleTime: 60_000,
     refetchInterval: 5 * 60_000,
@@ -102,7 +103,7 @@ export function useCaptureMemory(enabled: boolean) {
       const memory = new Map<string, CaptureMemory>()
       if (error) return memory
       for (const row of data as { merchant: string; note: string | null; type: string | null }[]) {
-        const key = String(row.merchant || '').trim().toLowerCase()
+        const key = shopKey(cleanMerchant(row.merchant))
         if (key && row.note && !memory.has(key)) memory.set(key, { note: row.note, type: row.type || '' })
       }
       return memory
@@ -175,17 +176,24 @@ function typeFromHistory(merchant: string, expenses: Expense[]): string {
 }
 
 /** Best guess at a payment: last time's note and type for this shop, a type named in the message, then history. */
-export function guessCapture(capture: CapturedRow, types: string[], memory: Map<string, CaptureMemory>, expenses: Expense[]): CaptureMemory {
+export function guessCapture(
+  capture: CapturedRow,
+  types: string[],
+  memory: Map<string, CaptureMemory>,
+  expenses: Expense[],
+  names: Record<string, string> = {},
+): CaptureMemory {
   const merchant = String(capture.merchant || '').trim()
-  const remembered = merchant ? memory.get(merchant.toLowerCase()) : undefined
+  const known = merchant ? shopName(merchant, names) : ''
+  const remembered = merchant ? (memory.get(shopKey(merchant)) ?? memory.get(shopKey(known))) : undefined
   if (remembered) return { note: remembered.note, type: types.includes(remembered.type) ? remembered.type : '' }
-  const named = typeFromText(capture, types)
+  const named = typeFromText({ ...capture, merchant: known }, types)
   if (named) return { note: '', type: named }
-  const past = merchant ? typeFromHistory(merchant, expenses) : ''
+  const past = known ? typeFromHistory(known, expenses) : ''
   return { note: '', type: types.includes(past) ? past : '' }
 }
 
-export const captureTitle = (c: Pick<CapturedRow, 'merchant'>) => (c.merchant ? String(c.merchant) : 'Payment')
+export const captureTitle = (c: Pick<CapturedRow, 'merchant'>, names?: Record<string, string>) => shopName(String(c.merchant || ''), names) || 'Payment'
 
 /* ------------------------------- writes ---------------------------------- */
 
@@ -237,26 +245,29 @@ export async function linkCapture(capture: CapturedRow, expense: Expense) {
   toast(error ? `Could not link it: ${error.message}` : 'Matched to what you already logged', error ? 'error' : 'success')
 }
 
-async function setStatus(id: number, status: CapturedRow['status']) {
-  const { error } = await supabase
-    .from('captured_expenses')
-    .update({ status, resolved_at: status === 'pending' ? null : new Date().toISOString() })
-    .eq('id', id)
-  return error
+/** Put a filed or dismissed payment back on Home. */
+export async function reopenCapture(id: number) {
+  const { error } = await supabase.from('captured_expenses').update({ status: 'pending', expense_id: null, resolved_at: null }).eq('id', id)
+  await refresh()
+  if (error) toast(`Could not bring it back: ${error.message}`, 'error')
+}
+
+/** The bank named no shop: keep the one you typed on the payment itself. */
+export async function nameCapture(id: number, merchant: string): Promise<boolean> {
+  const { error } = await supabase.from('captured_expenses').update({ merchant }).eq('id', id)
+  await refresh()
+  if (error) toast(`Could not save the name: ${error.message}`, 'error')
+  return !error
 }
 
 /** Not an expense (a transfer to yourself, say). With Undo. */
-export async function dismissCapture(capture: CapturedRow) {
+export async function dismissCapture(capture: CapturedRow, title = captureTitle(capture)) {
   const error = await close(capture.id, { status: 'dismissed', resolved_at: new Date().toISOString() })
   if (error) return toast(`Could not dismiss it: ${error.message}`, 'error')
-  toast(`Dismissed ${money(capture.amount)} · ${captureTitle(capture)}`, 'info', {
+  toast(`Dismissed ${money(capture.amount)} · ${title}`, 'info', {
     action: {
       label: 'Undo',
-      onClick: async () => {
-        const e = await setStatus(capture.id, 'pending')
-        await refresh()
-        if (e) toast(`Could not bring it back: ${e.message}`, 'error')
-      },
+      onClick: () => void reopenCapture(capture.id),
     },
   })
 }
@@ -429,12 +440,12 @@ export function resultText(result: string): string {
 }
 
 /** The pending list plus the matching hints, ready to render. */
-export function useInbox(types: string[], expenses: Expense[]) {
+export function useInbox(types: string[], expenses: Expense[], names: Record<string, string>) {
   const { rows, available, isLoading } = useCaptured()
   const memory = useCaptureMemory(available && rows.length > 0)
   const items = useMemo(
-    () => rows.map((r) => ({ capture: r, guess: guessCapture(r, types, memory, expenses), match: findMatch(r, expenses) })),
-    [rows, types, memory, expenses],
+    () => rows.map((r) => ({ capture: r, guess: guessCapture(r, types, memory, expenses, names), match: findMatch(r, expenses) })),
+    [rows, types, memory, expenses, names],
   )
   return { items, available, isLoading }
 }

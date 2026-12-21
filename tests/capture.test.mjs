@@ -144,6 +144,43 @@ const DEBITS = [
   ['OneCard is not "OneCard Card"',
     "You've spent Rs. 450 at SWIGGY on your OneCard ending 1234 on 03/12/2026.",
     { amount: 450, date: '2026-12-03', merchant: 'SWIGGY', account: 'OneCard ••1234', bank: 'OneCard', ref: '' }],
+
+  // --- Formats that came through with a wrong or missing shop name (2.1) ---
+  ['ICICI RuPay card on UPI: the name stops at the full stop',
+    'ICICI Bank Credit Card XX1234 debited for INR 79.00 on 01-Dec-26 for UPI-433712345678-Crunchyr. To dispute call 18001080/SMS BLOCK 1234 to 9215676766',
+    { amount: 79, date: '2026-12-01', merchant: 'Crunchyr', account: 'ICICI Card ••1234', bank: 'ICICI', ref: '433712345678' }],
+
+  ['IndusInd UPI: the handle after "towards"',
+    'A/C XXXXXXXX1234 debited by Rs 21.00 towards amazonpaybalanceload@apl. RRN:433712345678. Avl Bal:504.64. Not you? Call 18602677777 - IndusInd bank',
+    { amount: 21, date: '2026-12-04', merchant: 'amazonpaybalanceload', account: 'IndusInd ••1234', bank: 'IndusInd', ref: '433712345678' }],
+
+  ['IndusInd UPI: a dotted handle is kept whole',
+    'A/C XXXXXXXX1234 debited by Rs 50.00 towards shop12.metro@sbi. RRN:433712345678. Avl Bal:867.71. Not you? Call 18602677777 - IndusInd bank',
+    { amount: 50, date: '2026-12-04', merchant: 'shop12.metro', account: 'IndusInd ••1234', bank: 'IndusInd', ref: '433712345678' }],
+
+  ['IndusInd: a phone-number handle keeps its last four digits',
+    'A/C XXXXXXXX1234 debited by Rs 40.00 towards 9876501666@ybl. RRN:433712345678. Avl Bal:525.64. Not you? Call 18602677777 - IndusInd bank',
+    { amount: 40, date: '2026-12-04', merchant: 'UPI ••1666', account: 'IndusInd ••1234', bank: 'IndusInd', ref: '433712345678' }],
+
+  ['IndusInd card bill, SMS',
+    'IndusInd A/C **1234 Debited; INR 1,755.84 Ref-Billpay/433712345678/Credit Card/Axis Bank Cred.Bal INR 815.64.Dispute-Call 18602677777-IndusInd Bank',
+    { amount: 1755.84, date: '2026-12-04', merchant: 'Axis card bill', account: 'IndusInd ••1234', bank: 'IndusInd', ref: '' }],
+
+  ['IndusInd card bill, email',
+    'IndusInd Bank Transaction Alert\n\nDear Customer, Thank you for banking with us. Your IndusInd Bank Account No. 18XXXXXX1234 has been Debited for INR 12,830.67 towards Billpay/433712345678/Credit Card/SBI Card . The balance available in your Account is INR 815.64. \n\nAssuring you of our best services at all times Warm regards, Team IndusInd Bank',
+    { amount: 12830.67, date: '2026-12-04', merchant: 'SBI card bill', account: 'IndusInd ••1234', bank: 'IndusInd', ref: '' }],
+
+  ['INDIE email: words run together where the HTML was',
+    'Dear Customer,Thank you for banking with us.Your IndusInd Bank Account No. XXXXXXXX1234 has been debited for INR 10.00 towards CITY METRO RAILWAYwith Reference Number: 433712345678The balance available in your Account is INR 357.84. Note: Never share your Card Number, CVV, PIN, OTP with anyone.',
+    { amount: 10, date: '2026-12-04', merchant: 'CITY METRO RAILWAY', account: 'IndusInd ••1234', bank: 'IndusInd', ref: '433712345678' }],
+
+  ['HDFC RuPay card email: a masked tail with letters, and an address in the footer',
+    'HDFC Bank alert. *Transaction Details:Rs.60.00* has been *debited* from your *RuPay Credit \nCard (ending 1234)*\nPaid to **********a1b2@pty*\nDate: \n\n*02-12-26UPI Transaction Reference Number: 433712345678Important Note:*\nc. Email us at *cc.disputes@hdfc.bank.in*',
+    { amount: 60, date: '2026-12-02', merchant: 'UPI ••a1b2', account: 'HDFC Card ••1234', bank: 'HDFC', ref: '433712345678' }],
+
+  ['HDFC RuPay card email: bold as asterisks, masked payee',
+    "Dear *Customer*,\n\nGreetings from *HDFC Bank!*\n\nWe're sharing this alert to help you quickly check a recent *UPI \ntransaction* made using your *RuPay Credit Card.*\n\n*Transaction Details:Rs.43.00* has been *debited* from your *RuPay Credit \nCard (ending 1234)*\nPaid to *******1666@ybl*\nDate: \n\n*02-12-26UPI Transaction Reference Number: 433712345678Important Note:*\nIf *you made this transaction,* no action is needed.\nwe are here to support you at \nevery step.",
+    { amount: 43, date: '2026-12-02', merchant: 'UPI ••1666', account: 'HDFC Card ••1234', bank: 'HDFC', ref: '433712345678' }],
 ];
 
 console.log('\n[1] debits');

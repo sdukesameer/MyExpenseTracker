@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { CheckCircle2, ChevronDown, Clock, Copy, KeyRound, Mail, Smartphone, TestTube2 } from 'lucide-react'
-import { useUser } from '@/lib/auth'
+import { CheckCircle2, ChevronDown, Clock, Copy, KeyRound, Mail, Smartphone, TestTube2, X } from 'lucide-react'
+import { useAuth, useUser } from '@/lib/auth'
 import { toast } from '@/lib/toast'
 import { confirmDialog } from '@/lib/confirm'
 import { cn } from '@/lib/cn'
@@ -169,10 +169,41 @@ export function CaptureSettings() {
               Send a ₹1 sample
             </Button>
           </div>
-          <p className="text-xs text-ink-3">Phone notifications for captured payments are under Notifications, below.</p>
+          <p className="text-xs text-ink-3">Phone notifications for captured payments are in Settings → Notifications.</p>
+          <ShopNames />
         </div>
       )}
     </SettingsSection>
+  )
+}
+
+/** The names you gave shops from Home, so a wrong one can be taken back. */
+function ShopNames() {
+  const { settings, saveSettings } = useAuth()
+  const names = Object.entries(settings.shopNames)
+  if (!names.length) return null
+  return (
+    <div>
+      <p className="label">Shop names you set</p>
+      <ul className="divide-y divide-line rounded-2xl border border-line">
+        {names.map(([bank, yours]) => (
+          <li key={bank} className="flex items-center gap-2 py-1.5 pr-1.5 pl-3.5 text-sm">
+            <span className="min-w-0 flex-1">
+              <span className="block truncate font-medium">{yours}</span>
+              <span className="block truncate text-xs text-ink-3">{bank}</span>
+            </span>
+            <button
+              type="button"
+              aria-label={`Forget the name ${yours}`}
+              className="grid size-9 shrink-0 place-items-center rounded-xl text-ink-3 hover:bg-bad/15 hover:text-bad"
+              onClick={() => saveSettings({ shopNames: Object.fromEntries(names.filter(([k]) => k !== bank)) })}
+            >
+              <X className="size-4" />
+            </button>
+          </li>
+        ))}
+      </ul>
+    </div>
   )
 }
 

@@ -1,8 +1,19 @@
-import type { ReactNode } from 'react'
+import { createContext, useContext, type ReactNode } from 'react'
 import { cn } from '@/lib/cn'
+
+/** Set by a page that already shows the card and the title (Settings' folding list). */
+export const InsideCard = createContext(false)
 
 /** A Settings card. Feature sections (capture, notifications, …) render one each. */
 export function SettingsSection({ id, title, description, children }: { id?: string; title: string; description?: ReactNode; children: ReactNode }) {
+  const inside = useContext(InsideCard)
+  if (inside)
+    return (
+      <>
+        {description && <p className="mb-4 text-sm text-ink-3">{description}</p>}
+        {children}
+      </>
+    )
   return (
     <section id={id} className="card card-pad scroll-mt-20 animate-rise">
       <h2 className="text-lg font-semibold">{title}</h2>

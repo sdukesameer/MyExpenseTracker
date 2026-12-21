@@ -17,6 +17,9 @@ export const DEFAULT_SETTINGS: Settings = {
   typeColors: {},
   categoryBudgets: {},
   notify: { daily: false, hour: 21, budget: true, recurring: true, weekly: false },
+  shopNames: {},
+  photo: '',
+  ignoredRecurring: [],
 }
 
 /** Merge whatever is stored (1.x rows included) over the defaults, defensively. */
@@ -34,6 +37,9 @@ export function normalizeSettings(raw: unknown): Settings {
     typeColors: obj(s.typeColors, {}),
     categoryBudgets: obj(s.categoryBudgets, {}),
     notify: { ...DEFAULT_SETTINGS.notify, ...obj(s.notify, {}) },
+    shopNames: obj(s.shopNames, {}),
+    photo: typeof s.photo === 'string' && s.photo.startsWith('data:image/jpeg;base64,') ? s.photo : '',
+    ignoredRecurring: Array.isArray(s.ignoredRecurring) ? s.ignoredRecurring.map(String) : [],
   }
 }
 

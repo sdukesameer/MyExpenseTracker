@@ -53,9 +53,12 @@ function seed() {
     }
     if (d.endsWith('-01')) expenses.push({ id: id++, user_id: USER.id, amount: 18000, type: 'Rent', note: 'House rent', date: d, billed: false, created_at: `${d}T09:00:00Z`, updated_at: `${d}T09:00:00Z` })
   }
+  // Logged by hand each month with no rule: what the recurring suggestion looks for.
+  for (const e of expenses.filter((x) => x.note === 'House rent')) expenses.push({ ...e, id: id++, amount: 1200, type: 'Healthcare', note: 'Gym membership', date: e.date.slice(0, 8) + '03' })
+  const seeded = expenses.filter((e) => e.date <= today)
   const ym = today.slice(0, 7).split('-').map(Number)
   return {
-    expenses,
+    expenses: seeded,
     expense_types: types.map((name, i) => ({ id: i + 1, user_id: USER.id, name })),
     user_budgets: [
       { id: 1, user_id: USER.id, budget_year: ym[0], budget_month: ym[1], monthly_billed_budget: 5000, monthly_unbilled_budget: 40000 },
@@ -67,9 +70,13 @@ function seed() {
     ],
     captured_expenses: [
       { id: 1, user_id: USER.id, amount: 450, merchant: 'SWIGGY', txn_date: today, source: 'sms', status: 'pending', raw_text: 'Rs.450.00 debited from A/c XX1234 to SWIGGY on ' + today + '. UPI Ref 412345678901', account: 'HDFC ••1234', fingerprint: 'ref:412345678901', expense_id: null, note: null, type: null, created_at: `${today}T08:00:00Z`, resolved_at: null },
-      { id: 2, user_id: USER.id, amount: 1299, merchant: 'AMAZON PAY', txn_date: today, source: 'email', status: 'pending', raw_text: 'You have spent Rs 1,299 at AMAZON PAY using your ICICI Bank Credit Card XX4321', account: 'ICICI Card ••4321', fingerprint: 'h:abc', expense_id: null, note: null, type: null, created_at: `${today}T07:00:00Z`, resolved_at: null },
+      { id: 2, user_id: USER.id, amount: 1299, merchant: 'AMAZON PAY', txn_date: today, source: 'email', status: 'pending', raw_text: 'You have spent Rs 1,299 at AMAZON PAY using your ICICI Bank Credit Card XX4321', account: 'ICICI Card ••4321', fingerprint: 'h:abc', expense_id: null, note: null, type: null, created_at: iso(new Date(NOW.getTime() - 9 * 86400e3)) + 'T07:00:00Z', resolved_at: null },
+      { id: 3, user_id: USER.id, amount: 60, merchant: '', txn_date: today, source: 'sms', status: 'pending', raw_text: 'A/C XX1234 debited by Rs 60.00. Avl Bal:867.71', account: 'IndusInd ••1234', fingerprint: 'h:c', expense_id: null, note: null, type: null, created_at: `${today}T06:00:00Z`, resolved_at: null },
+      { id: 4, user_id: USER.id, amount: 5099, merchant: 'ICICI card bill', txn_date: today, source: 'sms', status: 'pending', raw_text: 'IndusInd A/C **1234 Debited; INR 5,099.00 Ref-Billpay/433712345678/Credit Card/ICICI Credit c', account: 'IndusInd ••1234', fingerprint: 'h:d', expense_id: null, note: null, type: null, created_at: `${today}T05:00:00Z`, resolved_at: null },
+      // Filed before, so the next SWIGGY payment can be saved in one tap.
+      { id: 5, user_id: USER.id, amount: 380, merchant: 'SWIGGY', txn_date: '2026-01-05', source: 'sms', status: 'added', raw_text: '', account: 'HDFC ••1234', fingerprint: 'h:e', expense_id: null, note: 'Team dinner', type: 'Food', created_at: '2026-01-05T08:00:00Z', resolved_at: '2026-01-05T09:00:00Z' },
     ],
-    capture_keys: [{ user_id: USER.id, key: 'capmockkey0123456789abcdef0123456789', created_at: '2026-01-01T00:00:00Z', last_used_at: null, last_seen: {} }],
+    capture_keys: [{ user_id: USER.id, key: 'capmockkey0123456789abcdef0123456789', created_at: '2026-01-01T00:00:00Z', last_used_at: null, last_seen: { email: { at: new Date(NOW.getTime() - 9 * 86400e3).toISOString(), result: 'captured' } } }],
     push_subscriptions: [] as Row[],
     app_settings: [{ key: 'allow_signups', enabled: true }, { key: 'invite_only', enabled: false }],
     banned_emails: [] as Row[],
