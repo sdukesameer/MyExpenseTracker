@@ -341,7 +341,7 @@ const GOOD_KEY = 'k'.repeat(40);
 const OTHER_KEY = 'z'.repeat(40);
 
 // Supabase's REST API and a push service, in memory.
-const db = { rows: [], touched: 0, pushes: [], lookups: 0, seen: {} };
+const db = { rows: [], touched: 0, pushes: [], lookups: 0, seen: {}, names: null, namesDown: false };
 globalThis.fetch = async (url, opts = {}) => {
   const u = String(url);
   const method = opts.method || 'GET';
@@ -372,6 +372,9 @@ globalThis.fetch = async (url, opts = {}) => {
     row.id = db.rows.length + 1;
     db.rows.push(row);
     return Response.json([{ id: row.id }], { status: 201 });
+  }
+  if (u.includes('/user_profiles?user_id=eq.u-1&select=names:settings->shopNames')) {
+    return db.namesDown ? new Response('{}', { status: 500 }) : Response.json([{ names: db.names }]);
   }
   if (u.includes('/push_subscriptions?user_id=eq.u-1')) return Response.json([device.row]);
   throw new Error('unexpected call: ' + method + ' ' + u);
@@ -530,6 +533,20 @@ const call = async (promise) => {
   const g = await call(capture(new Request(ENDPOINT)));
   check('and GET says push is off', [g.body.push, g.body.pushKey], [false, null]);
   process.env.VAPID_PRIVATE_KEY = savedPriv;
+}
+{
+  // The notification uses your name for a shop; the stored row keeps the bank's.
+  let n = 0;
+  const title = async (shop) => {
+    const r = await call(post({ text: 'Rs.' + (61 + n++) + ' spent at ' + shop + ' on 02/12/26 using Card XX1111' }, { headers: withKey }));
+    return [r.status, decrypt(db.pushes.at(-1).body).title, db.rows.at(-1).merchant];
+  };
+  db.names = { 'raj stores': 'Chai stall' };
+  check('a renamed shop: your name on the phone', await title('RAJ STORES'), [201, '₹61 · Chai stall', 'RAJ STORES']);
+  check('a known company: its familiar name', await title('INNOVATIVERETAILCONCEP'), [201, '₹62 · BigBasket', 'INNOVATIVERETAILCONCEP']);
+  db.namesDown = true;
+  check('names unavailable: still captured, with the bank name', await title('RAJ STORES'), [201, '₹63 · RAJ STORES', 'RAJ STORES']);
+  db.namesDown = false;
 }
 {
   const res = await capture(new Request(ENDPOINT, { method: 'PUT' }));

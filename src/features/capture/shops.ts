@@ -31,8 +31,9 @@ export function cleanMerchant(raw: string | null | undefined): string {
 export const shopKey = (merchant: string) => merchant.trim().toLowerCase()
 
 export function shopName(merchant: string, names: Record<string, string> = {}): string {
-  const own = names[shopKey(merchant)]
-  if (own) return own
+  const key = shopKey(merchant)
+  const own = Object.hasOwn(names, key) ? names[key] : ''
+  if (own && typeof own === 'string') return own
   const squashed = merchant.toLowerCase().replace(/[^a-z0-9]/g, '')
   return KNOWN.find(([re]) => re.test(squashed))?.[1] ?? merchant
 }

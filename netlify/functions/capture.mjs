@@ -33,6 +33,8 @@
 
 import { parseBankMessage, fingerprint } from '../lib/txnparse.mjs';
 import { vapidFromEnv, pushToUser } from '../lib/webpush.mjs';
+// The app's own naming rules, so the phone and Home always say the same thing.
+import { shopName } from '../../src/features/capture/shops.ts';
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -51,6 +53,8 @@ const MAX_RAW = 20000;
 // is slow to answer must not take the capture down with it — the row is
 // already saved by then, and the app shows it on next open regardless.
 const PUSH_BUDGET_MS = 4000;
+// Your name for a shop is worth a short wait; the bank's name will do without it.
+const NAMES_BUDGET_MS = 1500;
 
 // A delivery may arrive a little ahead of this server's clock.
 const CLOCK_SKEW_MS = 5 * 60 * 1000;
@@ -190,8 +194,11 @@ export default async (request) => {
     let pushed = 0;
     const vapid = vapidFromEnv(request);
     if (vapid) {
+      const shop = parsed.merchant
+        ? shopName(parsed.merchant, await withDeadline(shopNames(rest, svc, userId), NAMES_BUDGET_MS) || {})
+        : '';
       const payload = {
-        title: '₹' + rupees(parsed.amount) + (parsed.merchant ? ' · ' + parsed.merchant : ''),
+        title: '₹' + rupees(parsed.amount) + (shop ? ' · ' + shop : ''),
         body: 'What was it for? Tap to file it.',
         url: '/?capture=' + row.id,
         tag: 'capture-' + row.id,
@@ -268,6 +275,15 @@ function readBody(raw, contentType, url) {
 function cleanSource(value) {
   const source = String(value || '').trim().toLowerCase();
   return /^[a-z]{1,16}$/.test(source) ? source : 'api';
+}
+
+/** The names this person gave shops in the app (user_profiles.settings.shopNames), or {}. */
+async function shopNames(rest, svc, userId) {
+  const res = await fetch(rest + '/user_profiles?user_id=eq.' + encodeURIComponent(userId) +
+    '&select=names:settings->shopNames', { headers: svc });
+  if (!res.ok) return {};
+  const names = (await res.json())[0]?.names;
+  return names && typeof names === 'object' ? names : {};
 }
 
 /**

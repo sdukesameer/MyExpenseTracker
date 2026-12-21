@@ -5,7 +5,7 @@
    Tooltips follow the pointer on a mouse and the finger on touch.
    --------------------------------------------------------------------------- */
 
-import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { cn } from '@/lib/cn'
 import { moneyCompact, moneyShort } from '@/lib/money'
 
@@ -177,7 +177,7 @@ export function LineChart({
   const x = (i: number) => pad.l + (n <= 1 ? (width - pad.l - pad.r) / 2 : (i / (n - 1)) * (width - pad.l - pad.r))
   const y = (v: number) => pad.t + (1 - v / top) * (height - pad.t - pad.b)
   const every = Math.max(1, Math.ceil(n / Math.max(2, Math.floor(width / 52))))
-  const uid = useMemo(() => Math.random().toString(36).slice(2, 8), [])
+  const uid = useId().replace(/\W/g, '')
 
   const paths = series.map((s) => {
     let d = ''
