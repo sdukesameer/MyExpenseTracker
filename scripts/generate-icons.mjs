@@ -27,11 +27,11 @@ const browser = await puppeteer.launch({ executablePath: chrome, headless: true 
 const page = await browser.newPage()
 for (const [file, size, maskable] of OUT) {
   await page.setViewport({ width: size, height: size, deviceScaleFactor: 1 })
-  const inner = maskable ? svg.replace('rx="18"', 'rx="0"').replace('rx="18"', 'rx="0"') : svg
+  const inner = maskable ? svg.replace('rx="18"', 'rx="0"') : svg
   await page.setContent(
     `<html><body style="margin:0;background:transparent">${
       maskable
-        ? `<div style="width:${size}px;height:${size}px;background:linear-gradient(135deg,#7c6cff,#c056ff)">${inner.replace('<svg', `<svg width="${size}" height="${size}"`)}</div>`
+        ? `<div style="width:${size}px;height:${size}px;background:#ffc247">${inner.replace('<svg', `<svg width="${size}" height="${size}"`)}</div>`
         : inner.replace('<svg', `<svg width="${size}" height="${size}"`)
     }</body></html>`,
   )
