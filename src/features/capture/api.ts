@@ -175,6 +175,42 @@ function typeFromHistory(merchant: string, expenses: Expense[]): string {
   return ''
 }
 
+const OFFICE_BEFORE = 13
+
+/**
+ * Uber, Ola and Rapido: the same shop, but two different expenses. The first
+ * ride of a weekday, begun before 1 pm, is the trip to work: Office, noted with
+ * the company's name. Any other ride is Transport, with the note left for where
+ * it went. null when it is not a ride, or neither type is on the list.
+ */
+export function guessRide(capture: CapturedRow, types: string[], expenses: Expense[]): CaptureMemory | null {
+  const merchant = String(capture.merchant || '').trim()
+  const company = shopName(merchant)
+  if (!/^(?:uber|ola|rapido)$/i.test(company)) return null
+  const office = types.find((t) => /^(?:office|work|commute)$/i.test(t))
+  const transport = types.find((t) => /^(?:transport|travel)$/i.test(t))
+  if (!office && !transport) return null
+  // The bank's "UBER INDIA SYSTEMS" with no receipt may be an Uber Cash top-up.
+  if (company === 'Uber' && merchant.toLowerCase() !== 'uber') return { note: '', type: '' }
+
+  const weekday = new Date(`${capture.txn_date}T00:00:00Z`).getUTCDay() % 6 !== 0
+  const hour = rideHour(capture)
+  const been = expenses.some((e) => e.date === capture.txn_date && e.type === office && /\b(?:uber|ola|rapido)\b/i.test(e.note || ''))
+  if (office && weekday && !been && (hour === null || hour < OFFICE_BEFORE)) return { note: company, type: office }
+  return { note: '', type: transport ?? '' }
+}
+
+/** The hour in India the ride began: from the receipt, else when the bank's alert arrived that same day. */
+function rideHour(capture: CapturedRow): number | null {
+  const told = String(capture.raw_text || '').split(/\btrip details\b|\btime of ride\b/i)[1]
+  const clock = told?.match(/\b(\d{1,2}):\d{2}(?:\s*([ap])m)?\b/i)
+  if (clock) return clock[2] ? (Number(clock[1]) % 12) + (clock[2].toLowerCase() === 'p' ? 12 : 0) : Number(clock[1])
+  const came = new Date(capture.created_at)
+  if (Number.isNaN(came.getTime())) return null
+  if (came.toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' }) !== capture.txn_date) return null
+  return Number(came.toLocaleTimeString('en-GB', { timeZone: 'Asia/Kolkata', hour: '2-digit', hourCycle: 'h23' }).slice(0, 2))
+}
+
 /** Best guess at a payment: last time's note and type for this shop, a type named in the message, then history. */
 export function guessCapture(
   capture: CapturedRow,
@@ -183,6 +219,8 @@ export function guessCapture(
   expenses: Expense[],
   names: Record<string, string> = {},
 ): CaptureMemory {
+  const ride = guessRide(capture, types, expenses)
+  if (ride) return ride
   const merchant = String(capture.merchant || '').trim()
   const known = merchant ? shopName(merchant, names) : ''
   const remembered = merchant ? (memory.get(shopKey(merchant)) ?? memory.get(shopKey(known))) : undefined

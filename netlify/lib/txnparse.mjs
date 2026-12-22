@@ -474,7 +474,35 @@ function parseUberReceipt(raw, now) {
     receipt: true,
     // No bank alert will ever arrive for these.
     prepaid: methods.length > 0 && methods.every((m) => /^(?:uber )?cash$/i.test(m)),
-    trip: date && start ? date.iso + ' ' + start[0].toLowerCase().replace(/\s+/g, '') : '',
+    trip: date && start ? 'uber:' + date.iso + ' ' + start[0].toLowerCase().replace(/\s+/g, '') : '',
+    payees: ['Uber'],
+  };
+}
+
+// Rapido's "Your trip with Rapido": a list of labels, each with its value on
+// the next line. The fare is the "Selected Price", the only amount it gives.
+// It does not say how the ride was paid. Usually that is straight to the
+// driver, so the driver's name is kept as one the bank may know the ride by.
+function parseRapidoReceipt(raw, now) {
+  const id = raw.match(/\bride id[\s*:]*(RD\d{6,})/i);
+  if (!id || !/\brapido\b/i.test(raw)) return null;
+  const price = raw.match(new RegExp('\\bselected price[\\s*:]*(?:₹|rs\\.?|inr)\\s*' + NUM, 'i'));
+  const amount = price ? toNumber(price[1]) : NaN;
+  if (!inRange(amount)) return ignore('no amount found');
+  const date = findDate(raw.split(/\btime of ride\b/i)[1] || raw, now);
+  const driver = raw.match(/\bdriver name[\s*:]*([^\n*]+)/i);
+  return {
+    kind: 'debit',
+    amount,
+    date: settleDate(date && date.iso, now),
+    merchant: 'Rapido',
+    account: '',
+    bank: '',
+    ref: '',
+    receipt: true,
+    prepaid: false,
+    trip: 'rapido:' + id[1].toLowerCase(),
+    payees: ['Rapido', 'Roppen', driver ? driver[1].trim() : ''].filter(Boolean),
   };
 }
 
@@ -490,6 +518,8 @@ export function parseBankMessage(text, { now = Date.now() } = {}) {
 
   const uber = parseUberReceipt(raw, now);
   if (uber) return uber;
+  const rapido = parseRapidoReceipt(raw, now);
+  if (rapido) return rapido;
 
   const core = raw.replace(WARNINGS, ' ');
 
@@ -542,7 +572,7 @@ export function parseBankMessage(text, { now = Date.now() } = {}) {
 // forwarder that retries does not create a second.
 export function fingerprint(parsed, text) {
   if (parsed && parsed.ref) return 'ref:' + parsed.ref;
-  if (parsed && parsed.trip) return 'uber:' + parsed.trip;
+  if (parsed && parsed.trip) return parsed.trip;
   const norm = String(text == null ? '' : text).toLowerCase().replace(/\s+/g, ' ').trim();
   return 'txt:' + createHash('sha256').update(norm).digest('hex');
 }

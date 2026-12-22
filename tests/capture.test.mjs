@@ -319,6 +319,20 @@ const uberMail = ({ total = '56.33', method = 'Uber Cash', at = '3:36 PM' } = {}
   check('an Uber offer is still an offer', parse('Uber: Get 50% off, use code RIDE50. Total savings Rs 100').kind, 'ignore');
 }
 
+const rapidoMail = ({ id = 'RD17900000000000001', price = '36', driver = 'Asha Kumari Das' } = {}) =>
+  'Your trip with Rapido\nBooking History\nCustomer Name\nRider\nRide ID\n' + id + '\nDriver name\n' + driver +
+  '\nVehicle Number\nWB00A0000\nTime of Ride\nDec 3rd 2026, 1:12 PM\nSelected Price\n₹ ' + price +
+  '\nNew Town, West Bengal 700156, India\n\nRapido does not collect any fee/commission from passengers.\n\n' +
+  '*Selected Price refers to the initial price decided between User and\nDrivers';
+{
+  const r = parse(rapidoMail());
+  check('Rapido: the selected price, on the day of the ride', pick(r),
+    { amount: 36, date: '2026-12-03', merchant: 'Rapido', account: '', bank: '', ref: '' });
+  const fwd = 'Fwd: Your trip with Rapido\nDate: Fri, 4 Dec 2026 at 1:26 PM\n' + rapidoMail();
+  check('a forwarded copy: same ride, same day', [fingerprint(parse(fwd), fwd), parse(fwd).date],
+    ['rapido:rd17900000000000001', '2026-12-03']);
+}
+
 /* ===========================================================================
    The function
    =========================================================================== */
@@ -394,7 +408,11 @@ globalThis.fetch = async (url, opts = {}) => {
     const q = new URL(u).searchParams;
     const [from, to] = q.getAll('txn_date').map((v) => v.slice(4));
     return Response.json(db.rows.filter((r) => 'eq.' + r.amount === q.get('amount') &&
-      r.txn_date >= from && r.txn_date <= to && /uber/i.test(r.merchant)));
+      r.txn_date >= from && r.txn_date <= to));
+  }
+  if (u.includes('/captured_expenses?user_id=eq.u-1&id=eq.') && u.endsWith('&status=eq.pending') && method === 'PATCH') {
+    Object.assign(db.rows.find((r) => r.id === Number(new URL(u).searchParams.get('id').slice(3))), JSON.parse(opts.body));
+    return new Response(null, { status: 204 });
   }
   if (u.includes('/captured_expenses?on_conflict=user_id,fingerprint') && method === 'POST') {
     const row = JSON.parse(opts.body);
@@ -593,6 +611,17 @@ const call = async (promise) => {
     [(await send(upi('83.00', '9:07 AM'))).captured, (await send(upi('83.00', '7:07 PM'))).captured], [true, true]);
   check('a top-up is not the ride paid from Uber Cash',
     [(await send(uberMail({ total: '84.00' }))).captured, (await send(bank('84.00', '533712345604'))).captured], [true, true]);
+  const driverPaid = (rs, to, ref) => bank(rs, ref).replace('UBER INDIA SYSTEMS', to);
+  const waiting = (rs) => db.rows.filter((r) => r.amount === rs).map((r) => r.merchant);
+  await send(driverPaid('36.00', 'ASHA KUMARI', '533712345605'));
+  check('Rapido: the driver was paid, then the receipt: one payment, renamed',
+    [(await send(rapidoMail())).duplicate, waiting(36)], [true, ['Rapido']]);
+  await send(rapidoMail({ id: 'RD17900000000000002', price: '37' }));
+  check('Rapido: receipt, then the bank: one payment',
+    [(await send(driverPaid('37.00', 'ASHA KUMARI DAS', '533712345606'))).duplicate, waiting(37)], [true, ['Rapido']]);
+  check('someone else paid the same amount that day: kept',
+    (await send(driverPaid('37.00', 'TEA STALL', '533712345607'))).captured, true);
+  await send(uberMail({ total: '84.00', at: '8:08 AM' }));
   check('the notification says Uber', decrypt(db.pushes.at(-1).body).title, '₹84 · Uber');
 }
 {

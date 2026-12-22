@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { cleanMerchant, isCardBill, quietSources, shopName } from './shops'
-import { guessCapture, type CapturedRow } from './api'
+import { guessCapture, guessRide, type CapturedRow } from './api'
+import type { Expense } from '@/lib/types'
 
 describe('shop names', () => {
   it('cleans what older captures stored', () => {
@@ -45,5 +46,36 @@ describe('quiet forwarders', () => {
   it('stays silent while snoozed', () => {
     expect(quietSources({ sms: at(9) }, { sms: '2026-12-25T00:00:00Z' }, now)).toEqual([])
     expect(quietSources({ sms: at(9) }, { sms: '2026-12-21T00:00:00Z' }, now)).toHaveLength(1)
+  })
+})
+
+describe('rides', () => {
+  const types = ['Food', 'Office', 'Transport']
+  // Mon 21 Dec 2026; both receipt clocks, 24-hour and am/pm.
+  const ride = (over: Partial<CapturedRow> = {}, at = '11:36') =>
+    ({ id: 1, amount: 38, txn_date: '2026-12-21', merchant: 'Uber', raw_text: `Trip details\nBike Saver\n6.17 kilometres, 14 minutes\n${at}\nHome\n11:51\nOffice`, created_at: '2026-12-21T23:59:00Z', ...over }) as CapturedRow
+  const office = { note: 'Uber', type: 'Office' }
+  const transport = { note: '', type: 'Transport' }
+
+  it('the weekday morning ride is Office, the rest Transport', () => {
+    expect(guessRide(ride(), types, [])).toEqual(office)
+    expect(guessRide(ride({}, '12:50 PM'), types, [])).toEqual(office)
+    expect(guessRide(ride({}, '6:10 PM'), types, [])).toEqual(transport)
+    expect(guessRide(ride({ txn_date: '2026-12-20' }), types, [])).toEqual(transport)
+    expect(guessRide(ride({ merchant: 'Rapido', raw_text: 'Time of Ride\nDec 21st 2026, 1:12 PM' }), types, [])).toEqual(transport)
+  })
+  it('only one ride a day goes to Office', () => {
+    const logged = [{ id: 9, date: '2026-12-21', type: 'Office', note: 'Uber', amount: 63 }] as unknown as Expense[]
+    expect(guessRide(ride(), types, logged)).toEqual(transport)
+  })
+  it('beats what the last ride was filed as', () => {
+    expect(guessCapture(ride({}, '6:10 PM'), types, new Map([['uber', office]]), [])).toEqual(transport)
+  })
+  it('without a receipt, goes by when the alert came', () => {
+    expect(guessRide(ride({ merchant: 'Ola', raw_text: 'debited', created_at: '2026-12-21T05:00:00Z' }), types, [])).toEqual({ note: 'Ola', type: 'Office' })
+  })
+  it('does not guess at a possible top-up, or without the types', () => {
+    expect(guessCapture(ride({ merchant: 'UBER INDIA SYSTEMS', raw_text: 'debited' }), types, new Map([['uber', office]]), [])).toEqual({ note: '', type: '' })
+    expect(guessRide(ride(), ['Food'], [])).toBeNull()
   })
 })

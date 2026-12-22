@@ -160,9 +160,9 @@ export default async (request) => {
     }
 
     // ---- 3. file it, once -------------------------------------------------
-    // An Uber ride paid by UPI or card is told twice, by Uber and by the bank,
-    // with nothing in common but the shop, the amount and the day.
-    if (await hasUberTwin(rest, svc, userId, parsed)) {
+    // A ride paid by UPI or card is told twice, by Uber or Rapido and by the
+    // bank, with nothing in common but the payee, the amount and the day.
+    if (await hasRideTwin(rest, svc, userId, parsed)) {
       await touch('duplicate');
       return json({ ok: true, captured: false, duplicate: true });
     }
@@ -238,21 +238,37 @@ export default async (request) => {
 // the opposite kind counts, so two rides at the same fare both stay. A ride
 // paid from Uber Cash has no other half: a bank alert for that amount is a
 // top-up. If the look-up fails the payment is filed; a repeat can be dismissed.
-async function hasUberTwin(rest, svc, userId, parsed) {
-  if (!/uber/i.test(parsed.merchant) || parsed.prepaid) return false;
+async function hasRideTwin(rest, svc, userId, parsed) {
+  if (!parsed.merchant || parsed.prepaid) return false;
   const day = (n) => new Date(Date.parse(parsed.date + 'T00:00:00Z') + n * 86400e3).toISOString().slice(0, 10);
+  const mine = rest + '/captured_expenses?user_id=eq.' + encodeURIComponent(userId);
   try {
-    const res = await fetch(rest + '/captured_expenses?user_id=eq.' + encodeURIComponent(userId) +
-      '&amount=eq.' + parsed.amount + '&txn_date=gte.' + day(-1) + '&txn_date=lte.' + day(1) +
-      '&merchant=ilike.*uber*&select=account,raw_text', { headers: svc });
+    const res = await fetch(mine + '&amount=eq.' + parsed.amount + '&txn_date=gte.' + day(-1) +
+      '&txn_date=lte.' + day(1) + '&select=id,raw_text', { headers: svc });
     if (!res.ok) return false;
-    return (await res.json()).some((row) => {
+    const twin = (await res.json()).find((row) => {
       const other = parseBankMessage(row.raw_text);
-      return Boolean(other.receipt) !== Boolean(parsed.receipt) && !other.prepaid;
+      if (Boolean(other.receipt) === Boolean(parsed.receipt) || other.prepaid) return false;
+      return parsed.receipt ? paidTo(other.merchant, parsed.payees) : paidTo(parsed.merchant, other.payees);
     });
+    if (!twin) return false;
+    // The bank knew only the driver. While it waits, call it what it was.
+    if (parsed.receipt) {
+      await fetch(mine + '&id=eq.' + twin.id + '&status=eq.pending', {
+        method: 'PATCH', headers: svc, body: JSON.stringify({ merchant: parsed.merchant }),
+      });
+    }
+    return true;
   } catch (e) {
     return false;
   }
+}
+
+// "MANAS MONDA" is Manas Mondal: banks cut names short, and handles glue them.
+function paidTo(merchant, payees) {
+  const squash = (v) => String(v || '').toLowerCase().replace(/[^a-z]/g, '');
+  const name = squash(merchant);
+  return payees.map(squash).some((p) => p.length >= 4 && (name.includes(p) || (name.length >= 6 && p.startsWith(name))));
 }
 
 // Every forwarder sends something different. Apps Script and most webhooks

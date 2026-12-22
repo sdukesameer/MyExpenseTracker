@@ -1,6 +1,6 @@
 /**
- * Auto-capture from Gmail — forwards bank alerts and Uber trip receipts to the
- * expense tracker.
+ * Auto-capture from Gmail — forwards bank alerts and Uber and Rapido receipts to
+ * the expense tracker.
  *
  * Runs in your own Google account on Google's servers, free, every ten
  * minutes. It reads only the emails QUERY matches, sends each one's text to
@@ -48,9 +48,9 @@ var CAPTURE_KEY = 'PASTE-YOUR-CAPTURE-KEY-HERE';
 // Which emails to look at. Already-sent threads carry LABEL and are skipped.
 // Two days back is a safety margin: the trigger runs every ten minutes, so a
 // day without internet on Google's side still gets caught up.
-// The subject part finds Uber's receipts, which use none of the banks' words.
+// The subject parts find ride receipts, which use none of the banks' words.
 var QUERY = 'newer_than:2d -label:expense-captured ' +
-  '{debited spent "sent rs" "txn" subject:"trip with uber"}';
+  '{debited spent "sent rs" "txn" subject:"trip with uber" subject:"trip with rapido"}';
 
 // Tighter, if your inbox has a lot of noise: only your banks' alert senders.
 // Check the exact "From" address on one of your own alerts first.

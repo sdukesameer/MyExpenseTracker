@@ -357,7 +357,7 @@ bank SMS / alert email ──► your phone or Gmail ──► /.netlify/functio
      `Authorization: Bearer <key>`.
    - **Android:** MacroDroid (free): *SMS Received* trigger, *HTTP Request*
      action, raw text body. Sharing a message to the installed app works too.
-   - **Bank alert emails and Uber trip receipts:** paste
+   - **Bank alert emails, Uber and Rapido receipts:** paste
      [`scripts/gmail-capture.gs`](scripts/gmail-capture.gs) into
      script.google.com, fill in the address and key, and run `installTrigger`
      once. It checks every ten minutes. For a second Gmail account, do the
@@ -376,6 +376,12 @@ then opened from that icon. Safari in a tab cannot receive push.
   caught too. When the bank also reports the ride and names Uber, it is listed
   once. Topping up Uber Cash is not a ride: dismiss it, or the money counts
   twice.
+- **Rapido rides come from Rapido's receipt**, at the *Selected Price* it states.
+  A bank alert that names the driver is recognised as the same ride and renamed
+  Rapido.
+- **Rides choose between two types.** The first ride of a weekday, begun before
+  1 pm, is offered as *Office* with the company as the note. Every other ride is
+  offered as *Transport* with the note left empty. Change either in the form.
 - **It ignores what is not a payment:** OTPs, money coming in, refunds,
   autopay reminders, collect requests, failed or declined payments, offers,
   balance alerts. The reason is returned, and the paste box shows it.
