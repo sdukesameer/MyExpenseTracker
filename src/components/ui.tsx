@@ -295,9 +295,16 @@ export function Sheet({
       }
     }
     window.addEventListener('keydown', onKey)
-    requestAnimationFrame(() => {
+    // Now, not on the next frame: keys typed in between would reach the page,
+    // where "n" opens the Add sheet. The frame after catches a late field.
+    const focus = () => {
       const target = panel.current?.querySelector<HTMLElement>('[autofocus], [data-autofocus]')
       ;(target ?? panel.current)?.focus({ preventScroll: true })
+    }
+    focus()
+    requestAnimationFrame(() => {
+      const at = document.activeElement
+      if (!at || at === panel.current || !panel.current?.contains(at)) focus()
     })
     return () => {
       window.removeEventListener('keydown', onKey)
