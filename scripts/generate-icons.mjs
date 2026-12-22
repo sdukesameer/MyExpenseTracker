@@ -31,7 +31,7 @@ for (const [file, size, maskable] of OUT) {
   await page.setContent(
     `<html><body style="margin:0;background:transparent">${
       maskable
-        ? `<div style="width:${size}px;height:${size}px;background:#ffc247">${inner.replace('<svg', `<svg width="${size}" height="${size}"`)}</div>`
+        ? `<div style="width:${size}px;height:${size}px;background:#ff8fb1">${inner.replace('<svg', `<svg width="${size}" height="${size}"`)}</div>`
         : inner.replace('<svg', `<svg width="${size}" height="${size}"`)
     }</body></html>`,
   )
