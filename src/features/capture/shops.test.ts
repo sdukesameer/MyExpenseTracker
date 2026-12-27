@@ -9,12 +9,17 @@ describe('shop names', () => {
     expect(cleanMerchant('Crunchyr. To dispute call 18001080')).toBe('Crunchyr')
     expect(cleanMerchant('every step')).toBe('')
     expect(cleanMerchant('all times Warm regards')).toBe('')
+    expect(cleanMerchant('cc')).toBe('')
+    expect(cleanMerchant('CC')).toBe('CC')
     expect(cleanMerchant('SWIGGY')).toBe('SWIGGY')
   })
   it('prefers your own name, then a known company, then the bank text', () => {
     expect(shopName('shop12.metro', { 'shop12.metro': 'Metro' })).toBe('Metro')
     expect(shopName('INNOVATIVERETAILCONCEP')).toBe('BigBasket')
     expect(shopName('INNOVATIVERETAILCONCEP', { innovativeretailconcep: 'BB Now' })).toBe('BB Now')
+    expect(shopName('UPI ••iggy')).toBe('Swiggy')
+    expect(shopName('UPI ••iggy', { 'upi ••iggy': 'Piggy Toys' })).toBe('Piggy Toys')
+    expect(shopName('UPI ••1666')).toBe('UPI ••1666')
     expect(shopName('CHAI POINT')).toBe('CHAI POINT')
   })
   it('recognises a card bill', () => {

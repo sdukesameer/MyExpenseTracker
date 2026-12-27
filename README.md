@@ -13,6 +13,9 @@ A personal expense tracker you can install on your phone or desktop. Log a spend
 
 The redesign follows [unslop](https://x.com/heydamir) by Damir Sokolovsky (CC BY 4.0).
 
+**2.4.4** — HDFC RuPay card emails with a masked payee no longer show stray
+text as the shop, and a masked Swiggy handle reads as Swiggy.
+
 **2.4.3** — HDFC credit card emails show the right shop, and the SMS and the
 email for one card payment are filed once.
 

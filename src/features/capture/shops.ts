@@ -18,15 +18,18 @@ const KNOWN: [RegExp, string][] = [
   [/^roppentransport/, 'Rapido'],
   [/^uber(?:india|rides?|trip|$)/, 'Uber'],
   [/^amazonpaybalanceload/, 'Amazon Pay balance'],
+  // A masked UPI handle, "***********iggy@axisb": the four letters left say it.
+  [/^upiiggy$/, 'Swiggy'],
 ]
 
-/** Captures stored before 2.1 can carry the text that followed the name. */
+/** Older captures can carry the text that followed the name, or bits of the
+    email's prose: "cc" is from "Email us at cc.disputes@...". */
 export function cleanMerchant(raw: string | null | undefined): string {
   const name = String(raw ?? '')
     .replace(/\s*with Reference Number.*$/i, '')
     .replace(/\.\s+To dispute.*$/i, '')
     .trim()
-  return /^(?:every step|all times\b.*)$/i.test(name) ? '' : name
+  return name === 'cc' || /^(?:every step|all times\b.*)$/i.test(name) ? '' : name
 }
 
 export const shopKey = (merchant: string) => merchant.trim().toLowerCase()

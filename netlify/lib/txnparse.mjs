@@ -303,8 +303,9 @@ const MERCHANT_RULES = [
   // ******1666@ybl", "******t0tr@pty". The last characters still tell one payee from another,
   // which is what remembering "that is the tea stall" needs. It also has to be
   // settled here, before the loose "to …" rule reads the email's prose instead.
-  (t) => [...t.matchAll(/\b(?:to|vpa|towards)\s*:?\s*(?:vpa\s+)?(?:[x*•]{2,}(?=[a-z\d]{3,6}@)|\d*(?=\d{4}@))([a-z\d]{3,6})@[a-z][a-z0-9]{1,20}(?![\w@]|\.[a-z])/gi)]
-    .map((m) => ({ exact: 'UPI ••' + m[1] })),
+  // "******.rzp@rxairtel" is any shop that uses Razorpay, so it stays blank.
+  (t) => [...t.matchAll(/\b(?:to|vpa|towards)\s*:?\s*(?:vpa\s+)?(?:[x*•]{2,}(?=[a-z\d._-]{3,6}@)|\d*(?=\d{4}@))([a-z\d._-]{3,6})@[a-z][a-z0-9]{1,20}(?![\w@]|\.[a-z])/gi)]
+    .map((m) => ({ exact: /^[._-]?rzp$/i.test(m[1]) ? '' : 'UPI ••' + m[1] })),
 
   // SBI: "trf to SWIGGY Refno 433712345678"
   (t) => [...t.matchAll(new RegExp('\\btrf\\s+to\\s+(.+?)' + STOP, 'gi'))].map((m) => m[1]),
@@ -338,7 +339,7 @@ function findMerchant(text, date) {
   for (const rule of MERCHANT_RULES) {
     const candidates = rule ? rule(text) : afterDate(text, date);
     for (const c of candidates) {
-      if (c && c.exact) return c.exact;
+      if (c && c.exact != null) return c.exact;
       const name = tidy(c);
       if (plausible(name)) return name;
     }

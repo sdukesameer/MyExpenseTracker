@@ -201,6 +201,14 @@ const DEBITS = [
     'HDFC Bank alert. *Transaction Details:Rs.60.00* has been *debited* from your *RuPay Credit \nCard (ending 1234)*\nPaid to **********a1b2@pty*\nDate: \n\n*02-12-26UPI Transaction Reference Number: 433712345678Important Note:*\nc. Email us at *cc.disputes@hdfc.bank.in*',
     { amount: 60, date: '2026-12-02', merchant: 'UPI ••a1b2', account: 'HDFC Card ••1234', bank: 'HDFC', ref: '433712345678' }],
 
+  ['HDFC RuPay UPI email masked down to Razorpay\'s own ending: nobody is named',
+    'HDFC Bank alert. *Transaction Details:Rs.60.00* has been *debited* from your *RuPay Credit \nCard (ending 1234)*\nPaid to **********.rzp@rxairtel*\nDate: \n\n*02-12-26UPI Transaction Reference Number: 433712345678Important Note:*\nc. Email us at *cc.disputes@hdfc.bank.in*',
+    { amount: 60, date: '2026-12-02', merchant: '', account: 'HDFC Card ••1234', bank: 'HDFC', ref: '433712345678' }],
+
+  ['HDFC RuPay UPI email: punctuation in what the mask leaves',
+    'HDFC Bank alert. *Transaction Details:Rs.60.00* has been *debited* from your *RuPay Credit \nCard (ending 1234)*\nPaid to **********q-12@ybl*\nDate: \n\n*02-12-26UPI Transaction Reference Number: 433712345678Important Note:*\nc. Email us at *cc.disputes@hdfc.bank.in*',
+    { amount: 60, date: '2026-12-02', merchant: 'UPI ••q-12', account: 'HDFC Card ••1234', bank: 'HDFC', ref: '433712345678' }],
+
   ['HDFC RuPay card email: bold as asterisks, masked payee',
     "Dear *Customer*,\n\nGreetings from *HDFC Bank!*\n\nWe're sharing this alert to help you quickly check a recent *UPI \ntransaction* made using your *RuPay Credit Card.*\n\n*Transaction Details:Rs.43.00* has been *debited* from your *RuPay Credit \nCard (ending 1234)*\nPaid to *******1666@ybl*\nDate: \n\n*02-12-26UPI Transaction Reference Number: 433712345678Important Note:*\nIf *you made this transaction,* no action is needed.\nwe are here to support you at \nevery step.",
     { amount: 43, date: '2026-12-02', merchant: 'UPI ••1666', account: 'HDFC Card ••1234', bank: 'HDFC', ref: '433712345678' }],
