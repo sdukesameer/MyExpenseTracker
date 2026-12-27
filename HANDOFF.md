@@ -68,6 +68,8 @@ On Windows, use an upper-case drive letter in the working folder (`C:\`), or vit
    npm run test:e2e
    ```
 
+   CI does not run the lint or the browser tests. [tests/README.md](tests/README.md) explains each suite.
+
 5. Check a changed screen at 320 and 390 px wide, in both themes, with awkward data: `npm run dev:mock`, then add `?data=worst`, `one`, `empty` or `many` to the address.
 6. Review the diff before committing it.
 7. For a release, run `npm version <x.y.z> --no-git-tag-version` and add a line under "What's new" in the README. Settings shows the version from `package.json`.
@@ -174,7 +176,6 @@ Synced preferences, including the photo and renamed shops, are JSON in `user_pro
 - Transfers between the owner's own accounts look like payments. They dismiss them with ✕.
 - Notifications on iPhone need iOS 16.4 or later and the app opened from the Home Screen.
 - iOS keeps an old app icon until the app is deleted from the Home Screen and added again. Notifications then have to be turned on again.
-- Most of [tests/README.md](tests/README.md) describes the app before 2.0. Only "Trying odd data by hand" is current.
 
 ## Ideas, not started
 
@@ -182,4 +183,3 @@ Build these only if the owner asks.
 
 - Recognise transfers between the owner's own accounts, and suggest dismissing them. It was offered, and the owner chose the other ideas first.
 - An Ola receipt reader, once there is a real receipt to copy the shape from.
-- Rewrite `tests/README.md`.

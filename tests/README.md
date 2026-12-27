@@ -1,53 +1,92 @@
 # Tests
 
-Two suites. Neither one touches the production database.
+None of them touches the real database, and none needs a `.env` or a key.
 
 ```bash
-npm run validate     # static checks, no dependencies
-npm install          # once, for the browser suite
-npm test             # static checks + browser suite
+npm test             # unit tests, then the server tests: a few seconds
+npm run test:e2e     # builds the app with a fake database and drives it in Chrome: under a minute
 ```
 
-## `validate.js` — static cross-file checks
+CI runs `npm test` and `npm run build` on every push. It does **not** run the browser suite or `npm run lint`, so run those yourself before pushing.
 
-Pure Node, no dependencies, runs in under a second. Catches the class of bug
-that only shows up when a user clicks the one button you didn't:
+| Suite | Files | What it covers |
+|---|---|---|
+| Unit (Vitest) | `src/**/*.test.ts`, beside the code | Dates, money and other core rules, quick add, voice, scanner helpers, insights, filters, recurring, import and export, shop names |
+| Server (plain Node) | `tests/*.test.mjs` | The Netlify functions and what they share |
+| Browser (puppeteer-core) | `tests/e2e.mjs` | The built app, from sign-in to every screen |
 
-- every `#id` that `script.js` looks up exists in `index.html` (including ids
-  the script injects itself)
-- every function named in an `onclick=` — in the HTML *and* in markup generated
-  by `script.js` — is actually defined
-- every `<use href="#…">` icon resolves to a symbol in the sprite
-- no duplicate ids
-- no regressions to known-bad patterns (`getISTDate`, `readAsBinaryString`, …)
-- CSS rules exist for the classes JS toggles at runtime
-- every external `<script src>` host is allowed by the CSP in `netlify.toml`
+To run part of it:
 
-## `smoke.js` — browser suite
+```bash
+npx vitest run src/features/entry     # one folder of unit tests
+npm run test:watch                    # unit tests, again on each save
+node tests/capture.test.mjs           # one server test
+node tests/e2e.mjs                    # the browser suite on the last build:e2e
+```
 
-Drives real Chrome via `puppeteer-core` (it uses the browser you already have;
-set `CHROME_PATH` if it isn't found). `mock-supabase.js` replaces the Supabase
-client with an in-memory fake, so the app runs end to end against fixtures.
+`node tests/e2e.mjs` alone tests the old build. After a change in `src/`, use `npm run test:e2e`.
 
-The clock is pinned to **31 Aug 2026, 19:00 IST** — the exact instant the old
-timezone bug rolled the dashboard into September.
+## Server tests
 
-Covers: dashboard totals · total budget and pace · simple mode (billing off) ·
-all ten modals · charts · export matrix and CSV escaping · insights · search ·
-XSS injection · the same instant with the device in `America/Los_Angeles` ·
-iPhone 13 Pro Max at 428×926 @3x (overflow, 16px inputs, tap targets, scroll
-lock). Any console error, page error, or failed request fails the run.
+Each file is a script that prints ✓ or ✗ and exits with an error if anything failed. The network is replaced by a fake `fetch`.
 
-Screenshots land in `tests/screenshots/`.
+| File | What it proves |
+|---|---|
+| `capture.test.mjs` | Bank messages and ride receipts are read correctly, what is not a payment is ignored, and one payment is filed once |
+| `webpush.test.mjs` | A notification can be decrypted the way a phone does it, and its signature is valid |
+| `reminders.test.mjs` | Which scheduled notifications are due, and that none is sent twice |
+| `receipttext.test.mjs` | Plain text from OCR.space becomes receipt rows |
+| `scan.test.mjs` | An AI reader that hangs does not use up the others' time |
 
-### Adding a case
+### A bank message was misread
 
-`check(name, condition, detail)` — `detail` is printed only on failure, so put
-the actual observed value there.
+1. Add it to `DEBITS` in `capture.test.mjs`, or to `IGNORED` if it is not a payment. Keep its exact shape: line breaks, asterisks, spacing.
+2. **Change every number, name and link first.** This repository is public.
+3. Run `node tests/capture.test.mjs` and watch it fail.
+4. Fix `netlify/lib/txnparse.mjs`.
+
+Dates in that file are read as if today were 4 December 2026, so give the message a date just before that.
+
+## Browser suite
+
+It uses the Chrome you already have. Set `CHROME_PATH` if it is not found. `vite build --mode e2e` swaps the Supabase client for [`mock-supabase.ts`](mock-supabase.ts), an in-memory fake with about seven months of sample data, and writes to `dist-e2e/`. The fake never reaches the production build.
+
+It covers:
+
+- sign-in, and a first visit that must not reload itself
+- Home, quick add, and text that tries to inject HTML
+- every route, on desktop and at 390 px
+- search, the Add sheet and the themes
+- captured payments: one-tap save, undo, naming a shop, the warning when messages stop
+- Settings, the profile photo and the Help checklist
+- Insights at phone widths with large amounts
+- the longest, strangest and emptiest data on a small phone
+- the last evening of a month in India, seen from a device in Los Angeles
+
+Pages are served with the production Content-Security-Policy. The steps also check for console errors, page errors, failed requests and policy violations.
+
+**Adding a check:** put it in a `step(...)` and call `check(name, ok, detail)`. Only failures are printed, with `detail`, so put the value you saw there. A `step` that throws counts as one failure, and the rest still run. `newPage({ mobile, now, tz })` gives a signed-out page, with a fixed clock or time zone if you need one.
 
 ## Trying odd data by hand
 
-With `npx vite --mode e2e`, add `?data=worst`, `one`, `empty` or `many` to the
-address to see the app with the longest values it accepts, a single expense,
-nothing at all, or 3,000 more expenses. The choice lasts for that tab;
-`?data=demo` goes back. It lives in `mock-supabase.ts`, so it never ships.
+Run `npm run dev:mock`, open <http://localhost:5174> and add one of these to the address:
+
+| Address | Data |
+|---|---|
+| `?data=worst` | The longest values the app accepts |
+| `?data=one` | A single expense |
+| `?data=empty` | Nothing at all |
+| `?data=many` | 3,000 more expenses |
+| `?data=demo` | Back to the normal sample |
+
+The choice lasts for that tab.
+
+## Screenshots
+
+With `npm run dev:mock` running in another terminal:
+
+```bash
+node tests/shot.mjs tests/screenshots / /insights --mobile --light
+```
+
+It signs in to the sample account, saves a full-page picture of each address and prints console errors. Leave out `--mobile` for desktop and `--light` for the dark theme. `tests/screenshots/` is ignored by Git.
