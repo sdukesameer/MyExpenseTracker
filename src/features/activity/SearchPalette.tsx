@@ -138,7 +138,7 @@ function Palette() {
             </div>
           </div>
         ))}
-        {term && !matches.length && !shownActions.length && <p className="py-10 text-center text-sm text-ink-3">Nothing found for “{term}”.</p>}
+        {term && !matches.length && !shownActions.length && <p className="py-10 text-center text-sm text-ink-3">Nothing found for “{term}”</p>}
       </div>
       <p className="mt-4 hidden items-center justify-center gap-3 text-[11px] text-ink-3 md:flex">
         <span>↑↓ to move</span>

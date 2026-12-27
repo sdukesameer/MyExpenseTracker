@@ -91,7 +91,7 @@ function loadImage(file: File): Promise<HTMLImageElement> {
     }
     img.onerror = () => {
       URL.revokeObjectURL(url)
-      reject(new Error('That file is not an image the browser can read.'))
+      reject(new Error('That file is not an image the browser can read'))
     }
     img.src = url
   })
@@ -102,11 +102,11 @@ function loadImage(file: File): Promise<HTMLImageElement> {
  * and width is where the text is. Quality is traded away before dimensions.
  */
 export async function prepareImage(file: File, maxWidth = 1100, maxBytes = 900 * 1024): Promise<Blob> {
-  if (!/^image\//.test(file.type || '')) throw new Error('Pick an image file.')
+  if (!/^image\//.test(file.type || '')) throw new Error('Pick an image file')
   const img = await loadImage(file)
   const canvas = document.createElement('canvas')
   const ctx = canvas.getContext('2d')
-  if (!ctx) throw new Error('This browser cannot resize images.')
+  if (!ctx) throw new Error('This browser cannot resize images')
   let dim = maxWidth
   for (let attempt = 0; attempt < 4; attempt++) {
     const w = img.naturalWidth || img.width
@@ -118,7 +118,7 @@ export async function prepareImage(file: File, maxWidth = 1100, maxBytes = 900 *
     ctx.drawImage(img, 0, 0, canvas.width, canvas.height)
     for (const q of [0.82, 0.7, 0.58, 0.45, 0.34]) {
       const blob = await new Promise<Blob | null>((res) => canvas.toBlob(res, 'image/jpeg', q))
-      if (!blob) throw new Error('This browser cannot encode images.')
+      if (!blob) throw new Error('This browser cannot encode images')
       if (blob.size <= maxBytes) return blob
     }
     dim = Math.round(dim * 0.7)
@@ -129,7 +129,7 @@ export async function prepareImage(file: File, maxWidth = 1100, maxBytes = 900 *
 function toBase64(blob: Blob): Promise<string> {
   return new Promise((resolve, reject) => {
     const fr = new FileReader()
-    fr.onerror = () => reject(new Error('Could not read that image.'))
+    fr.onerror = () => reject(new Error('Could not read that image'))
     fr.onload = () => {
       const s = String(fr.result ?? '')
       resolve(s.slice(s.indexOf(',') + 1))
@@ -186,7 +186,7 @@ export async function readReceipt(files: File[], onStatus?: (s: string) => void)
   }
   let body = await res.json().catch(() => ({}))
   if (!res.ok && body.fallback && body.ocr) {
-    onStatus?.('The AI readers are busy — trying text recognition.')
+    onStatus?.('The AI readers are busy — trying text recognition')
     const modelTried: Tried[] = Array.isArray(body.tried) ? body.tried : []
     const ocrRes = await ask('ocr')
     const ocrBody = await ocrRes.json().catch(() => ({}))
@@ -196,8 +196,8 @@ export async function readReceipt(files: File[], onStatus?: (s: string) => void)
     } else body = { ...body, tried: [...modelTried, ...(Array.isArray(ocrBody.tried) ? ocrBody.tried : [])] }
   }
   if (!res.ok) {
-    if (body.fallback) return { kind: 'busy', message: body.error || 'The reader could not be used just now.', tried: Array.isArray(body.tried) ? body.tried : [], retryInMs: Number(body.retryInMs) || 0 }
-    throw new Error(body.error || 'The reader could not read that.')
+    if (body.fallback) return { kind: 'busy', message: body.error || 'The reader could not be used just now', tried: Array.isArray(body.tried) ? body.tried : [], retryInMs: Number(body.retryInMs) || 0 }
+    throw new Error(body.error || 'The reader could not read that')
   }
   cloud = 'yes'
   const got: ScanRow[] = (Array.isArray(body.rows) ? body.rows : []).map((r: Partial<ScanRow>) => ({
@@ -207,6 +207,6 @@ export async function readReceipt(files: File[], onStatus?: (s: string) => void)
     kind: r.kind === 'fee' ? 'fee' : 'item',
     on: true,
   }))
-  if (!got.length) return { kind: 'busy', message: 'No reader could find anything in those images.', tried: Array.isArray(body.tried) ? body.tried : [], retryInMs: 0 }
+  if (!got.length) return { kind: 'busy', message: 'No reader could find anything in those images', tried: Array.isArray(body.tried) ? body.tried : [], retryInMs: 0 }
   return { kind: 'rows', rows: got, by: String(body.by ?? ''), ocr: !!body.ocr }
 }

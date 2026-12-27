@@ -47,8 +47,8 @@ export function resetFiredAlerts(uid: string) {
 export function alertMessage(scope: AlertScope, percent: number, ruleLevel: number, spent: number, budget: number) {
   const what = scope === 'total' ? 'your total budget' : `your ${scope} budget`
   return ruleLevel >= 100
-    ? `You've used all of ${what} — ${money(spent)} of ${money(budget)}.`
-    : `${Math.round(percent)}% of ${what} used — ${money(spent)} of ${money(budget)}.`
+    ? `You've used all of ${what} — ${money(spent)} of ${money(budget)}`
+    : `${Math.round(percent)}% of ${what} used — ${money(spent)} of ${money(budget)}`
 }
 
 export function BudgetAlertsWatcher() {

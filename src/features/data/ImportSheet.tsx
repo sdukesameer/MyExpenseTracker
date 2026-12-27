@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { ArrowLeft, CheckCircle2, ClipboardPaste, Copy, FileUp, Plus, Table2, Trash2, Upload } from 'lucide-react'
+import { ArrowLeft, Check, CheckCircle2, ClipboardPaste, Copy, FileUp, Plus, Table2, Trash2, Upload, X } from 'lucide-react'
 import { useAuth, useUser } from '@/lib/auth'
 import { invalidateLedger, keys, useExpenses, useTypes } from '@/lib/data'
 import { supabase, errorMessage } from '@/lib/supabase'
@@ -107,7 +107,7 @@ export function ImportSheet({ open, onClose }: { open: boolean; onClose: () => v
     try {
       const csv = /\.(csv|tsv|txt)$/i.test(file.name) || /^text\//.test(file.type)
       const rows = csv ? await readRows({ text: await file.text() }) : await readRows({ bytes: new Uint8Array(await file.arrayBuffer()) })
-      accept(rows, 'file', 'The file appears to be empty.')
+      accept(rows, 'file', 'The file appears to be empty')
     } catch {
       setError('Could not read that file. Use .xlsx, .xls or .csv.')
     }
@@ -118,9 +118,9 @@ export function ImportSheet({ open, onClose }: { open: boolean; onClose: () => v
       if (!t) return
       if (!t.includes('\n')) return setError('That is a single line. Copy the header row and the rows beneath it together.')
       try {
-        accept(await readRows({ text: t }), 'file', 'Nothing usable in what was pasted.')
+        accept(await readRows({ text: t }), 'file', 'Nothing usable in what was pasted')
       } catch {
-        setError('Could not read what was pasted.')
+        setError('Could not read what was pasted')
       }
     },
     [accept],
@@ -195,7 +195,7 @@ export function ImportSheet({ open, onClose }: { open: boolean; onClose: () => v
       onClose={close}
       size="xl"
       title="Import expenses"
-      subtitle={step === 'source' ? 'From a spreadsheet, a paste, or typed straight in.' : step === 'review' ? `${validated.length} rows read — ${valid.length} ready, ${validated.length - valid.length} with problems` : undefined}
+      subtitle={step === 'source' ? 'From a spreadsheet, a paste, or typed straight in' : step === 'review' ? `${validated.length} rows read — ${valid.length} ready, ${validated.length - valid.length} with problems` : undefined}
       footer={
         step === 'review' ? (
           <div className="flex flex-wrap items-center gap-2">
@@ -208,7 +208,7 @@ export function ImportSheet({ open, onClose }: { open: boolean; onClose: () => v
             </Button>
           </div>
         ) : step === 'source' && tab === 'grid' ? (
-          <GridFooter grid={grid} onNext={() => accept(gridToRaw(grid), 'grid', 'Fill in at least one row first.')} />
+          <GridFooter grid={grid} onNext={() => accept(gridToRaw(grid), 'grid', 'Fill in at least one row first')} />
         ) : undefined
       }
     >
@@ -225,8 +225,8 @@ export function ImportSheet({ open, onClose }: { open: boolean; onClose: () => v
             value={tab}
             onChange={switchTab}
             options={[
-              { value: 'file', label: <span className="inline-flex items-center gap-1.5"><FileUp className="size-4" /> File or paste</span> },
-              { value: 'grid', label: <span className="inline-flex items-center gap-1.5"><Table2 className="size-4" /> Type them in</span> },
+              { value: 'file', label: <span className="inline-flex items-center gap-2"><FileUp className="size-4" /> File or paste</span> },
+              { value: 'grid', label: <span className="inline-flex items-center gap-2"><Table2 className="size-4" /> Type them in</span> },
             ]}
           />
           {tab === 'file' ? <FileTab track={track} onFile={onFile} onPaste={onPaste} /> : <Grid rows={grid} setRows={setGrid} track={track} />}
@@ -261,7 +261,7 @@ export function ImportSheet({ open, onClose }: { open: boolean; onClose: () => v
           <h3 className="mt-3 text-xl font-medium">Import complete</h3>
           <p className="mt-1 text-ink-2">
             {done.added} expense{done.added === 1 ? '' : 's'} added
-            {done.skipped ? `, ${done.skipped} skipped${source === 'grid' ? ' — they are still in the grid' : ''}` : ''}.
+            {done.skipped ? `, ${done.skipped} skipped${source === 'grid' ? ' — they are still in the grid' : ''}` : ''}
           </p>
           <div className="mt-5 flex gap-2">
             <Button variant="secondary" onClick={reset}>
@@ -314,7 +314,7 @@ function FileTab({ track, onFile, onPaste }: { track: boolean; onFile: (f: File)
         </span>
         <span className="font-medium">Drop a spreadsheet, or tap to choose</span>
         <span className="text-sm text-ink-3">.xlsx, .xls or .csv — an export from this app goes straight back in</span>
-        <span className="hidden items-center gap-1.5 text-sm text-ink-3 md:inline-flex">
+        <span className="hidden items-center gap-2 text-sm text-ink-3 md:inline-flex">
           <ClipboardPaste className="size-4" /> Or copy cells in Excel and press Ctrl+V here
         </span>
       </button>
@@ -396,7 +396,7 @@ function Grid({ rows, setRows, track }: { rows: GridRow[]; setRows: React.Dispat
       focus(i + 1, field === 'date' || field === 'billed' ? 'note' : field)
     }
   }
-  const cell = 'h-10 w-full rounded-xl border border-line bg-surface-2 px-2.5 text-sm outline-none focus:border-brand/60 focus:bg-surface'
+  const cell = 'h-10 w-full rounded-xl border border-line bg-surface-2 px-3 text-sm outline-none focus:border-brand/60 focus:bg-surface'
 
   return (
     <div ref={box}>
@@ -462,7 +462,7 @@ function Grid({ rows, setRows, track }: { rows: GridRow[]; setRows: React.Dispat
                 </IconButton>
               </div>
             </div>
-            {r.issues.length > 0 && <p className="mt-1.5 px-1 text-xs text-bad">{r.issues.join(' · ')}</p>}
+            {r.issues.length > 0 && <p className="mt-2 px-1 text-xs text-bad">{r.issues.join(' · ')}</p>}
           </div>
         ))}
       </div>
@@ -523,10 +523,11 @@ function ReviewTable({ rows, track }: { rows: ImportRow[]; track: boolean }) {
               <tr key={i} className={cn('border-t border-line align-top', !r.valid && 'bg-bad/5')}>
                 <td className="px-3 py-2 whitespace-nowrap">
                   {r.valid ? (
-                    <span className="font-medium text-good">✓ Ready</span>
+                    <span className="inline-flex items-center gap-1 font-medium text-good"><Check className="size-4" /> Ready</span>
                   ) : (
                     <span className="font-medium text-bad" title={r.issues.join(', ')}>
-                      ✕ {r.issues[0]}
+                      <X className="mr-1 inline size-4" />
+                      {r.issues[0]}
                       {r.issues.length > 1 && <span className="font-normal text-ink-3"> +{r.issues.length - 1}</span>}
                     </span>
                   )}

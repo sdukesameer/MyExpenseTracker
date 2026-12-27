@@ -12,10 +12,10 @@ type Mode = 'signin' | 'signup' | 'forgot'
 
 const FEATURES = [
   { icon: PencilLine, title: 'Two-tap logging', text: '“450 swiggy” is an expense. Your own history guesses the type.' },
-  { icon: Mic, title: 'Say it', text: '“Four fifty lunch” — spoken amounts read the way you say them.' },
-  { icon: ScanLine, title: 'Scan an order', text: 'Blinkit, Zepto, Swiggy screenshots become itemised notes.' },
-  { icon: BellRing, title: 'Bank alerts in', text: 'Forward payment SMS or email; each one waits for a note.' },
-  { icon: WifiOff, title: 'Works offline', text: 'Install it, add with no signal, it syncs when you are back.' },
+  { icon: Mic, title: 'Say it', text: '“Four fifty lunch” — spoken amounts read the way you say them' },
+  { icon: ScanLine, title: 'Scan an order', text: 'Blinkit, Zepto, Swiggy screenshots become itemised notes' },
+  { icon: BellRing, title: 'Bank alerts in', text: 'Forward payment SMS or email; each one waits for a note' },
+  { icon: WifiOff, title: 'Works offline', text: 'Install it, add with no signal, it syncs when you are back' },
 ]
 
 export function AuthScreen() {
@@ -127,8 +127,8 @@ function SignUp({ onMode }: { onMode: (m: Mode) => void }) {
   const submit = async (e: FormEvent) => {
     e.preventDefault()
     setError(null)
-    if (password !== confirm) return setError('The passwords do not match.')
-    if (password.length < 8) return setError('Use at least 8 characters.')
+    if (password !== confirm) return setError('The passwords do not match')
+    if (password.length < 8) return setError('Use at least 8 characters')
     setBusy(true)
     const clean = name.trim()
     const { data, error } = await supabase.auth.signUp({
@@ -204,7 +204,7 @@ function Forgot({ onMode }: { onMode: (m: Mode) => void }) {
     <form onSubmit={submit} className="space-y-4">
       <div>
         <h2 className="text-3xl font-medium">Reset your password</h2>
-        <p className="mt-1 text-sm text-ink-3">We will email you a link to set a new one.</p>
+        <p className="mt-1 text-sm text-ink-3">We will email you a link to set a new one</p>
       </div>
       {sent ? (
         <Notice tone="good">If {email} has an account, a reset link is on its way. Open it on this device.</Notice>
@@ -235,8 +235,8 @@ export function ForcedPasswordChange() {
   const submit = async (e: FormEvent) => {
     e.preventDefault()
     setError(null)
-    if (password !== confirm) return setError('The passwords do not match.')
-    if (password.length < 8) return setError('Use at least 8 characters.')
+    if (password !== confirm) return setError('The passwords do not match')
+    if (password.length < 8) return setError('Use at least 8 characters')
     setBusy(true)
     const { error } = await supabase.auth.updateUser({ password })
     if (error) {

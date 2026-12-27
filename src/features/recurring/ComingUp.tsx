@@ -24,7 +24,7 @@ export function ComingUp() {
   const when = (days: number) => (days === 1 ? 'tomorrow' : `in ${days} days`)
   return (
     <section className="card animate-rise overflow-hidden">
-      <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="flex w-full items-center gap-3 px-4 py-3.5 text-left sm:px-5">
+      <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="flex w-full items-center gap-3 px-4 py-3 text-left sm:px-5">
         <span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-info/12 text-info">
           <CalendarClock className="size-4.5" />
         </span>
@@ -42,7 +42,7 @@ export function ComingUp() {
       {open && (
         <ul className="divide-y divide-line border-t border-line px-4 sm:px-5">
           {list.map(({ rule, date, days }) => (
-            <li key={rule.id} className="flex items-center gap-3 py-2.5">
+            <li key={rule.id} className="flex items-center gap-3 py-3">
               <CategoryIcon name={rule.type} size="sm" />
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-sm font-medium">{rule.note}</span>

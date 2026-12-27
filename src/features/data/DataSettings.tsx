@@ -54,7 +54,7 @@ export function DataSettings() {
   }
 
   return (
-    <SettingsSection title="Import & export" description="Bring in a spreadsheet, take your data out, or keep a full backup.">
+    <SettingsSection title="Import & export" description="Bring in a spreadsheet, take your data out, or keep a full backup">
       <SettingRow title="Import expenses" description="A spreadsheet, cells pasted from Excel, or a grid you type into. Checked before anything is saved.">
         <Button size="sm" icon={<FileUp className="size-4" />} onClick={() => setImporting(true)}>
           Import
@@ -62,7 +62,7 @@ export function DataSettings() {
       </SettingRow>
       <SettingRow
         title="Sample file"
-        description="The columns the importer reads, with one example row."
+        description="The columns the importer reads, with one example row"
       >
         <Button
           size="sm"
@@ -73,7 +73,7 @@ export function DataSettings() {
           CSV
         </Button>
       </SettingRow>
-      <div className="border-t border-line py-3.5">
+      <div className="border-t border-line py-3">
         <p className="font-medium">Export to Excel</p>
         <p className="mt-0.5 text-sm text-ink-3">With a total, and the budget lines when the range is one month. For a filtered export, use Export on the Activity page.</p>
         <div className="mt-3 flex flex-wrap items-center gap-2">
@@ -95,7 +95,7 @@ export function DataSettings() {
           </Button>
         </div>
       </div>
-      <SettingRow title="Full backup" description="Everything in your account — expenses, categories, budgets, recurring rules and settings — as one JSON file.">
+      <SettingRow title="Full backup" description="Everything in your account — expenses, categories, budgets, recurring rules and settings — as one JSON file">
         <Button size="sm" variant="secondary" icon={<DatabaseBackup className="size-4" />} loading={busy === 'json'} onClick={backup}>
           Backup
         </Button>

@@ -110,10 +110,10 @@ function MonthHero() {
 
       {settings.trackBilling && s.total > 0 && (
         <div className="rule-t grid grid-cols-2 text-sm">
-          <p className="flex flex-wrap justify-between gap-x-2 py-2.5 pr-3 pl-4 text-ink-3 md:pr-5 md:pl-6">
+          <p className="flex flex-wrap justify-between gap-x-2 py-3 pr-3 pl-4 text-ink-3 md:pr-5 md:pl-6">
             Billed <span className="money num text-ink">{moneyShort(s.billed)}</span>
           </p>
-          <p className="rule-l flex flex-wrap justify-between gap-x-2 py-2.5 pr-4 pl-3 text-ink-3 md:pr-6 md:pl-5">
+          <p className="rule-l flex flex-wrap justify-between gap-x-2 py-3 pr-4 pl-3 text-ink-3 md:pr-6 md:pl-5">
             Unbilled <span className="money num text-ink">{moneyShort(s.unbilled)}</span>
           </p>
         </div>
@@ -155,7 +155,7 @@ function Recent() {
         </div>
       ) : !expenses.length ? (
         <Empty icon={<ReceiptText className="size-4.5" />} title="Nothing logged yet" action={<Button icon={<Plus className="size-4" />} onClick={() => openAdd()}>Add your first expense</Button>}>
-          Type “450 lunch” in the box above, or tap the + button.
+          Type “450 lunch” in the box above, or tap the + button
         </Empty>
       ) : (
         <div className="-mx-2 space-y-3">
@@ -194,7 +194,7 @@ function WeekStrip() {
       <SectionTitle action={<Money value={week} className="text-sm font-medium text-ink-2" />}>Last 7 days</SectionTitle>
       <div className="flex h-32 items-end gap-2">
         {days.map((d) => (
-          <div key={d.date} className="group flex h-full flex-1 flex-col items-center justify-end gap-1.5" title={`${relativeDay(d.date)}: ${moneyShort(d.total)}`}>
+          <div key={d.date} className="group flex h-full flex-1 flex-col items-center justify-end gap-2" title={`${relativeDay(d.date)}: ${moneyShort(d.total)}`}>
             <span className="money num text-[11px] text-ink-3 opacity-0 transition group-hover:opacity-100">{d.total ? moneyShort(d.total) : ''}</span>
             <div
               className={cn('w-full rounded-md transition-colors', d.today ? 'bg-brand' : 'bg-surface-3 group-hover:bg-ink-3')}
@@ -225,7 +225,7 @@ function WhereItWent() {
       {!top.length ? (
         <p className="py-6 text-center text-sm text-ink-3">Nothing this month yet</p>
       ) : (
-        <div className="space-y-3.5">
+        <div className="space-y-3">
           {top.map((t, i) => {
             const share = pct(t.amount, s.total)
             return (
@@ -240,9 +240,9 @@ function WhereItWent() {
                     </span>
                   </div>
                   {t.limit ? (
-                    <Progress value={t.amount / t.limit} className="mt-1.5" height="h-1.5" />
+                    <Progress value={t.amount / t.limit} className="mt-2" height="h-1.5" />
                   ) : (
-                    <div className="mt-1.5 h-1.5 overflow-hidden rounded-xs bg-surface-3">
+                    <div className="mt-2 h-1.5 overflow-hidden rounded-xs bg-surface-3">
                       <div className={cn('h-full', i ? 'bg-ink-3' : 'bg-brand')} style={{ width: `${share}%` }} />
                     </div>
                   )}
@@ -272,7 +272,7 @@ function InstallNudge() {
       <div className="min-w-0 flex-1 basis-48">
         <p className="font-medium">Install the app</p>
         <p className="text-sm text-ink-3">
-          {pwa.canInstall ? 'Opens full-screen from your home screen, works offline, and can notify you.' : 'In Safari, tap Share → Add to Home Screen. Needed for notifications on iPhone.'}
+          {pwa.canInstall ? 'Opens full-screen from your home screen, works offline, and can notify you' : 'In Safari, tap Share → Add to Home Screen. Needed for notifications on iPhone.'}
         </p>
       </div>
       {pwa.canInstall && (

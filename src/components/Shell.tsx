@@ -100,7 +100,7 @@ export function Shell() {
       <button
         type="button"
         onClick={() => user && flushOutbox(qc, user.id)}
-        className={cn('inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium', online ? 'bg-warn/15 text-warn' : 'bg-bad/15 text-bad')}
+        className={cn('inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-medium', online ? 'bg-warn/15 text-warn' : 'bg-bad/15 text-bad')}
         title={online ? 'Tap to sync now' : 'Offline — new expenses are kept on this device'}
       >
         {online ? <RefreshCw className="size-3.5" /> : <CloudOff className="size-3.5" />}
@@ -112,7 +112,7 @@ export function Shell() {
     <div className="min-h-dvh md:flex">
       {/* ---------- desktop sidebar ---------- */}
       <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col border-r border-line bg-bg-2/60 px-4 py-5 md:flex">
-        <NavLink to="/" className="mb-6 flex items-center gap-2.5 px-2">
+        <NavLink to="/" className="mb-6 flex items-center gap-3 px-2">
           <Logo className="size-9" />
           <span className="font-display text-lg font-medium">Expenses</span>
         </NavLink>
@@ -122,7 +122,7 @@ export function Shell() {
           className="mb-5 flex h-11 items-center justify-center gap-2 rounded-2xl bg-brand text-sm font-medium text-on-brand transition hover:bg-brand/90 active:scale-[0.98]"
         >
           <Plus className="size-4.5" /> Add expense
-          <kbd className="ml-1 rounded-md bg-on-brand/15 px-1.5 text-[11px]">N</kbd>
+          <kbd className="ml-1 rounded-md bg-on-brand/15 px-2 text-[11px]">N</kbd>
         </button>
         <nav className="flex flex-col gap-0.5">
           {NAV.map((n) => (
@@ -133,10 +133,10 @@ export function Shell() {
         </nav>
         <button type="button" onClick={openSearch} className="mt-4 flex items-center gap-2 rounded-2xl border border-line bg-surface px-3 py-2 text-sm text-ink-3 hover:text-ink-2">
           <Search className="size-4" /> Search
-          <kbd className="ml-auto rounded-md border border-line px-1.5 text-[11px]">Ctrl K</kbd>
+          <kbd className="ml-auto rounded-md border border-line px-2 text-[11px]">Ctrl K</kbd>
         </button>
         <div className="mt-auto flex items-center gap-2 rounded-2xl border border-line bg-surface p-2">
-          <NavLink to="/settings" className="flex min-w-0 flex-1 items-center gap-2.5">
+          <NavLink to="/settings" className="flex min-w-0 flex-1 items-center gap-3">
             <Avatar className="size-9" />
             <span className="min-w-0">
               <span className="block truncate text-sm font-medium">{displayName}</span>
@@ -156,7 +156,7 @@ export function Shell() {
       <div className="min-w-0 flex-1">
         <header className="pt-safe sticky top-0 z-30 border-b border-line bg-bg/80 backdrop-blur-xl md:border-none md:bg-transparent md:backdrop-blur-none">
           <div className="mx-auto flex h-14 max-w-6xl items-center gap-2 px-4 md:h-16 md:px-8">
-            <div className="flex min-w-0 flex-1 items-center gap-2.5 md:hidden">
+            <div className="flex min-w-0 flex-1 items-center gap-3 md:hidden">
               {title ? (
                 <h1 className="truncate text-lg font-medium">{title}</h1>
               ) : (
@@ -182,7 +182,7 @@ export function Shell() {
 
         {pwa.updateReady && (
           <div className="mx-auto max-w-6xl px-4 pt-3 md:px-8">
-            <button type="button" onClick={applyUpdate} className="flex w-full items-center gap-2 rounded-2xl border border-brand/30 bg-brand/10 px-4 py-2.5 text-left text-sm text-brand-ink">
+            <button type="button" onClick={applyUpdate} className="flex w-full items-center gap-2 rounded-2xl border border-brand/30 bg-brand/10 px-4 py-3 text-left text-sm text-brand-ink">
               <RefreshCw className="size-4" /> A new version is ready. <span className="ml-auto font-medium">Reload</span>
             </button>
           </div>

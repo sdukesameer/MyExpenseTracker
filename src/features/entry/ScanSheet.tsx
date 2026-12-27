@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { Camera, ImagePlus, Images, Plus, ScanLine, SearchX, Unplug, X } from 'lucide-react'
+import { Camera, Hourglass, ImagePlus, Images, Plus, ScanLine, SearchX, Unplug, X } from 'lucide-react'
 import { cn } from '@/lib/cn'
 import { money } from '@/lib/money'
 import { MAX_AMOUNT, MAX_NOTE_LENGTH } from '@/lib/config'
@@ -59,14 +59,14 @@ export function ScanSheet({ open, onClose, onApply }: { open: boolean; onClose: 
 
   const read = async (files: File[], append: boolean) => {
     setStage({ name: 'reading', many: files.length > 1 })
-    setHint('Picking out item names and prices.')
+    setHint('Picking out item names and prices')
     let crept = 0.08
     setProgress(crept)
     // A reassurance, not a measurement: the server walks a chain of providers.
     const creep = setInterval(() => {
       crept = Math.min(0.9, crept + 0.06)
       setProgress(crept)
-      if (crept > 0.5) setHint('Still going — trying the next reader.')
+      if (crept > 0.5) setHint('Still going — trying the next reader')
     }, 1200)
     try {
       const result = await readReceipt(files, setHint)
@@ -130,7 +130,7 @@ export function ScanSheet({ open, onClose, onApply }: { open: boolean; onClose: 
               </span>
               <span className="money num text-lg font-medium">{money(keptTotal / 100)}</span>
             </div>
-            {keptTotal / 100 > MAX_AMOUNT && <p className="text-xs text-bad">Over the ₹10,00,000 limit — drop some lines.</p>}
+            {keptTotal / 100 > MAX_AMOUNT && <p className="text-xs text-bad">Over the ₹10,00,000 limit — drop some lines</p>}
             <Button size="lg" className="w-full" onClick={apply} disabled={!kept.length || keptTotal / 100 > MAX_AMOUNT}>
               Use these items
             </Button>
@@ -153,7 +153,7 @@ export function ScanSheet({ open, onClose, onApply }: { open: boolean; onClose: 
 
       {stage.name === 'pick' && (
         <State icon={<Images className="size-6 text-ink-2" />} title="Pick your screenshots">
-          <p>Pick more than one if the bill does not fit on a single screen — they are read together as one order.</p>
+          <p>Pick more than one if the bill does not fit on a single screen — they are read together as one order</p>
           <Button size="lg" icon={<ImagePlus className="size-4.5" />} onClick={() => pick(false)} className="mt-4">
             Choose screenshots
           </Button>
@@ -162,7 +162,7 @@ export function ScanSheet({ open, onClose, onApply }: { open: boolean; onClose: 
               ? 'Screenshots are sent to be read and are not stored. Nothing reaches the form until you have checked the list.'
               : cloud === 'no'
                 ? 'No reader is configured on this deploy, so scanning is unavailable. You can still enter the items by hand.'
-                : 'Whatever is read comes back as an editable list before anything reaches the form.'}
+                : 'Whatever is read comes back as an editable list before anything reaches the form'}
           </p>
           <button type="button" className="mt-2 min-h-11 text-sm font-medium text-brand-ink hover:underline" onClick={manual}>
             Or enter the items by hand
@@ -206,11 +206,11 @@ export function ScanSheet({ open, onClose, onApply }: { open: boolean; onClose: 
 
       {stage.name === 'review' && (
         <div className="space-y-3">
-          {meta.ocr && <Notice tone="warn">Read by text recognition, not AI — check every name and price.</Notice>}
-          {meta.added === 0 && <Notice>Nothing new in those — every line was already on the list.</Notice>}
+          {meta.ocr && <Notice tone="warn">Read by text recognition, not AI — check every name and price</Notice>}
+          {meta.added === 0 && <Notice>Nothing new in those — every line was already on the list</Notice>}
           {!!meta.added && (
             <Notice tone="good">
-              Added {meta.added} more line{meta.added === 1 ? '' : 's'}.
+              Added {meta.added} more line{meta.added === 1 ? '' : 's'}
             </Notice>
           )}
           {meta.by && (
@@ -220,17 +220,17 @@ export function ScanSheet({ open, onClose, onApply }: { open: boolean; onClose: 
           )}
           {!rows.length ? (
             <State icon={<SearchX className="size-6 text-ink-2" />} title="No items found">
-              <p>The reader could not pick out any priced rows.</p>
+              <p>The reader could not pick out any priced rows</p>
               <Button className="mt-4" onClick={() => setRows([keyed(blankRow())])}>
                 Add items by hand
               </Button>
             </State>
           ) : (
             <>
-              <p className="text-sm text-ink-3">Untick anything you do not want, and correct the counts and amounts.</p>
-              <div className="space-y-1.5">
+              <p className="text-sm text-ink-3">Untick anything you do not want, and correct the counts and amounts</p>
+              <div className="space-y-2">
                 {rows.map((r) => (
-                  <div key={r.key} className={cn('flex items-center gap-1.5 rounded-2xl border border-line bg-surface-2/60 p-1.5 pl-2.5', !r.on && 'opacity-50')}>
+                  <div key={r.key} className={cn('flex items-center gap-1 rounded-2xl border border-line bg-surface-2/60 p-1 pl-2', !r.on && 'opacity-50')}>
                     <input type="checkbox" checked={r.on} onChange={(e) => update(r.key, { on: e.target.checked })} aria-label="Include this line" className="size-5 shrink-0 accent-[var(--color-brand)]" />
                     <div className="relative min-w-0 flex-1">
                       <input
@@ -241,7 +241,7 @@ export function ScanSheet({ open, onClose, onApply }: { open: boolean; onClose: 
                         aria-label="Item name"
                         onChange={(e) => update(r.key, { name: e.target.value })}
                       />
-                      {r.kind === 'fee' && <span className="pointer-events-none absolute top-1/2 right-1 -translate-y-1/2 rounded-md bg-warn/15 px-1.5 text-[11px] font-medium text-warn">Fee</span>}
+                      {r.kind === 'fee' && <span className="pointer-events-none absolute top-1/2 right-1 -translate-y-1/2 rounded-md bg-warn/15 px-2 text-[11px] font-medium text-warn">Fee</span>}
                     </div>
                     <label className="flex items-center text-ink-3">
                       ×
@@ -314,7 +314,7 @@ function Busy({ stage, onRetry, onManual }: { stage: Extract<Stage, { name: 'bus
     return () => clearTimeout(t)
   }, [left])
   return (
-    <State icon="⏳" title={stage.message}>
+    <State icon={<Hourglass className="size-6 text-ink-2" />} title={stage.message}>
       {stage.tried.length > 0 && (
         <ul className="mt-2 space-y-0.5 text-left text-xs text-ink-3">
           {stage.tried.map((t, i) => (
@@ -324,7 +324,7 @@ function Busy({ stage, onRetry, onManual }: { stage: Extract<Stage, { name: 'bus
           ))}
         </ul>
       )}
-      <p className="mt-2">Wait for one of them to come back, or enter the items yourself.</p>
+      <p className="mt-2">Wait for one of them to come back, or enter the items yourself</p>
       <div className="mt-4 flex flex-wrap justify-center gap-2">
         <Button disabled={left > 0} onClick={onRetry}>
           {left > 0 ? `Try again in ${left}s` : 'Try again'}

@@ -105,7 +105,7 @@ export function Segmented<T extends string>({
           onClick={() => onChange(o.value)}
           className={cn(
             'flex-1 rounded-xl font-medium whitespace-nowrap transition',
-            size === 'sm' ? 'px-2.5 py-1 text-xs' : 'px-3 py-1.5 text-sm',
+            size === 'sm' ? 'px-3 py-1 text-xs' : 'px-3 py-2 text-sm',
             value === o.value ? 'bg-surface text-ink shadow-sm light:shadow-black/10' : 'text-ink-3 hover:text-ink-2',
           )}
         >
@@ -121,7 +121,7 @@ export function Field({ label, hint, error, children, className }: { label?: str
     <label className={cn('block', className)}>
       {label && <span className="label">{label}</span>}
       {children}
-      {error ? <span className="mt-1.5 block text-xs text-bad">{error}</span> : hint ? <span className="mt-1.5 block text-xs text-ink-3">{hint}</span> : null}
+      {error ? <span className="mt-2 block text-xs text-bad">{error}</span> : hint ? <span className="mt-2 block text-xs text-ink-3">{hint}</span> : null}
     </label>
   )
 }
@@ -178,7 +178,7 @@ export function Notice({ tone = 'info', children, className }: { tone?: 'info' |
   const tones = { info: 'border-info/30 bg-info/10 text-info', warn: 'border-warn/30 bg-warn/10 text-warn', bad: 'border-bad/30 bg-bad/10 text-bad', good: 'border-good/30 bg-good/10 text-good' }
   const Icon = { info: Info, warn: AlertTriangle, bad: XCircle, good: CheckCircle2 }[tone]
   return (
-    <div className={cn('flex gap-2.5 rounded-2xl border px-3.5 py-3 text-sm', tones[tone], className)}>
+    <div className={cn('flex gap-3 rounded-2xl border px-4 py-3 text-sm', tones[tone], className)}>
       <Icon className="mt-0.5 size-4 shrink-0" />
       <div className="min-w-0 text-ink-2 [&_strong]:text-ink">{children}</div>
     </div>
@@ -323,7 +323,7 @@ export function Sheet({
           widths[size],
         )}
       >
-        <div className="mx-auto mt-2.5 h-1.5 w-10 rounded-full bg-line-strong sm:hidden" aria-hidden />
+        <div className="mx-auto mt-3 h-1.5 w-10 rounded-full bg-line-strong sm:hidden" aria-hidden />
         {(title || dismissable) && (
           <div className="flex items-start gap-3 px-5 pt-3 pb-2 sm:pt-5">
             <div className="min-w-0 flex-1">
@@ -366,7 +366,7 @@ export function Toaster() {
             {t.action && (
               <button
                 type="button"
-                className="shrink-0 rounded-xl px-2.5 py-1 text-sm font-medium text-brand-ink hover:bg-brand/15"
+                className="shrink-0 rounded-xl px-3 py-1 text-sm font-medium text-brand-ink hover:bg-brand/15"
                 onClick={() => {
                   t.action!.onClick()
                   dismissToast(t.id)

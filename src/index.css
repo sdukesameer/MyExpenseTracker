@@ -139,7 +139,7 @@
     appearance: none;
     min-width: 0;
     max-width: 100%;
-    min-height: 2.875rem;
+    min-height: 2.75rem;
   }
   input[type='date']::-webkit-date-and-time-value {
     text-align: left;
@@ -167,13 +167,13 @@
     @apply p-4 sm:p-5;
   }
   .field {
-    @apply w-full rounded-2xl border border-line bg-surface-2 px-3.5 py-2.5 text-ink outline-none transition placeholder:text-ink-3 focus:border-brand/60 focus:bg-surface focus:ring-4 focus:ring-brand/15;
+    @apply w-full rounded-2xl border border-line bg-surface-2 min-h-11 px-4 py-2 text-ink outline-none transition placeholder:text-ink-3 focus:border-brand/60 focus:bg-surface focus:ring-4 focus:ring-brand/15;
   }
   .label {
-    @apply mb-1.5 block text-sm font-medium text-ink-2;
+    @apply mb-2 block text-sm font-medium text-ink-2;
   }
   .chip {
-    @apply inline-flex shrink-0 items-center gap-1.5 rounded-full border border-line bg-surface-2 px-3 py-1.5 text-sm font-medium text-ink-2 transition hover:border-line-strong hover:text-ink active:scale-[0.98];
+    @apply inline-flex shrink-0 items-center gap-2 rounded-full border border-line bg-surface-2 px-3 py-2 text-sm font-medium text-ink-2 transition hover:border-line-strong hover:text-ink active:scale-[0.98];
   }
   .chip-on {
     @apply border-brand/50 bg-brand/15 text-brand-ink;

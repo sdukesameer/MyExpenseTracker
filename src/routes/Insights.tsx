@@ -49,7 +49,7 @@ export default function Insights() {
     return (
       <div className="card">
         <Empty icon={<BarChart3 className="size-4.5" />} title="Insights appear once you log a few expenses">
-          Charts, trends and your daily pattern are built from your own history.
+          Charts, trends and your daily pattern are built from your own history
         </Empty>
       </div>
     )
@@ -57,7 +57,7 @@ export default function Insights() {
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-ink-3">Everything below is for the month you pick, except the trend.</p>
+        <p className="text-sm text-ink-3">Everything below is for the month you pick, except the trend</p>
         <MonthNav value={ym} onChange={setYm} min={min} max={now} />
       </div>
       <MonthView ym={ym} onPickMonth={setYm} min={min} />
@@ -158,7 +158,7 @@ function MonthView({ ym, onPickMonth, min }: { ym: YearMonth; onPickMonth: (ym: 
                     <button
                       type="button"
                       onClick={() => setFocus(focus === t.type ? null : t.type)}
-                      className={cn('flex w-full items-center gap-2 rounded-xl px-2 py-1.5 text-left text-sm transition hover:bg-surface-2', focus && focus !== t.type && 'opacity-45', focus === t.type && 'bg-surface-2')}
+                      className={cn('flex w-full items-center gap-2 rounded-xl px-2 py-2 text-left text-sm transition hover:bg-surface-2', focus && focus !== t.type && 'opacity-45', focus === t.type && 'bg-surface-2')}
                     >
                       <span className="size-2.5 shrink-0 rounded-full" style={{ background: color(t.type) }} />
                       <span className="min-w-0 flex-1 truncate">{t.type}</span>

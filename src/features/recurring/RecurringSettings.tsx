@@ -39,7 +39,7 @@ export function RecurringSettings() {
   }
 
   const remove = async (rule: RecurringRule) => {
-    const ok = await confirmDialog({ title: `Delete “${rule.note}”?`, message: 'Expenses it already added are kept.', confirmLabel: 'Delete', danger: true })
+    const ok = await confirmDialog({ title: `Delete “${rule.note}”?`, message: 'Expenses it already added are kept', confirmLabel: 'Delete', danger: true })
     if (!ok) return
     const { error } = await supabase.from('recurring_expenses').delete().eq('id', rule.id).eq('user_id', user.id)
     if (error) toast(errorMessage(error), 'error')
@@ -57,11 +57,11 @@ export function RecurringSettings() {
           <Money value={monthly} className="font-medium text-ink" /> a month across {rules.filter((r) => r.active).length} active
         </p>
       )}
-      <div className="space-y-1.5">
+      <div className="space-y-2">
         {rules.map((rule) => {
           const handled = handledThisMonth(rule, today.year, today.month)
           return (
-            <div key={rule.id} className={cn('flex items-center gap-2 rounded-2xl border border-line bg-surface-2/50 p-2.5', !rule.active && 'opacity-60')}>
+            <div key={rule.id} className={cn('flex items-center gap-2 rounded-2xl border border-line bg-surface-2/50 p-3', !rule.active && 'opacity-60')}>
               <button
                 type="button"
                 aria-label={`Edit ${rule.note}`}
@@ -159,7 +159,7 @@ function RuleEditor({ draft, onClose, onSaved }: { draft: Draft | null; onClose:
           </select>
         </Field>
         {settings.trackBilling && (
-          <div className="flex items-center justify-between rounded-2xl border border-line bg-surface-2/50 px-3.5 py-2.5 sm:col-span-2">
+          <div className="flex items-center justify-between rounded-2xl border border-line bg-surface-2/50 px-4 py-3 sm:col-span-2">
             <span className="text-sm font-medium">Billed (someone pays it back)</span>
             <Switch checked={form.billed} onChange={(v) => setForm({ ...form, billed: v })} label="Billed" />
           </div>
@@ -184,7 +184,7 @@ function MissingTable() {
       () => toast('Copy failed — select the text and copy it', 'error'),
     )
   return (
-    <SettingsSection title="Recurring" description="Rent, EMIs and subscriptions, offered to you each month.">
+    <SettingsSection title="Recurring" description="Rent, EMIs and subscriptions, offered to you each month">
       <Notice tone="warn">
         This needs one database table that has not been created yet. Run this once in the Supabase SQL editor (or <code>./scripts/db query</code>), then reload.
       </Notice>

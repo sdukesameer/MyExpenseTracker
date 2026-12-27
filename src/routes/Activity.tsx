@@ -119,7 +119,7 @@ export default function Activity() {
           <button
             type="button"
             onClick={() => setShowFilters((v) => !v)}
-            className={cn('relative inline-flex items-center gap-2 rounded-2xl border px-3.5 text-sm font-medium', showFilters ? 'border-brand/50 bg-brand/15 text-brand-ink' : 'border-line bg-surface-2 text-ink-2')}
+            className={cn('relative inline-flex items-center gap-2 rounded-2xl border px-3 text-sm font-medium', showFilters ? 'border-brand/50 bg-brand/15 text-brand-ink' : 'border-line bg-surface-2 text-ink-2')}
             aria-expanded={showFilters}
           >
             <SlidersHorizontal className="size-4" />
@@ -187,7 +187,7 @@ export default function Activity() {
       ) : !rows.length ? (
         <div className="card">
           <Empty icon={<SearchX className="size-4.5" />} title="No expenses match" action={<Button variant="secondary" onClick={() => (setQ(''), setParams(new URLSearchParams(), { replace: true }))}>Reset filters</Button>}>
-            Try a wider date range or fewer filters.
+            Try a wider date range or fewer filters
           </Empty>
         </div>
       ) : (
@@ -253,7 +253,7 @@ function SelectionBar({ rows, selected, setSelected, onDone }: { rows: Expense[]
 
   return (
     <div className="fixed inset-x-0 bottom-20 z-40 flex justify-center px-3 md:bottom-6 md:pl-64">
-      <div className="flex w-full max-w-2xl animate-rise flex-wrap items-center gap-2 rounded-3xl border border-line-strong bg-surface-2/95 p-2.5 shadow-2xl backdrop-blur-xl">
+      <div className="flex w-full max-w-2xl animate-rise flex-wrap items-center gap-2 rounded-3xl border border-line-strong bg-surface-2/95 p-3 shadow-2xl backdrop-blur-xl">
         <IconButton label="Cancel selection" onClick={onDone} className="size-9">
           <X className="size-4.5" />
         </IconButton>

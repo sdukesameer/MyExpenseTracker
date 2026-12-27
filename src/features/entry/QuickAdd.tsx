@@ -66,7 +66,7 @@ export function QuickAddBar() {
   return (
     <section className="card card-pad animate-rise" style={{ animationDelay: '90ms' }} aria-label="Quick add">
       <form onSubmit={submit} className="flex items-center gap-2">
-        <div className="flex min-w-0 flex-1 items-center gap-2 rounded-2xl border border-line bg-surface-2 pl-3.5 transition focus-within:border-brand/60 focus-within:ring-4 focus-within:ring-brand/15">
+        <div className="flex min-w-0 flex-1 items-center gap-2 rounded-2xl border border-line bg-surface-2 pl-4 transition focus-within:border-brand/60 focus-within:ring-4 focus-within:ring-brand/15">
           <PencilLine className="size-4 shrink-0 text-ink-3" />
           <input
             ref={input}
@@ -116,13 +116,13 @@ export function QuickAddBar() {
                 <span className="truncate">{parsed.note}</span>
               </>
             )}
-            {date !== todayISO() && <span className="rounded-md bg-warn/15 px-1.5 text-xs font-medium text-warn">{formatDate(date)}</span>}
+            {date !== todayISO() && <span className="rounded-md bg-warn/15 px-2 text-xs font-medium text-warn">{formatDate(date)}</span>}
             <span className="ml-auto text-xs text-ink-3">{complete ? 'Enter to add' : 'Enter to finish in the form'}</span>
           </p>
         ) : (
           <p className="text-xs text-ink-3">
-            Type or say it in any order — the amount, a type, and what it was for.
-            {date !== todayISO() && <span className="ml-1 font-medium text-warn">Filing on {formatDate(date)}.</span>}
+            Type or say it in any order — the amount, a type, and what it was for
+            {date !== todayISO() && <span className="font-medium text-warn"> · Filing on {formatDate(date)}</span>}
           </p>
         )}
       </div>

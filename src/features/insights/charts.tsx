@@ -52,7 +52,7 @@ function Tooltip({ x, y, width, children }: { x: number; y: number; width: numbe
   return (
     <div
       ref={ref}
-      className="pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-full rounded-xl border border-line-strong bg-surface-2/95 px-2.5 py-1.5 text-xs whitespace-nowrap shadow-xl backdrop-blur"
+      className="pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-full rounded-xl border border-line-strong bg-surface-2/95 px-3 py-2 text-xs whitespace-nowrap shadow-xl backdrop-blur"
       style={{ left, top: Math.max(y - 8, 40) }}
     >
       {children}
@@ -279,7 +279,7 @@ export function LineChart({
           <p className="mb-0.5 font-medium">{labels[hover]}</p>
           {series.map((s) =>
             s.values[hover] !== null && s.values[hover] !== undefined ? (
-              <p key={s.label} className="flex items-center gap-1.5 text-ink-2">
+              <p key={s.label} className="flex items-center gap-2 text-ink-2">
                 <span className="size-2 rounded-full" style={{ background: s.color }} />
                 {s.label}: <span className="money num font-medium text-ink">{moneyShort(s.values[hover])}</span>
               </p>
@@ -373,7 +373,7 @@ export function BarChart({ data, height = 220, onSelect }: { data: Bar[]; height
           </p>
           {data[hover].segments.length > 1 &&
             data[hover].segments.map((s, j) => (
-              <p key={j} className="flex items-center gap-1.5 text-ink-2">
+              <p key={j} className="flex items-center gap-2 text-ink-2">
                 <span className="size-2 rounded-full" style={{ background: s.color }} />
                 {s.label}: <span className="money num">{moneyShort(s.value)}</span>
               </p>
@@ -401,14 +401,14 @@ export function HBars({
         const body = (
           <>
             <div className="flex items-center justify-between gap-2 text-sm">
-              <span className="flex min-w-0 items-center gap-1.5">
+              <span className="flex min-w-0 items-center gap-2">
                 {d.icon && <span aria-hidden className="text-ink-3">{d.icon}</span>}
                 <span className="truncate font-medium">{d.label}</span>
                 {d.sub && <span className="shrink-0 text-xs text-ink-3">{d.sub}</span>}
               </span>
               <span className="money num shrink-0 font-medium">{moneyShort(d.value)}</span>
             </div>
-            <div className="mt-1.5 h-2 overflow-hidden rounded-xs bg-surface-3">
+            <div className="mt-2 h-2 overflow-hidden rounded-xs bg-surface-3">
               <div className={cn('h-full', i ? 'bg-ink-3' : 'bg-brand')} style={{ width: `${(d.value / max) * 100}%` }} />
             </div>
           </>
@@ -511,12 +511,12 @@ export function Heatmap({
   const cells: (number | null)[] = [...Array(firstWeekday).fill(null), ...daily.map((_, i) => i + 1)]
   return (
     <div>
-      <div className="mb-1.5 grid grid-cols-7 gap-1.5 text-center text-[11px] font-medium text-ink-3">
+      <div className="mb-1 grid grid-cols-7 gap-1 text-center text-[11px] font-medium text-ink-3">
         {['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((d, i) => (
           <span key={i}>{d}</span>
         ))}
       </div>
-      <div className="grid grid-cols-7 gap-1.5">
+      <div className="grid grid-cols-7 gap-1">
         {cells.map((day, i) => {
           if (day === null) return <span key={`b${i}`} />
           const v = daily[day - 1]
@@ -545,7 +545,7 @@ export function Legend({ items }: { items: { label: string; color: string; dashe
   return (
     <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-ink-2">
       {items.map((i) => (
-        <span key={i.label} className="inline-flex items-center gap-1.5">
+        <span key={i.label} className="inline-flex items-center gap-2">
           <span
             className="h-[3px] w-4 rounded-full"
             style={{ background: i.dashed ? `repeating-linear-gradient(90deg, ${i.color} 0 4px, transparent 4px 7px)` : i.color }}

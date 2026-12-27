@@ -73,7 +73,7 @@ export function AmountInput({
         </div>
       </div>
       {preview !== null && (
-        <p className="mt-1.5 pl-4 text-sm text-ink-3">
+        <p className="mt-2 pl-4 text-sm text-ink-3">
           = <span className="money num font-medium text-ink-2">{moneyShort(preview)}</span>
         </p>
       )}
@@ -98,7 +98,7 @@ function KeyButton({ label, onClick, children }: { label: string; onClick: () =>
 /** Chips under the amount: what you have actually spent here, or +50/+100… */
 export function AmountChips({ suggestions, value, onChange }: { suggestions: number[]; value: string; onChange: (v: string) => void }) {
   return (
-    <div className="rail -mx-5 mt-2.5 px-5">
+    <div className="rail -mx-5 mt-3 px-5">
       {suggestions.length
         ? suggestions.map((a) => (
             <button key={a} type="button" className={cn('chip', Number(value) === a && 'chip-on')} title="You have spent this before" onClick={() => onChange(String(a))}>
@@ -157,7 +157,7 @@ export function TypePicker({ value, onChange, names, order }: { value: string; o
           role="radio"
           aria-checked={value === n}
           onClick={() => onChange(n)}
-          className={cn('chip min-h-11 px-3.5 py-1', value === n && 'chip-on')}
+          className={cn('chip min-h-11 px-3 py-1', value === n && 'chip-on')}
         >
           <CategoryGlyph name={n} />
           {n}
@@ -237,7 +237,7 @@ export function DatePicker({ value, onChange }: { value: string; onChange: (v: s
           />
         </label>
       </div>
-      <p className={cn('mt-1.5 text-xs', value !== today ? 'font-medium text-warn' : 'text-ink-3')}>
+      <p className={cn('mt-2 text-xs', value !== today ? 'font-medium text-warn' : 'text-ink-3')}>
         {p ? `${WEEKDAYS[weekdayOf(value)]}, ${formatDate(value)}` : ''}
         {value === today ? ' · Today' : value === yesterday ? ' · Yesterday' : value > today ? ' · Future date' : ` · ${relativeDay(value)}`}
       </p>
@@ -260,7 +260,7 @@ export function BilledToggle({ value, onChange }: { value: boolean; onChange: (v
           role="radio"
           aria-checked={value === o.v}
           onClick={() => onChange(o.v)}
-          className={cn('min-h-9 rounded-xl px-3.5 text-sm font-medium transition', value === o.v ? (o.v ? 'bg-info/20 text-info' : 'bg-surface text-ink shadow-sm') : 'text-ink-3 hover:text-ink-2')}
+          className={cn('min-h-9 rounded-xl px-3 text-sm font-medium transition', value === o.v ? (o.v ? 'bg-info/20 text-info' : 'bg-surface text-ink shadow-sm') : 'text-ink-3 hover:text-ink-2')}
         >
           {o.label}
         </button>

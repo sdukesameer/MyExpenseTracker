@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { CheckCircle2, ChevronDown, Clock, Copy, KeyRound, Mail, Smartphone, TestTube2, X } from 'lucide-react'
+import { Check, CheckCircle2, ChevronDown, Clock, Copy, KeyRound, Mail, Smartphone, TestTube2, X } from 'lucide-react'
 import { useAuth, useUser } from '@/lib/auth'
 import { toast } from '@/lib/toast'
 import { confirmDialog } from '@/lib/confirm'
@@ -67,7 +67,7 @@ export function CaptureSettings() {
   const rotate = async () => {
     const ok = await confirmDialog({
       title: 'Make a new key?',
-      message: 'The old one stops working at once, so every phone automation and script using it needs the new one.',
+      message: 'The old one stops working at once, so every phone automation and script using it needs the new one',
       confirmLabel: 'Make a new key',
       danger: true,
     })
@@ -95,19 +95,19 @@ export function CaptureSettings() {
       ) : (
         <div className="space-y-4">
           {status && !status.deployed && <Notice tone="warn">The capture function is not reachable from here. It runs on Netlify — deploy the site there (the local dev server only runs it with the service key in .env).</Notice>}
-          {status?.deployed && !status.ready && <Notice tone="bad">Netlify is missing the Supabase service key (see .env.example), so messages cannot be stored yet.</Notice>}
+          {status?.deployed && !status.ready && <Notice tone="bad">Netlify is missing the Supabase service key (see .env.example), so messages cannot be stored yet</Notice>}
 
-          <div className={cn('rounded-2xl border p-3.5', last ? 'border-good/30 bg-good/8' : 'border-line bg-surface-2/60')} aria-live="polite">
+          <div className={cn('rounded-2xl border p-4', last ? 'border-good/30 bg-good/8' : 'border-line bg-surface-2/60')} aria-live="polite">
             <p className="flex items-center gap-2 text-sm font-medium">
               {last ? <CheckCircle2 className="size-4 text-good" /> : <Clock className="size-4 text-ink-3" />}
               {last ? `Working — last message ${ago(last.at)} from ${SOURCES[last.source] ?? last.source}` : 'Waiting for the first message from your phone or Gmail'}
             </p>
-            <ul className="mt-2.5 space-y-1.5 text-sm">
+            <ul className="mt-3 space-y-2 text-sm">
               {Object.keys(SOURCES)
                 .filter((s) => seen[s] || s === 'sms' || s === 'email')
                 .map((s) => (
                   <li key={s} className="flex gap-2">
-                    <span className={cn('w-4 shrink-0 text-center', seen[s] ? 'text-good' : 'text-ink-3')}>{seen[s] ? '✓' : '–'}</span>
+                    <span className={cn('grid h-5 w-4 shrink-0 place-items-center', seen[s] ? 'text-good' : 'text-ink-3')}>{seen[s] ? <Check aria-label="Working" className="size-4" /> : '–'}</span>
                     <span className="w-32 shrink-0 font-medium">{SOURCES[s]}</span>
                     <span className="min-w-0 text-ink-3">{seen[s] ? `${ago(seen[s].at)}${seen[s].result ? ` · ${resultText(seen[s].result)}` : ''}` : (NEVER_HINT[s] ?? 'Never')}</span>
                   </li>
@@ -116,12 +116,12 @@ export function CaptureSettings() {
           </div>
 
           <div className="rounded-2xl border border-line">
-            <button type="button" onClick={() => setConnectOpen(!showConnect)} className="flex w-full items-center gap-2 px-3.5 py-3 text-left text-sm font-medium" aria-expanded={showConnect}>
+            <button type="button" onClick={() => setConnectOpen(!showConnect)} className="flex w-full items-center gap-2 px-4 py-3 text-left text-sm font-medium" aria-expanded={showConnect}>
               <KeyRound className="size-4 text-ink-3" /> Connect a phone or Gmail — your address and key
               <ChevronDown className={cn('ml-auto size-4 text-ink-3 transition', !showConnect && '-rotate-90')} />
             </button>
             {showConnect && (
-              <div className="space-y-4 border-t border-line p-3.5">
+              <div className="space-y-4 border-t border-line p-4">
                 <CopyField label="Send messages to" value={address} onCopy={copy} />
                 <CopyField label="Your key" value={key} onCopy={copy} secret />
                 <p className="text-xs text-ink-3">
@@ -158,7 +158,7 @@ export function CaptureSettings() {
             )}
           </div>
 
-          <Field label="Try it with a real message" hint="Pasted messages go through the same reader your phone uses.">
+          <Field label="Try it with a real message" hint="Pasted messages go through the same reader your phone uses">
             <textarea className="field min-h-24 resize-y" maxLength={5000} value={text} onChange={(e) => setText(e.target.value)} placeholder="Paste a bank SMS or alert email here" />
           </Field>
           {result && <Notice tone={result.ok ? (result.captured ? 'good' : 'info') : 'bad'}>{result.message}</Notice>}
@@ -170,7 +170,7 @@ export function CaptureSettings() {
               Send a ₹1 sample
             </Button>
           </div>
-          <p className="text-xs text-ink-3">Phone notifications for captured payments are in Settings → Notifications.</p>
+          <p className="text-xs text-ink-3">Phone notifications for captured payments are in Settings → Notifications</p>
           <ShopNames />
         </div>
       )}
@@ -188,7 +188,7 @@ function ShopNames() {
       <p className="label">Shop names you set</p>
       <ul className="divide-y divide-line rounded-2xl border border-line">
         {names.map(([bank, yours]) => (
-          <li key={bank} className="flex items-center gap-2 py-1.5 pr-1.5 pl-3.5 text-sm">
+          <li key={bank} className="flex items-center gap-2 py-2 pr-2 pl-4 text-sm">
             <span className="min-w-0 flex-1">
               <span className="block truncate font-medium">{yours}</span>
               <span className="block truncate text-xs text-ink-3">{bank}</span>
@@ -234,12 +234,12 @@ function CopyField({ label, value, onCopy, secret }: { label: string; value: str
 
 function Guide({ icon, title, children }: { icon: ReactNode; title: string; children: ReactNode }) {
   return (
-    <details className="group rounded-2xl bg-surface-2/60 px-3.5 py-2.5">
+    <details className="group rounded-2xl bg-surface-2/60 px-4 py-3">
       <summary className="flex cursor-pointer list-none items-center gap-2 text-sm font-medium">
         <span className="text-ink-3">{icon}</span> {title}
         <ChevronDown className="ml-auto size-4 text-ink-3 transition group-open:rotate-180" />
       </summary>
-      <ol className="mt-2 list-decimal space-y-1.5 pl-5 text-sm text-ink-2 [&_code]:rounded [&_code]:bg-surface-3 [&_code]:px-1 [&_code]:text-xs">{children}</ol>
+      <ol className="mt-2 list-decimal space-y-2 pl-5 text-sm text-ink-2 [&_code]:rounded [&_code]:bg-surface-3 [&_code]:px-1 [&_code]:text-xs">{children}</ol>
     </details>
   )
 }

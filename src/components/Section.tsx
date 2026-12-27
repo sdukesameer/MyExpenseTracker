@@ -25,7 +25,7 @@ export function SettingsSection({ id, title, description, children }: { id?: str
 
 export function SettingRow({ title, description, children, className }: { title: ReactNode; description?: ReactNode; children?: ReactNode; className?: string }) {
   return (
-    <div className={cn('flex items-center gap-4 border-t border-line py-3.5 first:border-t-0 first:pt-0 last:pb-0', className)}>
+    <div className={cn('flex items-center gap-4 border-t border-line py-3 first:border-t-0 first:pt-0 last:pb-0', className)}>
       <div className="min-w-0 flex-1">
         <p className="font-medium">{title}</p>
         {description && <p className="mt-0.5 text-sm text-ink-3">{description}</p>}

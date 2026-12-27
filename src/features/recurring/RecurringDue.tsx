@@ -115,7 +115,7 @@ export function RecurringDue() {
       </div>
       <div className="-mx-1 space-y-1">
         {due.map((rule) => (
-          <div key={rule.id} className="flex items-center gap-3 rounded-2xl px-1 py-1.5">
+          <div key={rule.id} className="flex items-center gap-3 rounded-2xl px-1 py-2">
             <CategoryIcon name={rule.type} />
             <div className="min-w-0 flex-1">
               <p className="truncate font-medium">{rule.note}</p>

@@ -113,7 +113,7 @@ export function CaptureInbox() {
 
   return (
     <section className="card animate-rise overflow-hidden border-warn/25">
-      <button type="button" onClick={() => setOpen(!open)} className="flex w-full items-center gap-3 bg-warn/8 px-4 py-3.5 text-left sm:px-5" aria-expanded={open}>
+      <button type="button" onClick={() => setOpen(!open)} className="flex w-full items-center gap-3 bg-warn/8 px-4 py-3 text-left sm:px-5" aria-expanded={open}>
         <span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-warn/15 text-warn">
           <BellRing className="size-4.5" />
         </span>
@@ -196,7 +196,7 @@ function CaptureItem({ capture, guess, match, focused, onFile }: { capture: Capt
   const meta = [relativeDay(capture.txn_date), capture.account, capture.source === 'test' ? 'test' : ''].filter(Boolean).join(' · ')
 
   return (
-    <li ref={ref} className={cn('px-4 py-3.5 sm:px-5', focused && 'bg-brand/10')}>
+    <li ref={ref} className={cn('px-4 py-3 sm:px-5', focused && 'bg-brand/10')}>
       <div className="flex items-center gap-3">
         {guess.type ? (
           <CategoryIcon name={guess.type} />
@@ -223,7 +223,7 @@ function CaptureItem({ capture, guess, match, focused, onFile }: { capture: Capt
             )}
           </p>
         </div>
-        <div className="flex shrink-0 gap-1.5">
+        <div className="flex shrink-0 gap-2">
           <button
             type="button"
             onClick={onFile}
@@ -245,19 +245,19 @@ function CaptureItem({ capture, guess, match, focused, onFile }: { capture: Capt
         </div>
       </div>
       {ready && (
-        <Button size="sm" variant="soft" className="mt-2.5 w-full" loading={saving} onClick={saveNow}>
+        <Button size="sm" variant="soft" className="mt-3 w-full" loading={saving} onClick={saveNow}>
           <span className="truncate">
             Save as {guess.type} · “{guess.note}”
           </span>
         </Button>
       )}
       {match && (
-        <div className="mt-2.5 flex items-center gap-2 rounded-2xl border border-info/25 bg-info/8 px-3 py-2 text-xs">
+        <div className="mt-3 flex items-center gap-2 rounded-2xl border border-info/25 bg-info/8 px-3 py-2 text-xs">
           <Link2 className="size-4 shrink-0 text-info" />
           <span className="min-w-0 flex-1 text-ink-2">
             Already logged? “{match.note || match.type}” <span className="money">{money(match.amount)}</span> on {formatDate(match.date)}
           </span>
-          <button type="button" onClick={() => linkCapture(capture, match)} className="shrink-0 rounded-xl bg-info/15 px-2.5 py-1 font-medium text-info hover:bg-info/25">
+          <button type="button" onClick={() => linkCapture(capture, match)} className="shrink-0 rounded-xl bg-info/15 px-3 py-1 font-medium text-info hover:bg-info/25">
             Same one
           </button>
         </div>
@@ -282,13 +282,13 @@ function CaptureItem({ capture, guess, match, focused, onFile }: { capture: Capt
             void saveName()
           }}
         >
-          <input className="field min-w-0 flex-1 py-1.5" autoFocus maxLength={60} placeholder="Chai stall" aria-label="Shop name" value={naming} onChange={(e) => setNaming(e.target.value)} onKeyDown={(e) => e.key === 'Escape' && setNaming(null)} />
+          <input className="field min-w-0 flex-1 py-2" autoFocus maxLength={60} placeholder="Chai stall" aria-label="Shop name" value={naming} onChange={(e) => setNaming(e.target.value)} onKeyDown={(e) => e.key === 'Escape' && setNaming(null)} />
           <Button type="submit" size="sm" className="h-auto">
             Save name
           </Button>
         </form>
       )}
-      {raw && <p className="mt-1.5 rounded-xl bg-surface-2 p-2.5 font-mono text-xs break-words whitespace-pre-wrap text-ink-2">{capture.raw_text}</p>}
+      {raw && <p className="mt-2 rounded-xl bg-surface-2 p-3 font-mono text-xs break-words whitespace-pre-wrap text-ink-2">{capture.raw_text}</p>}
     </li>
   )
 }

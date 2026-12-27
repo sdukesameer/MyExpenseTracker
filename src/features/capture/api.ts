@@ -375,7 +375,7 @@ export interface SendResult {
 /** Send one message through the same door a phone uses (paste, share, sample). */
 export async function sendToCapture(uid: string, text: string, source: 'paste' | 'share' | 'test'): Promise<SendResult> {
   const key = await ensureCaptureKey(uid)
-  if (!key) return { ok: false, message: 'Auto-capture is not set up yet — run supabase/capture.sql first.' }
+  if (!key) return { ok: false, message: 'Auto-capture is not set up yet — run supabase/capture.sql first' }
   let res: Response
   try {
     res = await fetch(CAPTURE_URL, {
@@ -386,7 +386,7 @@ export async function sendToCapture(uid: string, text: string, source: 'paste' |
   } catch {
     return { ok: false, message: 'Could not reach the capture service. Check your connection.' }
   }
-  if (res.status === 404) return { ok: false, message: 'The capture function is not deployed on this site yet.' }
+  if (res.status === 404) return { ok: false, message: 'The capture function is not deployed on this site yet' }
   const body = await res.json().catch(() => ({}) as Record<string, unknown>)
   if (!res.ok) return { ok: false, message: String(body.error || `The capture service answered ${res.status}`) }
   if (body.captured)
@@ -398,7 +398,7 @@ export async function sendToCapture(uid: string, text: string, source: 'paste' |
         `Captured ${money(body.amount)}${body.merchant ? ` · ${body.merchant}` : ''} on ${formatDate(String(body.date))}` +
         (body.pushed ? ` — a notification went to ${body.pushed} device${body.pushed === 1 ? '' : 's'}` : ''),
     }
-  return { ok: true, captured: false, message: body.duplicate ? 'Already captured — that message came in before.' : `Not captured: ${body.reason || 'it does not look like a payment'}.` }
+  return { ok: true, captured: false, message: body.duplicate ? 'Already captured — that message came in before' : `Not captured: ${body.reason || 'it does not look like a payment'}` }
 }
 
 /** A made-up ₹1 payment with a fresh reference, so it is never a duplicate. */

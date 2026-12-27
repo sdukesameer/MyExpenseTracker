@@ -97,10 +97,10 @@ function ctor(): RecognitionCtor | null {
 export const voiceAvailable = () => !!ctor()
 
 const ERRORS: Record<string, string> = {
-  'not-allowed': 'Microphone access was refused.',
-  'service-not-allowed': 'Microphone access was refused.',
-  'no-speech': 'Did not hear anything.',
-  'audio-capture': 'No microphone available.',
+  'not-allowed': 'Microphone access was refused',
+  'service-not-allowed': 'Microphone access was refused',
+  'no-speech': 'Did not hear anything',
+  'audio-capture': 'No microphone available',
 }
 
 /**

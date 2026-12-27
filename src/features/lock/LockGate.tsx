@@ -174,13 +174,13 @@ export function LockGate({ children }: { children: ReactNode }) {
       <div className="flex w-full max-w-xs animate-pop flex-col items-center text-center">
         <Logo className="size-16" />
         <h1 className="mt-5 font-display text-2xl font-medium">Expenses is locked</h1>
-        <p className="mt-1 text-sm text-ink-2">Unlock with Face ID, your fingerprint or your device PIN.</p>
+        <p className="mt-1 text-sm text-ink-2">Unlock with Face ID, your fingerprint or your device PIN</p>
         <Button size="lg" className="mt-8 w-full" loading={busy} icon={<Fingerprint className="size-4.5" />} onClick={attempt}>
           Unlock
         </Button>
         <button
           type="button"
-          className="mt-4 inline-flex items-center gap-1.5 text-sm text-ink-2 hover:text-ink"
+          className="mt-4 inline-flex items-center gap-2 text-sm text-ink-2 hover:text-ink"
           onClick={async () => {
             // The escape hatch: without it a lost credential would lock you out for good.
             disable()

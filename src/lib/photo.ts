@@ -11,12 +11,12 @@ export async function squarePhoto(file: Blob): Promise<string> {
     const img = new Image()
     img.src = url
     await img.decode().catch(() => {
-      throw new Error('That file is not a picture this browser can read.')
+      throw new Error('That file is not a picture this browser can read')
     })
     const side = Math.min(img.naturalWidth, img.naturalHeight)
     const canvas = document.createElement('canvas')
     const ctx = canvas.getContext('2d')
-    if (!ctx || !side) throw new Error('This browser cannot resize pictures.')
+    if (!ctx || !side) throw new Error('This browser cannot resize pictures')
     canvas.width = canvas.height = SIDE
     ctx.fillStyle = '#fff'
     ctx.fillRect(0, 0, SIDE, SIDE)

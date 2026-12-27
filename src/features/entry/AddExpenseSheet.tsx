@@ -80,7 +80,7 @@ function AddForm({ prefill, onScan, scanned, onScannedUsed }: { prefill: AddPref
     const bank = fromBank ? readAmount(amount) : NaN
     if (bank > 0) {
       // The bank is right about the amount; the receipt only supplies the items.
-      setMismatch(Math.round(bank * 100) !== Math.round(scanned.amount * 100) ? `The receipt adds up to ${money(scanned.amount)}; kept the bank’s ${money(bank)}.` : null)
+      setMismatch(Math.round(bank * 100) !== Math.round(scanned.amount * 100) ? `The receipt adds up to ${money(scanned.amount)}; kept the bank’s ${money(bank)}` : null)
     } else setAmount(String(scanned.amount))
     if (!typeChosen) {
       const g = guessTypeForNote(model, scanned.note, typeNames)
@@ -89,7 +89,7 @@ function AddForm({ prefill, onScan, scanned, onScannedUsed }: { prefill: AddPref
         setTypeChosen(true)
       }
     }
-    toast(`${scanned.lines} line${scanned.lines === 1 ? '' : 's'} brought in — check it over, then add.`, 'success')
+    toast(`${scanned.lines} line${scanned.lines === 1 ? '' : 's'} brought in — check it over, then add`, 'success')
     onScannedUsed()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [scanned])
@@ -149,7 +149,7 @@ function AddForm({ prefill, onScan, scanned, onScannedUsed }: { prefill: AddPref
     <form onSubmit={submit} className="space-y-5 pt-1" id="add-expense-form">
       {fromBank && (
         <Notice tone="info">
-          <span className="inline-flex items-center gap-1.5">
+          <span className="inline-flex items-center gap-2">
             <Landmark className="size-4" /> From your bank — the amount and date are the bank’s. Add what it was for.
           </span>
         </Notice>

@@ -88,7 +88,7 @@ export function ExpenseRow({
         onTouchEnd={onTouchEnd}
         style={{ transform: dx ? `translateX(${dx}px)` : undefined, transition: start.current ? 'none' : 'transform .35s var(--ease-standard)' }}
         className={cn(
-          'relative flex items-center gap-3 bg-surface px-3 py-2.5 transition-colors hover:bg-surface-2',
+          'relative flex items-center gap-3 bg-surface px-3 py-2 transition-colors hover:bg-surface-2',
           selected && 'bg-brand/10 hover:bg-brand/15',
           expense.pending && 'opacity-80',
         )}
@@ -102,12 +102,12 @@ export function ExpenseRow({
         )}
         <div className="min-w-0 flex-1">
           <p className="truncate text-[15px] font-medium">{hl(note)}</p>
-          <p className="mt-0.5 flex items-center gap-1.5 truncate text-xs text-ink-3">
+          <p className="mt-0.5 flex items-center gap-2 truncate text-xs text-ink-3">
             <span>{hl(expense.type)}</span>
             {showDate && <span>· {relativeDay(expense.date)}</span>}
-            {settings.trackBilling && expense.billed && <span className="rounded-md bg-info/15 px-1.5 py-px text-[11px] font-medium text-info">Billed</span>}
+            {settings.trackBilling && expense.billed && <span className="rounded-md bg-info/15 px-2 py-px text-[11px] font-medium text-info">Billed</span>}
             {expense.pending && (
-              <span className="inline-flex items-center gap-1 rounded-md bg-warn/15 px-1.5 py-px text-[11px] font-medium text-warn">
+              <span className="inline-flex items-center gap-1 rounded-md bg-warn/15 px-2 py-px text-[11px] font-medium text-warn">
                 <Clock className="size-3" /> Pending
               </span>
             )}

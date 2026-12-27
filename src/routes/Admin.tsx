@@ -32,14 +32,14 @@ const ADMIN_FN_URL = '/.netlify/functions/admin'
 async function adminCall(action: string, payload: Record<string, unknown> = {}) {
   const { data } = await supabase.auth.getSession()
   const token = data.session?.access_token
-  if (!token) throw new Error('Your session has expired — sign in again.')
+  if (!token) throw new Error('Your session has expired — sign in again')
   const res = await fetch(ADMIN_FN_URL, {
     method: 'POST',
     headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
     body: JSON.stringify({ action, ...payload }),
   })
   const body = await res.json().catch(() => ({}))
-  if (!res.ok) throw new Error(body.error || 'That did not work.')
+  if (!res.ok) throw new Error(body.error || 'That did not work')
   return body as { message?: string; link?: string }
 }
 
@@ -141,7 +141,7 @@ function Failure({ error }: { error: unknown }) {
 
 function Stat({ label, value, sub }: { label: string; value: ReactNode; sub?: ReactNode }) {
   return (
-    <div className="rounded-2xl border border-line bg-surface p-3.5">
+    <div className="rounded-2xl border border-line bg-surface p-4">
       <p className="text-[11px] font-medium text-ink-3">{label}</p>
       <p className="num mt-0.5 font-display text-2xl font-medium">{value}</p>
       {sub && <p className="truncate text-xs text-ink-3">{sub}</p>}
@@ -151,7 +151,7 @@ function Stat({ label, value, sub }: { label: string; value: ReactNode; sub?: Re
 
 function Tag({ children, tone }: { children: ReactNode; tone: 'brand' | 'bad' | 'muted' | 'good' }) {
   const t = { brand: 'bg-brand/15 text-brand-ink', bad: 'bg-bad/15 text-bad', muted: 'bg-surface-3 text-ink-3', good: 'bg-good/15 text-good' }[tone]
-  return <span className={cn('rounded-md px-1.5 py-px text-[11px] font-medium', t)}>{children}</span>
+  return <span className={cn('rounded-md px-2 py-px text-[11px] font-medium', t)}>{children}</span>
 }
 
 /* -------------------------------- people --------------------------------- */
@@ -209,10 +209,10 @@ function People() {
             people.data.map((p) => {
               const name = p.full_name || (p.email ?? '').split('@')[0] || 'Someone'
               return (
-                <button key={p.user_id} type="button" onClick={() => setOpen(p.user_id)} className="flex w-full items-center gap-3 rounded-2xl px-2 py-2.5 text-left hover:bg-surface-2">
+                <button key={p.user_id} type="button" onClick={() => setOpen(p.user_id)} className="flex w-full items-center gap-3 rounded-2xl px-2 py-2 text-left hover:bg-surface-2">
                   <span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-surface-3 font-medium text-ink-2">{name.charAt(0).toUpperCase()}</span>
                   <span className="min-w-0 flex-1">
-                    <span className="flex items-center gap-1.5 truncate font-medium">
+                    <span className="flex items-center gap-2 truncate font-medium">
                       {name}
                       {p.is_admin && <Tag tone="brand">ADMIN</Tag>}
                       {p.banned && <Tag tone="bad">BLOCKED</Tag>}
@@ -294,7 +294,7 @@ function PersonSheet({ id, listed, onClose }: { id: string | null; listed?: Pers
           </div>
 
           {link && (
-            <div className="rounded-2xl border border-brand/30 bg-brand/10 p-3.5">
+            <div className="rounded-2xl border border-brand/30 bg-brand/10 p-4">
               <div className="flex items-start gap-2">
                 <p className="flex-1 font-medium">{link.title}</p>
                 <button type="button" aria-label="Dismiss" onClick={() => setLink(null)} className="text-ink-3 hover:text-ink">
@@ -307,7 +307,7 @@ function PersonSheet({ id, listed, onClose }: { id: string | null; listed?: Pers
                 <Button size="sm" icon={<Copy className="size-4" />} onClick={() => navigator.clipboard?.writeText(link.link).then(() => toast('Link copied', 'success'), () => toast('Copy it from the box', 'warning'))}>
                   Copy link
                 </Button>
-                <a href={link.link} target="_blank" rel="noopener noreferrer" className="inline-flex h-9 items-center gap-1.5 rounded-2xl border border-line-strong bg-surface-2 px-3 text-sm font-medium hover:bg-surface-3">
+                <a href={link.link} target="_blank" rel="noopener noreferrer" className="inline-flex h-9 items-center gap-2 rounded-2xl border border-line-strong bg-surface-2 px-3 text-sm font-medium hover:bg-surface-3">
                   <ExternalLink className="size-4" /> Open it
                 </a>
               </div>
@@ -315,7 +315,7 @@ function PersonSheet({ id, listed, onClose }: { id: string | null; listed?: Pers
           )}
 
           {!!detail.data?.types.length && (
-            <div className="flex flex-wrap gap-1.5">
+            <div className="flex flex-wrap gap-2">
               {detail.data.types.map((ty) => (
                 <span key={ty.name} className="inline-flex items-center gap-1">
                   <TypeBadge name={`${ty.name} · ${moneyShort(ty.total)}`} />
@@ -326,22 +326,22 @@ function PersonSheet({ id, listed, onClose }: { id: string | null; listed?: Pers
 
           <div>
             <p className="label flex justify-between">
-              Their expense log <span className="normal-case">{!count ? 'nothing yet' : count >= 100 ? '100 most recent' : `${count} entr${count === 1 ? 'y' : 'ies'}`}</span>
+              Their expense log <span>{!count ? 'nothing yet' : count >= 100 ? '100 most recent' : `${count} entr${count === 1 ? 'y' : 'ies'}`}</span>
             </p>
-            <p className="mb-2 text-xs text-ink-3">Read-only: an admin can look, not quietly rewrite.</p>
+            <p className="mb-2 text-xs text-ink-3">Read-only: an admin can look, not quietly rewrite</p>
             <div className="max-h-72 divide-y divide-line overflow-y-auto rounded-2xl border border-line">
               {detail.data?.expenses.map((e) => (
                 <div key={e.id} className="flex items-center gap-3 px-3 py-2 text-sm">
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-medium">{e.note || 'No description'}</span>
-                    <span className="mt-0.5 flex items-center gap-1.5 text-xs text-ink-3">
+                    <span className="mt-0.5 flex items-center gap-2 text-xs text-ink-3">
                       <TypeBadge name={e.type} /> {formatDate(e.date)}
                     </span>
                   </span>
                   <span className="money num shrink-0 font-medium">{money(e.amount)}</span>
                 </div>
               ))}
-              {!count && <p className="p-4 text-center text-sm text-ink-3">Nothing logged yet.</p>}
+              {!count && <p className="p-4 text-center text-sm text-ink-3">Nothing logged yet</p>}
             </div>
           </div>
 
@@ -350,7 +350,7 @@ function PersonSheet({ id, listed, onClose }: { id: string | null; listed?: Pers
             {isSelf ? (
               <Notice>This is your own account. Blocking, deleting and acting as yourself are all refused.</Notice>
             ) : ask ? (
-              <div className="space-y-3 rounded-2xl border border-bad/30 bg-bad/5 p-3.5">
+              <div className="space-y-3 rounded-2xl border border-bad/30 bg-bad/5 p-4">
                 {ask === 'ban' ? (
                   <>
                     <p className="text-sm">
@@ -455,7 +455,7 @@ function PersonSheet({ id, listed, onClose }: { id: string | null; listed?: Pers
                     variant="soft"
                     loading={busy === 'unban'}
                     onClick={async () => {
-                      if (await confirmDialog({ title: `Unblock ${email}?`, message: 'They will be able to sign in again.', confirmLabel: 'Unblock' })) void run('unban', () => adminCall('unban', { email }))
+                      if (await confirmDialog({ title: `Unblock ${email}?`, message: 'They will be able to sign in again', confirmLabel: 'Unblock' })) void run('unban', () => adminCall('unban', { email }))
                     }}
                   >
                     Unblock
@@ -615,7 +615,7 @@ function Access() {
               <Row
                 key={b.email}
                 title={
-                  <span className="flex items-center gap-1.5">
+                  <span className="flex items-center gap-2">
                     {b.email} {!b.has_account && <Tag tone="muted">NO ACCOUNT</Tag>}
                   </span>
                 }
@@ -632,7 +632,7 @@ function Access() {
                 </Button>
               </Row>
             ))}
-            {lists.data && !lists.data.banned.length && <p className="py-3 text-sm text-ink-3">Nobody is blocked.</p>}
+            {lists.data && !lists.data.banned.length && <p className="py-3 text-sm text-ink-3">Nobody is blocked</p>}
           </div>
         )}
       </section>
@@ -646,7 +646,7 @@ function Access() {
             <Row
               key={a.email}
               title={
-                <span className="flex items-center gap-1.5">
+                <span className="flex items-center gap-2">
                   {a.email} {a.signed_up && <Tag tone="good">SIGNED UP</Tag>}
                 </span>
               }

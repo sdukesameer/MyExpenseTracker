@@ -52,11 +52,11 @@ export function NotificationSettings() {
   if (status.deployed && !status.push) missing.push('VAPID_PUBLIC_KEY and VAPID_PRIVATE_KEY in Netlify (node scripts/vapid-keys.mjs)')
 
   return (
-    <SettingsSection title="Notifications" description="Pushes to your phone or computer, even when the app is closed.">
+    <SettingsSection title="Notifications" description="Pushes to your phone or computer, even when the app is closed">
       <SettingRow title="Notify me on this device" description={PUSH_STATE_TEXT[state]}>
         <Switch checked={state === 'on'} disabled={fixed || busy} onChange={toggle} label="Notify me on this device" />
       </SettingRow>
-      <SettingRow title="Send a test" description="Shows a notification from this device right now, to check it can.">
+      <SettingRow title="Send a test" description="Shows a notification from this device right now, to check it can">
         <Button
           size="sm"
           variant="secondary"
@@ -76,7 +76,7 @@ export function NotificationSettings() {
             Scheduled reminders need {missing.join('; ')}. Until then they are saved but not sent.
           </Notice>
         )}
-        <SettingRow title="Daily reminder" description="A nudge at the time below if you have logged nothing that day.">
+        <SettingRow title="Daily reminder" description="A nudge at the time below if you have logged nothing that day">
           <Switch checked={notify.daily} onChange={(v) => set({ daily: v })} label="Daily reminder" />
         </SettingRow>
         <SettingRow title="Reminder time" description="India time. Budget and recurring alerts arrive at this time too.">
@@ -88,13 +88,13 @@ export function NotificationSettings() {
             ))}
           </select>
         </SettingRow>
-        <SettingRow title="Budget alerts" description="When spending crosses one of your alert levels (Budget → Alerts).">
+        <SettingRow title="Budget alerts" description="When spending crosses one of your alert levels (Budget → Alerts)">
           <Switch checked={notify.budget} onChange={(v) => set({ budget: v })} label="Budget alerts" />
         </SettingRow>
-        <SettingRow title="Recurring expenses due" description="On the morning a rent, EMI or subscription falls due.">
+        <SettingRow title="Recurring expenses due" description="On the morning a rent, EMI or subscription falls due">
           <Switch checked={notify.recurring} onChange={(v) => set({ recurring: v })} label="Recurring expenses due" />
         </SettingRow>
-        <SettingRow title="Weekly summary" description="Sunday: what the week cost, against the week before.">
+        <SettingRow title="Weekly summary" description="Sunday: what the week cost, against the week before">
           <Switch checked={notify.weekly} onChange={(v) => set({ weekly: v })} label="Weekly summary" />
         </SettingRow>
       </div>

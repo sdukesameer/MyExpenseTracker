@@ -65,11 +65,11 @@ function FirstSteps() {
     (names.length > 0 && (names.length !== DEFAULT_TYPES.length || names.some((n) => !DEFAULT_TYPES.includes(n))))
   const ym = currentYM()
   const steps: { done: boolean; title: string; text: string; action: ReactNode }[] = [
-    { done: expenses.length > 0, title: 'Add an expense', text: 'Type “450 lunch” in the box on Home, or tap +.', action: <Button size="sm" variant="soft" onClick={() => openAdd()}>Add one</Button> },
-    { done: !!budgetFor(ym.year, ym.month), title: 'Set this month’s budget', text: 'Home then shows what is left per day.', action: <GoLink to="/budget">Budget</GoLink> },
-    { done: ownCategories, title: 'Make the categories yours', text: 'Rename, merge, and pick an icon and colour for each.', action: <GoLink to="/settings#categories">Categories</GoLink> },
-    { done: pwa.installed, title: 'Install the app', text: pwa.isIOS ? 'Safari → Share → Add to Home Screen.' : 'Full-screen, offline, and able to notify you.', action: <GoLink to="/settings#app">How</GoLink> },
-    { done: !!heard, title: 'Forward your bank alerts', text: heard ? `Working — last message ${ago(heard.at)}.` : 'Each payment waits on Home for a note — nothing is forgotten.', action: <GoLink to="/settings#capture">Set up</GoLink> },
+    { done: expenses.length > 0, title: 'Add an expense', text: 'Type “450 lunch” in the box on Home, or tap +', action: <Button size="sm" variant="soft" onClick={() => openAdd()}>Add one</Button> },
+    { done: !!budgetFor(ym.year, ym.month), title: 'Set this month’s budget', text: 'Home then shows what is left per day', action: <GoLink to="/budget">Budget</GoLink> },
+    { done: ownCategories, title: 'Make the categories yours', text: 'Rename, merge, and pick an icon and colour for each', action: <GoLink to="/settings#categories">Categories</GoLink> },
+    { done: pwa.installed, title: 'Install the app', text: pwa.isIOS ? 'Safari → Share → Add to Home Screen' : 'Full-screen, offline, and able to notify you', action: <GoLink to="/settings#app">How</GoLink> },
+    { done: !!heard, title: 'Forward your bank alerts', text: heard ? `Working — last message ${ago(heard.at)}` : 'Each payment waits on Home for a note — nothing is forgotten', action: <GoLink to="/settings#capture">Set up</GoLink> },
   ]
   const done = steps.filter((s) => s.done).length
   return (
@@ -106,7 +106,7 @@ function GoLink({ to, children }: { to: string; children: ReactNode }) {
 
 /* -------------------------------- topics --------------------------------- */
 
-const Code = ({ children }: { children: ReactNode }) => <code className="rounded-md bg-surface-3 px-1.5 py-0.5 text-[13px] text-ink">{children}</code>
+const Code = ({ children }: { children: ReactNode }) => <code className="rounded-md bg-surface-3 px-2 py-0.5 text-[13px] text-ink">{children}</code>
 
 const TOPICS: { id: string; icon: typeof Zap; title: string; body: ReactNode }[] = [
   {
@@ -119,11 +119,11 @@ const TOPICS: { id: string; icon: typeof Zap; title: string; body: ReactNode }[]
           Each part is found by what it <em>is</em>, not where it sits: the first number (or sum) is the amount, any words matching one of your categories are the type, and the rest is the note.
         </p>
         <ul className="mt-2 space-y-1">
-          <li><Code>450 swiggy</Code> and <Code>swiggy 450</Code> — the same ₹450.</li>
-          <li><Code>office 450 lunch food</Code> — Food is plucked out; the note is “office lunch”.</li>
-          <li><Code>dinner 120+80</Code> — sums work anywhere; ₹200.</li>
-          <li><Code>45 uber</Code> — filed the way you filed the last Ubers.</li>
-          <li><Code>1.2k flight</Code> — ₹1,200.</li>
+          <li><Code>450 swiggy</Code> and <Code>swiggy 450</Code> — the same ₹450</li>
+          <li><Code>office 450 lunch food</Code> — Food is plucked out; the note is “office lunch”</li>
+          <li><Code>dinner 120+80</Code> — sums work anywhere; ₹200</li>
+          <li><Code>45 uber</Code> — filed the way you filed the last Ubers</li>
+          <li><Code>1.2k flight</Code> — ₹1,200</li>
         </ul>
         <p className="mt-2">
           The type comes from, in order: words that are one of your categories, a word you have used in a note before, then a guess learned from your own notes. If nothing is sure it asks rather than guessing wrong. Repeated items become one-tap chips under the box.
@@ -237,7 +237,7 @@ function Topic({ icon: Icon, title, body, id }: (typeof TOPICS)[number]) {
   const [open, setOpen] = useState(() => window.location.hash === `#${id}`)
   return (
     <div id={id} className="scroll-mt-20">
-      <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="flex w-full items-center gap-3 py-3.5 text-left">
+      <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="flex w-full items-center gap-3 py-3 text-left">
         <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-surface-2 text-ink-2">
           <Icon className="size-[18px]" />
         </span>
@@ -296,7 +296,7 @@ async function functionStatus(url: string): Promise<Record<string, unknown> | nu
   }
 }
 
-const NETLIFY_ONLY = 'Not reachable from here — it runs on Netlify, not on a local dev server.'
+const NETLIFY_ONLY = 'Not reachable from here — it runs on Netlify, not on a local dev server'
 
 /** true = there, false = missing, null = cannot tell from here. `fix` is shown only when missing. */
 const CHECKS: { label: string; test: () => Promise<boolean | null>; fix: string; unknown?: string }[] = [
@@ -324,7 +324,7 @@ const CHECKS: { label: string; test: () => Promise<boolean | null>; fix: string;
       const s = await functionStatus('/.netlify/functions/capture')
       return s ? !!s.ready : null
     },
-    fix: 'Set SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY in Netlify (netlify env:set … --secret), then redeploy.',
+    fix: 'Set SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY in Netlify (netlify env:set … --secret), then redeploy',
     unknown: NETLIFY_ONLY,
   },
   {
@@ -371,7 +371,7 @@ function SiteSetup() {
           Check again
         </Button>
       </div>
-      {missing > 0 && <p className="mt-3 text-sm text-warn">{missing} thing{missing === 1 ? '' : 's'} to do.</p>}
+      {missing > 0 && <p className="mt-3 text-sm text-warn">{missing} thing{missing === 1 ? '' : 's'} to do</p>}
       <div className="mt-3 divide-y divide-line">
         {CHECKS.map((c, i) => {
           const r = results[i]
@@ -389,7 +389,7 @@ function SiteSetup() {
               <div className="min-w-0 flex-1">
                 <p className="font-medium">{c.label}</p>
                 {r === false && (
-                  <div className="mt-1.5 flex items-start gap-2 rounded-xl bg-bg-2 p-2.5">
+                  <div className="mt-2 flex items-start gap-2 rounded-xl bg-bg-2 p-3">
                     <code className="min-w-0 flex-1 text-xs break-words whitespace-pre-wrap text-ink-2">{c.fix}</code>
                     <button
                       type="button"

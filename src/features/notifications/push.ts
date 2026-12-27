@@ -17,12 +17,12 @@ export type PushState = 'on' | 'off' | 'denied' | 'ios-install' | 'unsupported' 
 
 export const PUSH_STATE_TEXT: Record<PushState, string> = {
   checking: 'Checking…',
-  on: 'On for this device.',
-  off: 'Off on this device.',
-  denied: 'Blocked — allow notifications for this site in your browser or phone settings.',
-  'ios-install': 'On iPhone, add the app to your Home Screen first (Share → Add to Home Screen) and open it from there.',
-  unsupported: 'This browser cannot receive notifications.',
-  unconfigured: 'Not set up on this site yet: VAPID_PUBLIC_KEY and VAPID_PRIVATE_KEY are missing in Netlify.',
+  on: 'On for this device',
+  off: 'Off on this device',
+  denied: 'Blocked — allow notifications for this site in your browser or phone settings',
+  'ios-install': 'On iPhone, add the app to your Home Screen first (Share → Add to Home Screen) and open it from there',
+  unsupported: 'This browser cannot receive notifications',
+  unconfigured: 'Not set up on this site yet: VAPID_PUBLIC_KEY and VAPID_PRIVATE_KEY are missing in Netlify',
 }
 
 export const pushSupported = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window
@@ -73,7 +73,7 @@ async function save(sub: PushSubscription) {
     p_auth: json.keys?.auth,
     p_ua: navigator.userAgent.slice(0, 300),
   })
-  if (error) throw new Error(/schema cache|could not find/i.test(error.message) ? 'Run supabase/capture.sql first — it adds the notification tables.' : error.message)
+  if (error) throw new Error(/schema cache|could not find/i.test(error.message) ? 'Run supabase/capture.sql first — it adds the notification tables' : error.message)
 }
 
 /** Must run from a tap: iOS only shows the permission sheet for one. */
@@ -124,7 +124,7 @@ export async function testNotification() {
     if (p !== 'granted') throw new Error('Permission was not given')
   }
   const reg = await registration()
-  const options: NotificationOptions = { body: 'Notifications work on this device.', icon: '/icons/android-chrome-192x192.png', badge: '/icons/favicon-32x32.png', tag: 'test' }
+  const options: NotificationOptions = { body: 'Notifications work on this device', icon: '/icons/android-chrome-192x192.png', badge: '/icons/favicon-32x32.png', tag: 'test' }
   if (reg) await reg.showNotification('Expenses', options)
   else new Notification('Expenses', options)
 }

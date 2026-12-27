@@ -50,7 +50,7 @@ export default function Settings() {
 
   return (
     <div className="space-y-5">
-      <div ref={list} className="space-y-2.5">
+      <div ref={list} className="space-y-3">
         {SECTIONS.map(({ id, label, hint, icon: Icon, body: Body }) => {
           const on = open === id
           return (
@@ -262,7 +262,7 @@ function AppearanceSection() {
   const [theme, setTheme] = useTheme()
   const [privacy, setPrivacy] = usePrivacy()
   return (
-    <SettingsSection id="appearance" title="Appearance" description="These apply to this device only.">
+    <SettingsSection id="appearance" title="Appearance" description="These apply to this device only">
       <SettingRow title="Theme">
         <Segmented
           value={theme}
@@ -275,7 +275,7 @@ function AppearanceSection() {
           ]}
         />
       </SettingRow>
-      <SettingRow title="Hide amounts" description="Blur every figure until you hover or tap it — for showing the app to someone.">
+      <SettingRow title="Hide amounts" description="Blur every figure until you hover or tap it — for showing the app to someone">
         <Switch checked={privacy} onChange={setPrivacy} label="Hide amounts" />
       </SettingRow>
     </SettingsSection>
@@ -290,7 +290,7 @@ function TrackingSection() {
     <SettingsSection
       id="tracking"
       title="Tracking"
-      description={settingsSynced ? 'Saved to your account, so they follow you to every device.' : 'Saved on this device. Run the cross-device settings migration to sync them.'}
+      description={settingsSynced ? 'Saved to your account, so they follow you to every device' : 'Saved on this device. Run the cross-device settings migration to sync them.'}
     >
       <SettingRow title="Track billed and unbilled separately" description="For spending someone else pays back (work, a client). Off: one simple total and one budget.">
         <Switch checked={settings.trackBilling} onChange={(v) => saveSettings({ trackBilling: v })} label="Track billed and unbilled" />
@@ -353,7 +353,7 @@ function CategoriesSection() {
         {shown.map((t) => {
           const u = usage.get(t.name)
           return (
-            <button key={t.id} type="button" onClick={() => setEditing(t.name)} className="flex items-center gap-3 rounded-2xl border border-line bg-surface-2/50 p-2.5 text-left transition hover:border-line-strong">
+            <button key={t.id} type="button" onClick={() => setEditing(t.name)} className="flex items-center gap-3 rounded-2xl border border-line bg-surface-2/50 p-3 text-left transition hover:border-line-strong">
               <CategoryIcon name={t.name} />
               <span className="min-w-0 flex-1">
                 <span className="block truncate font-medium">{t.name}</span>
@@ -372,7 +372,7 @@ function CategoriesSection() {
           )
         })}
       </div>
-      {wanted && !matching.length && <p className="py-3 text-sm text-ink-3">No category matches “{find.trim()}”.</p>}
+      {wanted && !matching.length && <p className="py-3 text-sm text-ink-3">No category matches “{find.trim()}”</p>}
       {!wanted && types.length > FIRST_CATEGORIES && (
         <Button variant="ghost" className="mt-2 w-full" onClick={() => setAll(!all)}>
           {all ? 'Show fewer' : `Show all ${types.length}`}
@@ -417,7 +417,7 @@ function CategoryEditor({ name, onClose, inUse }: { name: string | null; onClose
   return (
     <Sheet open onClose={onClose} title={name} subtitle={inUse ? `${inUse} expense${inUse === 1 ? '' : 's'}` : 'Not used yet'}>
       <p className="label">Icon</p>
-      <div className="grid grid-cols-8 gap-1.5 sm:grid-cols-10">
+      <div className="grid grid-cols-8 gap-2 sm:grid-cols-10">
         {/* An emoji picked before 2.4 stays on offer until it is changed. */}
         {(ICONS[icon] ? Object.keys(ICONS) : [icon, ...Object.keys(ICONS)]).map((c) => {
           const Icon = ICONS[c]
@@ -463,7 +463,7 @@ function CategoryEditor({ name, onClose, inUse }: { name: string | null; onClose
       </form>
 
       <div className="mt-5 flex items-end gap-2">
-        <Field label="Merge into" hint="Moves every expense across, then removes this one." className="flex-1">
+        <Field label="Merge into" hint="Moves every expense across, then removes this one" className="flex-1">
           <select className="field" value={mergeInto} onChange={(e) => setMergeInto(e.target.value)}>
             <option value="">Choose a category…</option>
             {names.filter((n) => n !== name).map((n) => (
@@ -489,7 +489,7 @@ function CategoryEditor({ name, onClose, inUse }: { name: string | null; onClose
 
       <div className="mt-6 border-t border-line pt-5">
         {inUse ? (
-          <Notice>To delete {name}, merge it into another category first.</Notice>
+          <Notice>To delete {name}, merge it into another category first</Notice>
         ) : (
           <Button
             variant="danger"
@@ -516,12 +516,12 @@ function AppSection() {
         title="Install on this device"
         description={
           pwa.installed
-            ? 'Installed — you are using the app.'
+            ? 'Installed — you are using the app'
             : pwa.canInstall
-              ? 'Opens full-screen from your home screen or dock, works offline, and can send notifications.'
+              ? 'Opens full-screen from your home screen or dock, works offline, and can send notifications'
               : pwa.isIOS
                 ? 'In Safari: Share → Add to Home Screen, then open it from that icon. Notifications on iPhone need this.'
-                : 'Use your browser menu → Install app (Chrome, Edge) or Add to Dock (Safari on Mac).'
+                : 'Use your browser menu → Install app (Chrome, Edge) or Add to Dock (Safari on Mac)'
         }
       >
         {pwa.canInstall && !pwa.installed && (

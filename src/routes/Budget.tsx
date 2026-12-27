@@ -55,7 +55,7 @@ export default function Budget() {
           <Target className="size-4.5 text-ink-2" />
           <h2 className="mt-3 text-2xl font-medium">No budget for {name} yet</h2>
           <p className="mt-1 max-w-md text-sm text-ink-2">
-            Set one and the dashboard shows what is left, what you can spend per day to stay on track, and alerts you before you go over.
+            Set one and the dashboard shows what is left, what you can spend per day to stay on track, and alerts you before you go over
           </p>
           <p className="mt-4 text-sm text-ink-2">
             Spent so far: <span className="money num font-medium">{moneyShort(s.total)}</span>
@@ -259,7 +259,7 @@ function CategoryLimits({ ym }: { ym: YearMonth }) {
           ))}
         </div>
       ) : (
-        <p className="rounded-2xl border border-dashed border-line px-4 py-6 text-center text-sm text-ink-3">No category limits yet — add one below, e.g. Food ₹8,000.</p>
+        <p className="rounded-2xl border border-dashed border-line px-4 py-6 text-center text-sm text-ink-3">No category limits yet — add one below, e.g. Food ₹8,000</p>
       )}
       {available.length > 0 && (
         <form
@@ -333,7 +333,7 @@ function LimitRow({ type, limit, spent, onChange }: { type: string; limit: numbe
           </Button>
         </form>
       )}
-      <Progress value={ratio} className="mt-2.5" height="h-1.5" />
+      <Progress value={ratio} className="mt-3" height="h-1.5" />
     </div>
   )
 }
@@ -379,7 +379,7 @@ function AlertLevels() {
           <div className="mt-4 flex flex-wrap gap-2">
             {rules.length ? (
               rules.map((r) => (
-                <span key={`${r.scope}:${r.percent}`} className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface-2 py-1 pr-1 pl-3 text-sm">
+                <span key={`${r.scope}:${r.percent}`} className="inline-flex items-center gap-2 rounded-full border border-line bg-surface-2 py-1 pr-1 pl-3 text-sm">
                   <span className={cn('font-medium', r.percent >= 100 ? 'text-bad' : r.percent >= 85 ? 'text-warn' : 'text-ink')}>{r.percent}%</span>
                   <span className="text-ink-3">{r.scope === 'total' ? 'of total' : `of ${r.scope}`}</span>
                   <button
@@ -393,7 +393,7 @@ function AlertLevels() {
                 </span>
               ))
             ) : (
-              <Notice tone="warn">No levels set — you will not be alerted.</Notice>
+              <Notice tone="warn">No levels set — you will not be alerted</Notice>
             )}
           </div>
           <form onSubmit={add} className="mt-4 flex flex-wrap items-end gap-2 border-t border-line pt-4">
