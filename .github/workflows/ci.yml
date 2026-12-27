@@ -1,5 +1,6 @@
-# Tests, typecheck and the production build (which also fails on a loosened
-# CSP or a secret name in the client bundle) on every push and pull request.
+# Lint, tests, typecheck and the production build (which also fails on a
+# loosened CSP or a secret name in the client bundle), and beside them the
+# browser suite, on every push and pull request.
 name: CI
 
 on:
@@ -20,5 +21,19 @@ jobs:
           cache: npm
       - run: npm ci --no-fund
       - run: npm audit --omit=dev --audit-level=high
+      - run: npm run lint
       - run: npm test
       - run: npm run build
+
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-fund
+      # Uses the Chrome that comes with the runner, against the in-memory fake.
+      - run: npm run test:e2e

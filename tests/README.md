@@ -7,7 +7,7 @@ npm test             # unit tests, then the server tests: a few seconds
 npm run test:e2e     # builds the app with a fake database and drives it in Chrome: under a minute
 ```
 
-CI runs `npm test` and `npm run build` on every push. It does **not** run the browser suite or `npm run lint`, so run those yourself before pushing.
+CI runs both on every push, with `npm run lint` and `npm run build`. A push to `main` deploys without waiting for CI, so run them yourself first.
 
 | Suite | Files | What it covers |
 |---|---|---|

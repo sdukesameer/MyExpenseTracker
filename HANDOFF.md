@@ -68,7 +68,7 @@ On Windows, use an upper-case drive letter in the working folder (`C:\`), or vit
    npm run test:e2e
    ```
 
-   CI does not run the lint or the browser tests. [tests/README.md](tests/README.md) explains each suite.
+   CI runs all of these too, but a push to `main` deploys without waiting for it. [tests/README.md](tests/README.md) explains each suite.
 
 5. Check a changed screen at 320 and 390 px wide, in both themes, with awkward data: `npm run dev:mock`, then add `?data=worst`, `one`, `empty` or `many` to the address.
 6. Review the diff before committing it.

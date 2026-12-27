@@ -52,7 +52,7 @@ the time the others need to read a receipt.
 - **Search everything** with <kbd>Ctrl</kbd> <kbd>K</kbd> or <kbd>/</kbd>. Keyboard: <kbd>N</kbd> add, <kbd>G</kbd> then <kbd>H</kbd>/<kbd>A</kbd>/<kbd>B</kbd>/<kbd>I</kbd>/<kbd>S</kbd> to jump, <kbd>?</kbd> help.
 - **Hide amounts** (the eye icon) blurs every figure, for showing the app to someone.
 - **Faster.** The whole ledger is loaded once and every view is computed from it, so filters, charts and search are instant and never disagree.
-- **Stricter security.** No CDN scripts at all, so the CSP is `script-src 'self'`, and `connect-src` is only this site and your Supabase origins. The build fails if that policy is loosened or a server-only secret reaches the bundle. Confirmations are in-app dialogs, and a CI workflow runs the tests, the build and `npm audit` on every push.
+- **Stricter security.** No CDN scripts at all, so the CSP is `script-src 'self'`, and `connect-src` is only this site and your Supabase origins. The build fails if that policy is loosened or a server-only secret reaches the bundle. Confirmations are in-app dialogs, and a CI workflow runs the lint, the tests, the browser suite, the build and `npm audit` on every push.
 
 The 1.x history (what came in 1.1–1.4) is in the git log and the [1.4.5 README](https://github.com/sdukesameer/myExpenseTracker/blob/013b747/README.md).
 
@@ -791,7 +791,7 @@ design.
 - **Rendering:** React escapes everything; there is no `innerHTML` of user or bank-message text, and the Excel export writes every note as a text cell, never a formula (there is no CSV export).
 - **Links:** `/secure-email-link` follows only https links to this site or our own Supabase project, and a notification can only open a page of this app.
 - **Service worker** never caches Supabase or function responses.
-- **CI** (`.github/workflows/ci.yml`) runs the tests, the build and `npm audit` on every push; Dependabot keeps npm and Actions current.
+- **CI** (`.github/workflows/ci.yml`) runs the lint, the tests, the browser suite, the build and `npm audit` on every push; Dependabot keeps npm and Actions current.
 
 ## 📝 License
 
