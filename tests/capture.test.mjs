@@ -32,6 +32,13 @@ const pick = (r) => r.kind === 'debit'
    Debits
    =========================================================================== */
 
+// Bold arrives as asterisks, and "To check ..." starts a line of its own.
+const hdfcCardMail = (shop, time) =>
+  'A payment was made using your Credit Card\n\nHDFC BANK\n<https://click.example/abc123>\n\nDear Customer,\n\nGreetings from HDFC Bank.\n\n' +
+  'We would like to inform you that *Rs. 1299.00* has been debited from your\nHDFC Bank Credit Card ending *1234* towards *' + shop +
+  '* on *03 Dec, 2026\nat ' + time + '*.\n\nTo check your available balance, outstanding amount, or view recent\ntransactions, you may use:\n\n' +
+  '- *Mycards:*https://mycards.hdfc.bank.in\n\n*Important Note:* If you did not authorise this transaction, please act immediately.';
+
 const DEBITS = [
   ['HDFC UPI, multi-line',
     'Sent Rs.450.00\nFrom HDFC Bank A/C *1234\nTo SWIGGY\nOn 03/12/26\nRef 433712345678\nNot You?\nCall 18002586161/SMS BLOCK UPI to 7308080808',
@@ -40,6 +47,22 @@ const DEBITS = [
   ['HDFC credit card',
     'Spent Rs.1299 On HDFC Bank Card 1234 At AMAZON On 2026-12-03:14:22:10.Not You? To Block+Reissue Call 18002323232/SMS BLOCK CC 1234 to 7308080808',
     { amount: 1299, date: '2026-12-03', merchant: 'AMAZON', account: 'HDFC Card ••1234', bank: 'HDFC', ref: '' }],
+
+  ['HDFC credit card email: the shop is after "towards", not in "To check your balance"',
+    hdfcCardMail('AMAZON', '14:22:11'),
+    { amount: 1299, date: '2026-12-03', merchant: 'AMAZON', account: 'HDFC Card ••1234', bank: 'HDFC', ref: '' }],
+
+  ['HDFC credit card email through a payment gateway: "RAZ*" is not the shop',
+    hdfcCardMail('RAZ*SWIGGY', '14:22:11'),
+    { amount: 1299, date: '2026-12-03', merchant: 'SWIGGY', account: 'HDFC Card ••1234', bank: 'HDFC', ref: '' }],
+
+  ['"towards" in the small print does not beat the shop',
+    'Rs.500 spent on HDFC Bank Card 1234 at DMART on 03-12-2026. Pay in EMIs towards easy repayment.',
+    { amount: 500, date: '2026-12-03', merchant: 'DMART', account: 'HDFC Card ••1234', bank: 'HDFC', ref: '' }],
+
+  ['"To view your statement" names nobody',
+    'Rs.1299 debited from HDFC Bank Card 1234 On 2026-12-03.\nTo view your statement, open the app',
+    { amount: 1299, date: '2026-12-03', merchant: '', account: 'HDFC Card ••1234', bank: 'HDFC', ref: '' }],
 
   ['ICICI account — "debited for ... ; SWIGGY credited" is a debit',
     'ICICI Bank Acct XX123 debited for Rs 450.00 on 03-Dec-26; SWIGGY credited. UPI:433712345678. Call 18002662 for dispute. SMS BLOCK 123 to 9215676766.',
@@ -525,6 +548,23 @@ const call = async (promise) => {
   check('an unusable source becomes "api"', db.rows[1].source, 'api');
   check('the title has Indian grouping and no decimals',
     decrypt(db.pushes[1].body).title, '₹1,299 · AMAZON');
+}
+{
+  // No bank reference in either: the card, the amount and the time say it.
+  const before = db.rows.length, pushes = db.pushes.length;
+  const r = await call(post({ text: hdfcCardMail('AMAZON', '14:22:11') }, { headers: withKey }));
+  check('a card email a second after its SMS is the same payment',
+    [r.status, r.body.duplicate, db.rows.length - before], [200, true, 0]);
+  const later = await call(post({ text: hdfcCardMail('AMAZON', '14:25:40') }, { headers: withKey }));
+  check('the same amount on the same card minutes later is another payment', later.status, 201);
+  const other = await call(post({ text: hdfcCardMail('AMAZON', '14:22:10').replace('*1234*', '*9999*') }, { headers: withKey }));
+  check('…and so is the same moment on another card', other.status, 201);
+  const sip = (time, ref) => 'Rs.5000.00 debited from A/c XX1234 on 03-12-2026 ' + time + ' towards FUND HOUSE. Ref ' + ref;
+  const sips = [await call(post({ text: sip('06:10:02', '433712345111') }, { headers: withKey })),
+    await call(post({ text: sip('06:10:04', '433712345999') }, { headers: withKey }))];
+  check('two bank references are two payments, however close', sips.map((x) => x.status), [201, 201]);
+  db.rows.length = before;
+  db.pushes.length = pushes;
 }
 {
   const text = 'Rs.1,23,456.50 debited from A/c XX9999 on 03/12/26.';

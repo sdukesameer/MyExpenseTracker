@@ -13,6 +13,9 @@ A personal expense tracker you can install on your phone or desktop. Log a spend
 
 The redesign follows [unslop](https://x.com/heydamir) by Damir Sokolovsky (CC BY 4.0).
 
+**2.4.3** — HDFC credit card emails show the right shop, and the SMS and the
+email for one card payment are filed once.
+
 **2.4.2** — Names, amounts and buttons fit on the smallest phones; small links
 have finger-sized touch areas; chart buttons are named for screen readers; a
 first visit no longer reloads itself; and one slow AI reader no longer uses up

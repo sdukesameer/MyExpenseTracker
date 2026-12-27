@@ -161,8 +161,9 @@ export default async (request) => {
 
     // ---- 3. file it, once -------------------------------------------------
     // A ride paid by UPI or card is told twice, by Uber or Rapido and by the
-    // bank, with nothing in common but the payee, the amount and the day.
-    if (await hasRideTwin(rest, svc, userId, parsed)) {
+    // bank, with nothing in common but the payee, the amount and the day. A card
+    // payment is told twice by the bank, by SMS and by email.
+    if (await hasTwin(rest, svc, userId, parsed)) {
       await touch('duplicate');
       return json({ ok: true, captured: false, duplicate: true });
     }
@@ -234,12 +235,20 @@ export default async (request) => {
 
 /* ------------------------------------------------------------------------ */
 
-// Is the other half of this ride, receipt or bank alert, already filed? Only
-// the opposite kind counts, so two rides at the same fare both stay. A ride
-// paid from Uber Cash has no other half: a bank alert for that amount is a
-// top-up. If the look-up fails the payment is filed; a repeat can be dismissed.
-async function hasRideTwin(rest, svc, userId, parsed) {
-  if (!parsed.merchant || parsed.prepaid) return false;
+// The SMS and the email for one card payment carry no shared reference, and
+// their clocks can differ by a second. Two different references are two payments.
+const SAME_MOMENT_S = 5;
+const samePayment = (a, b) => a.at != null && b.at != null && Math.abs(a.at - b.at) <= SAME_MOMENT_S &&
+  Boolean(a.account) && a.account === b.account && !(a.ref && b.ref && a.ref !== b.ref);
+
+// Is this payment already filed from its other message? For a bank alert that
+// is the same card at the same moment. For a ride it is the other half, receipt
+// or bank alert, and only the opposite kind counts, so two rides at the same
+// fare both stay. A ride paid from Uber Cash has no other half: a bank alert
+// for that amount is a top-up. If the look-up fails the payment is filed; a
+// repeat can be dismissed.
+async function hasTwin(rest, svc, userId, parsed) {
+  if ((!parsed.merchant && parsed.at == null) || parsed.prepaid) return false;
   const day = (n) => new Date(Date.parse(parsed.date + 'T00:00:00Z') + n * 86400e3).toISOString().slice(0, 10);
   const mine = rest + '/captured_expenses?user_id=eq.' + encodeURIComponent(userId);
   try {
@@ -248,6 +257,7 @@ async function hasRideTwin(rest, svc, userId, parsed) {
     if (!res.ok) return false;
     const twin = (await res.json()).find((row) => {
       const other = parseBankMessage(row.raw_text);
+      if (samePayment(parsed, other)) return true;
       if (Boolean(other.receipt) === Boolean(parsed.receipt) || other.prepaid) return false;
       return parsed.receipt ? paidTo(other.merchant, parsed.payees) : paidTo(parsed.merchant, other.payees);
     });

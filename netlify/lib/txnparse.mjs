@@ -198,6 +198,15 @@ function findDate(text, now) {
   return iso ? { iso, index: m.index, end: m.index + m[0].length } : null;
 }
 
+// The moment of the payment in seconds, when the alert prints one right after
+// the date: "On 2026-12-03:14:22:10", "on *03 Dec, 2026 at 14:22:10*". Only for
+// comparing two alerts with each other, so the time zone does not matter.
+function findMoment(text, date) {
+  if (!date) return null;
+  const m = text.slice(date.end).match(/^(?::|,?\s+(?:at\s+)?)([01]\d|2[0-3]):([0-5]\d):([0-5]\d)(?!\d|\s*[ap]m\b)/i);
+  return m ? Date.parse(date.iso + 'T' + m[1] + ':' + m[2] + ':' + m[3] + 'Z') / 1000 : null;
+}
+
 const IST_DAY = new Intl.DateTimeFormat('en-GB', {
   timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit',
 });
@@ -240,6 +249,8 @@ function tidy(s) {
 function plausible(s) {
   if (!s) return false;
   if (/@|https?:|www\./i.test(s)) return false;
+  // "To check your available balance", "To view recent transactions".
+  if (/^(?:check|view|know|manage|report|dispute|block)\s+(?:your|the|this|our|recent)\b/i.test(s)) return false;
   // "support you at every step", "our best services at all times": email prose.
   if (/^(?:every step|all times|any ?time)\b/i.test(s)) return false;
   if (/^(?:your|you|the|a\/c|ac|acct|account|card|xx|\*|mob|mobile|bank|us|block|report|call|on|at|to)\b/i.test(s)) return false;
@@ -297,6 +308,11 @@ const MERCHANT_RULES = [
 
   // SBI: "trf to SWIGGY Refno 433712345678"
   (t) => [...t.matchAll(new RegExp('\\btrf\\s+to\\s+(.+?)' + STOP, 'gi'))].map((m) => m[1]),
+
+  // HDFC's card email: "Credit Card ending 1234 towards AMAZON on". Ahead of the
+  // "To ..." line below, which in that email is "To check your available
+  // balance". Other uses of "towards" come later: it is also a word in prose.
+  (t) => [...t.matchAll(new RegExp('\\bending\\s+\\S*\\d{3,}\\s+towards\\s+(.+?)' + STOP, 'gi'))].map((m) => m[1]),
 
   // HDFC's multi-line UPI alert gives the payee a line of its own: "To SWIGGY"
   (t) => [...t.matchAll(/(?:^|\n)[ \t]*to[ \t]*:?[ \t]+([^\n]+)/gi)].map((m) => m[1]),
@@ -545,7 +561,9 @@ export function parseBankMessage(text, { now = Date.now() } = {}) {
   // Emails arrive as text squeezed out of HTML: words run together where a tag
   // was ("RAILWAYwith Reference Number: 1930The balance") and bold turned into
   // asterisks ("Paid to *******1666@ybl*"). Masks (two or more) are kept.
+  // "RAZ*SWIGGY" is Swiggy, paid through Razorpay; PYU is PayU.
   const plain = raw
+    .replace(/\b(?:RAZ|PYU)\*(?=[a-z])/gi, '')
     .replace(/(\S)(with Reference Number)/gi, '$1 $2')
     .replace(/(\d)(The balance)/g, '$1 $2')
     .replace(/(?<![*xX\d])\*(?!\*|\d)|(?<=[a-z.])\*(?!\*)/gi, '');
@@ -563,6 +581,7 @@ export function parseBankMessage(text, { now = Date.now() } = {}) {
     account: findAccount(plain, bank),
     bank,
     ref: findRef(raw),
+    at: findMoment(raw, date),
   };
 }
 
