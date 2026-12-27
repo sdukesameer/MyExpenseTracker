@@ -88,7 +88,7 @@ export default function Budget() {
         <div className="rule-t grid grid-cols-2">
           {s.isCurrent ? (
             <>
-              <LedgerCell label="Per day left" value={s.perDayLeft} sub={`${s.daysLeft + 1} days incl. today`} />
+              <LedgerCell label="Per day left" value={s.perDayLeft} sub={s.daysLeft ? `${s.daysLeft + 1} days incl. today` : 'Last day'} />
               <LedgerCell
                 label="On pace for"
                 value={s.projected}
@@ -98,7 +98,7 @@ export default function Budget() {
             </>
           ) : (
             <>
-              <LedgerCell label="Daily average" value={s.dailyAverage} sub={s.elapsed ? `${s.elapsed} days` : 'Not started'} />
+              <LedgerCell label="Daily average" value={s.dailyAverage} sub={s.elapsed ? `${s.elapsed} day${s.elapsed === 1 ? '' : 's'}` : 'Not started'} />
               <LedgerCell label="Expenses" value={s.count} plain sub={compareYM(ym, currentYM()) > 0 ? 'Month ahead' : 'Month closed'} />
             </>
           )}
@@ -388,7 +388,7 @@ function AlertLevels() {
                     type="button"
                     aria-label={`Remove ${r.percent}% ${r.scope}`}
                     onClick={() => save(settings.alertRules.filter((x) => !(x.scope === r.scope && x.percent === r.percent)))}
-                    className="grid size-6 place-items-center rounded-full text-ink-3 hover:bg-bad/15 hover:text-bad"
+                    className="tap grid size-6 place-items-center rounded-full text-ink-3 hover:bg-bad/15 hover:text-bad"
                   >
                     <Trash2 className="size-3.5" />
                   </button>

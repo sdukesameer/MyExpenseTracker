@@ -44,3 +44,10 @@ Screenshots land in `tests/screenshots/`.
 
 `check(name, condition, detail)` — `detail` is printed only on failure, so put
 the actual observed value there.
+
+## Trying odd data by hand
+
+With `npx vite --mode e2e`, add `?data=worst`, `one`, `empty` or `many` to the
+address to see the app with the longest values it accepts, a single expense,
+nothing at all, or 3,000 more expenses. The choice lasts for that tab;
+`?data=demo` goes back. It lives in `mock-supabase.ts`, so it never ships.

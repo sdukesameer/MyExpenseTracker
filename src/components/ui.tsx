@@ -6,7 +6,7 @@ import { dismissToast, useToasts } from '@/lib/toast'
 import { settleConfirm, useConfirmRequest } from '@/lib/confirm'
 import { categoryIcon, ICONS } from '@/lib/categories'
 import { useAuth } from '@/lib/auth'
-import { moneyShort, money } from '@/lib/money'
+import { moneyCompact, moneyShort, money } from '@/lib/money'
 import { monthLabel, type YearMonth } from '@/lib/dates'
 
 /* ------------------------------- buttons --------------------------------- */
@@ -90,7 +90,8 @@ export function Segmented<T extends string>({
 }: {
   value: T
   onChange: (v: T) => void
-  options: { value: T; label: ReactNode }[]
+  /** `name` is what a screen reader says when the label is only an icon. */
+  options: { value: T; label: ReactNode; name?: string }[]
   className?: string
   size?: 'sm' | 'md'
 }) {
@@ -102,10 +103,12 @@ export function Segmented<T extends string>({
           type="button"
           role="radio"
           aria-checked={value === o.value}
+          aria-label={o.name}
+          title={o.name}
           onClick={() => onChange(o.value)}
           className={cn(
             'flex-1 rounded-xl font-medium whitespace-nowrap transition',
-            size === 'sm' ? 'px-3 py-1 text-xs' : 'px-3 py-2 text-sm',
+            size === 'sm' ? 'px-3 py-1 text-xs pointer-coarse:py-2' : 'px-3 py-2 text-sm',
             value === o.value ? 'bg-surface text-ink shadow-sm light:shadow-black/10' : 'text-ink-3 hover:text-ink-2',
           )}
         >
@@ -150,13 +153,15 @@ export function BudgetBar({ value, mark, className }: { value: number; mark?: nu
 
 /** One column of a passbook row. */
 export function LedgerCell({ label, value, sub, tone, plain }: { label: string; value: number; sub?: string; tone?: string; plain?: boolean }) {
-  const shown = plain ? value : moneyShort(value)
+  const full = plain ? value : moneyShort(value)
+  // Past ₹99,99,999 no phone has the width for every digit, so say ₹1.9Cr and keep the rest in the title.
+  const shown = String(full).length > 10 ? moneyCompact(value) : full
   // ₹10 lakh and up is set smaller: a figure must never lose its last digits.
   const long = String(shown).length > 9
   return (
     <div className="rule-l min-w-0 px-3 py-3 first:border-l-0 first:pl-4 md:px-5 md:first:pl-6">
       <p className="truncate text-xs text-ink-3">{label}</p>
-      <p className={cn('num mt-0.5 truncate font-medium', long ? 'text-sm max-[359px]:text-xs md:text-base' : 'text-base max-[359px]:text-sm md:text-lg', !plain && 'money', tone)}>{shown}</p>
+      <p className={cn('num mt-0.5 truncate font-medium', long ? 'text-sm max-[359px]:text-xs md:text-base' : 'text-base max-[359px]:text-sm md:text-lg', !plain && 'money', tone)} title={shown === full ? undefined : String(full)}>{shown}</p>
       {sub && <p className="truncate text-xs text-ink-3">{sub}</p>}
     </div>
   )
@@ -232,11 +237,11 @@ export function MonthNav({ value, onChange, min, max, className }: { value: Year
   }
   return (
     <div className={cn('inline-flex items-center gap-1 rounded-2xl border border-line bg-surface-2 p-1', className)}>
-      <IconButton label="Previous month" className="size-8" disabled={!!min && idx(value) <= idx(min)} onClick={() => go(-1)}>
+      <IconButton label="Previous month" className="size-8 pointer-coarse:size-10" disabled={!!min && idx(value) <= idx(min)} onClick={() => go(-1)}>
         <ChevronLeft className="size-4" />
       </IconButton>
       <span className="min-w-28 text-center text-sm font-medium">{monthLabel(value)}</span>
-      <IconButton label="Next month" className="size-8" disabled={!!max && idx(value) >= idx(max)} onClick={() => go(1)}>
+      <IconButton label="Next month" className="size-8 pointer-coarse:size-10" disabled={!!max && idx(value) >= idx(max)} onClick={() => go(1)}>
         <ChevronRight className="size-4" />
       </IconButton>
     </div>
@@ -261,6 +266,7 @@ export function Sheet({
   footer,
   size = 'md',
   dismissable = true,
+  instant = false,
 }: {
   open: boolean
   onClose: () => void
@@ -270,6 +276,8 @@ export function Sheet({
   footer?: ReactNode
   size?: 'sm' | 'md' | 'lg' | 'xl'
   dismissable?: boolean
+  /** Opened from the keyboard many times a day: no entrance on a larger screen. */
+  instant?: boolean
 }) {
   const id = useRef(++sheetSeq)
   const titleId = useId()
@@ -315,7 +323,7 @@ export function Sheet({
   const widths = { sm: 'sm:max-w-md', md: 'sm:max-w-lg', lg: 'sm:max-w-2xl', xl: 'sm:max-w-4xl' }
   return createPortal(
     <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-6" role="presentation">
-      <div className="absolute inset-0 animate-fade-in bg-black/60 backdrop-blur-sm" onClick={() => dismissable && onClose()} />
+      <div className={cn('absolute inset-0 bg-black/60 backdrop-blur-sm', instant ? 'max-sm:animate-fade-in' : 'animate-fade-in')} onClick={() => dismissable && onClose()} />
       <div
         ref={panel}
         role="dialog"
@@ -324,7 +332,8 @@ export function Sheet({
         tabIndex={-1}
         className={cn(
           'relative flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-4xl border border-line-strong bg-surface shadow-2xl outline-none',
-          'animate-sheet sm:animate-pop sm:rounded-4xl',
+          'max-sm:animate-sheet sm:rounded-4xl',
+          !instant && 'sm:animate-pop',
           widths[size],
         )}
       >

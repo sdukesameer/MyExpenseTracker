@@ -109,9 +109,9 @@ function MonthView({ ym, onPickMonth, min }: { ym: YearMonth; onPickMonth: (ym: 
       )}
 
       {/* KPI tiles */}
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(max(8rem,40%),1fr))] gap-3 lg:grid-cols-4">
         <Kpi
-          label={`Spent in ${name}`}
+          label={`Spent in ${name.slice(0, 3)}`}
           value={m.total}
           accent
           foot={
@@ -147,7 +147,7 @@ function MonthView({ ym, onPickMonth, min }: { ym: YearMonth; onPickMonth: (ym: 
                 size={196}
                 center={
                   <div>
-                    <p className="text-xs text-ink-3">{whole.byType.length} categories</p>
+                    <p className="text-xs text-ink-3">{whole.byType.length === 1 ? '1 category' : `${whole.byType.length} categories`}</p>
                     <p className="money num font-display text-xl font-medium">{moneyShort(whole.total)}</p>
                   </div>
                 }
@@ -162,7 +162,7 @@ function MonthView({ ym, onPickMonth, min }: { ym: YearMonth; onPickMonth: (ym: 
                     >
                       <span className="size-2.5 shrink-0 rounded-full" style={{ background: color(t.type) }} />
                       <span className="min-w-0 flex-1 truncate">{t.type}</span>
-                      <span className="text-xs text-ink-3">{((t.amount / whole.total) * 100).toFixed(0)}%</span>
+                      <span className="text-xs text-ink-3">{t.amount / whole.total < 0.005 ? '<1' : ((t.amount / whole.total) * 100).toFixed(0)}%</span>
                       <Money value={t.amount} className="min-w-20 shrink-0 text-right font-medium" />
                     </button>
                   </li>
@@ -294,7 +294,7 @@ function MonthView({ ym, onPickMonth, min }: { ym: YearMonth; onPickMonth: (ym: 
                     <CategoryIcon name={e.type} size="sm" />
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-sm font-medium">{e.note || e.type}</span>
-                      <span className="block text-xs text-ink-3">
+                      <span className="block text-xs wrap-anywhere text-ink-3">
                         {e.type} · {formatDate(e.date)}
                       </span>
                     </span>
@@ -389,7 +389,7 @@ function Explorer() {
           thickness={30}
           center={
             <div>
-              <p className="text-xs text-ink-3">{list.length} expenses</p>
+              <p className="text-xs text-ink-3">{list.length === 1 ? '1 expense' : `${list.length} expenses`}</p>
               <p className="money num font-display text-2xl font-medium">{moneyShort(total)}</p>
             </div>
           }
@@ -458,18 +458,18 @@ function Explorer() {
           onChange={setKind}
           size="sm"
           options={[
-            { value: 'donut', label: <PieChart className="size-4" aria-label="Doughnut" /> },
-            { value: 'bars', label: <BarChart3 className="size-4" aria-label="Bars" /> },
-            { value: 'hbars', label: <Rows3 className="size-4" aria-label="Horizontal bars" /> },
-            { value: 'line', label: <LineIcon className="size-4" aria-label="Running total" /> },
-            { value: 'bubble', label: <CircleDot className="size-4" aria-label="Bubbles" /> },
+            { value: 'donut', label: <PieChart className="size-4" />, name: 'Doughnut' },
+            { value: 'bars', label: <BarChart3 className="size-4" />, name: 'Bars' },
+            { value: 'hbars', label: <Rows3 className="size-4" />, name: 'Horizontal bars' },
+            { value: 'line', label: <LineIcon className="size-4" />, name: 'Running total' },
+            { value: 'bubble', label: <CircleDot className="size-4" />, name: 'Bubbles' },
           ]}
         />
       </div>
       <div className="mt-4">{chart}</div>
       {list.length > 0 && (
         <p className="mt-4 text-right text-sm">
-          <Link to="/activity" className="inline-flex items-center gap-1 font-medium text-brand-ink hover:underline">
+          <Link to="/activity" className="tap inline-flex items-center gap-1 font-medium text-brand-ink hover:underline">
             <Receipt className="size-4" /> See the expenses in Activity
           </Link>
         </p>

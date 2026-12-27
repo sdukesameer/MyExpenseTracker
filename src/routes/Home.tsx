@@ -55,7 +55,7 @@ function MonthHero() {
 
   const days = s.elapsed + s.daysLeft
   return (
-    <section className="passbook animate-rise" style={{ animationDelay: '60ms' }}>
+    <section className="passbook animate-rise" style={{ animationDelay: '20ms' }}>
       <div className="p-4 sm:p-5 md:p-6">
         <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
           <div className="min-w-0">
@@ -92,7 +92,7 @@ function MonthHero() {
       </div>
 
       {s.budget.set ? (
-        <div className="rule-t grid grid-cols-3">
+        <div className="rule-t grid grid-cols-[repeat(auto-fit,minmax(5.5rem,1fr))]">
           <LedgerCell label={s.remaining >= 0 ? 'Left' : 'Over by'} value={Math.abs(s.remaining)} tone={s.remaining < 0 ? 'text-bad' : undefined} />
           <LedgerCell label="Per day left" value={s.perDayLeft} />
           <LedgerCell label="On pace for" value={s.projected} tone={s.projected > s.budget.total ? 'text-warn' : undefined} />
@@ -137,10 +137,10 @@ function Recent() {
   }, [expenses])
 
   return (
-    <section className="card card-pad animate-rise" style={{ animationDelay: '120ms' }}>
+    <section className="card card-pad animate-rise" style={{ animationDelay: '60ms' }}>
       <SectionTitle
         action={
-          <Link to="/activity" className="inline-flex items-center gap-1 text-sm font-medium text-brand-ink hover:underline">
+          <Link to="/activity" className="tap inline-flex items-center gap-1 text-sm font-medium text-brand-ink hover:underline">
             See all <ArrowRight className="size-4" />
           </Link>
         }
@@ -190,7 +190,7 @@ function WeekStrip() {
   const max = Math.max(1, ...days.map((d) => d.total))
   const week = days.reduce((a, d) => a + d.total, 0)
   return (
-    <section className="card card-pad animate-rise" style={{ animationDelay: '160ms' }}>
+    <section className="card card-pad animate-rise" style={{ animationDelay: '80ms' }}>
       <SectionTitle action={<Money value={week} className="text-sm font-medium text-ink-2" />}>Last 7 days</SectionTitle>
       <div className="flex h-32 items-end gap-2">
         {days.map((d) => (
@@ -212,10 +212,10 @@ function WhereItWent() {
   const { status: s } = useMonthStatus()
   const top = s.byType.slice(0, 6)
   return (
-    <section className="card card-pad animate-rise" style={{ animationDelay: '200ms' }}>
+    <section className="card card-pad animate-rise" style={{ animationDelay: '100ms' }}>
       <SectionTitle
         action={
-          <Link to="/insights" className="inline-flex items-center gap-1 text-sm font-medium text-brand-ink hover:underline">
+          <Link to="/insights" className="tap inline-flex items-center gap-1 text-sm font-medium text-brand-ink hover:underline">
             Insights <ArrowRight className="size-4" />
           </Link>
         }

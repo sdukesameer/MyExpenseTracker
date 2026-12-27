@@ -102,7 +102,7 @@ export function RecurringDue() {
           <Repeat className="size-4.5" />
         </span>
         <div className="min-w-0 flex-1">
-          <h2 className="truncate font-medium">{due.length === 1 ? '1 recurring is due' : `${due.length} recurring are due`}</h2>
+          <h2 className="font-medium">{due.length === 1 ? '1 recurring is due' : `${due.length} recurring are due`}</h2>
           <p className="text-sm text-ink-3">
             <Money value={total} /> · add what you paid, skip the rest
           </p>
@@ -118,13 +118,16 @@ export function RecurringDue() {
           <div key={rule.id} className="flex items-center gap-3 rounded-2xl px-1 py-2">
             <CategoryIcon name={rule.type} />
             <div className="min-w-0 flex-1">
-              <p className="truncate font-medium">{rule.note}</p>
-              <p className="truncate text-xs text-ink-3">
+              <p className="line-clamp-2 font-medium wrap-anywhere">{rule.note}</p>
+              <p className="line-clamp-2 text-xs text-ink-3">
+                <span className="sm:hidden">
+                  <Money value={rule.amount} className="text-sm font-medium text-ink" /> ·{' '}
+                </span>
                 {rule.type} · {formatDate(recurringDateFor(rule, today.year, today.month), { short: true })}
                 {settings.trackBilling && rule.billed ? ' · billed' : ''}
               </p>
             </div>
-            <Money value={rule.amount} className="font-medium" />
+            <Money value={rule.amount} className="font-medium max-sm:hidden" />
             <IconButton label={`Skip ${rule.note} this month`} disabled={busy !== null} onClick={() => skip(rule)} className="size-9">
               <SkipForward className="size-4" />
             </IconButton>

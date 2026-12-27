@@ -60,6 +60,7 @@ export function initPwa() {
   })
 
   if (!import.meta.env.PROD || !('serviceWorker' in navigator)) return
+  let controlled = !!navigator.serviceWorker.controller
   window.addEventListener('load', async () => {
     try {
       const reg = await navigator.serviceWorker.register('/sw.js', { scope: '/' })
@@ -81,6 +82,12 @@ export function initPwa() {
       setInterval(() => reg.update().catch(() => undefined), 60 * 60 * 1000)
       let reloading = false
       navigator.serviceWorker.addEventListener('controllerchange', () => {
+        // The first worker taking over a first visit changes nothing on the page;
+        // reloading would only throw away what is being typed.
+        if (!controlled) {
+          controlled = true
+          return
+        }
         if (reloading) return
         reloading = true
         window.location.reload()

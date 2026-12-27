@@ -13,6 +13,11 @@ A personal expense tracker you can install on your phone or desktop. Log a spend
 
 The redesign follows [unslop](https://x.com/heydamir) by Damir Sokolovsky (CC BY 4.0).
 
+**2.4.2** — Names, amounts and buttons fit on the smallest phones; small links
+have finger-sized touch areas; chart buttons are named for screen readers; a
+first visit no longer reloads itself; and one slow AI reader no longer uses up
+the time the others need to read a receipt.
+
 ## 🆕 What's new in 2.1
 
 - **Your photo** in *Settings → Profile*. It is cropped and shrunk on your device, then synced with your settings, so there is no storage bucket to set up.
@@ -296,10 +301,11 @@ That alone took a scan from 13–21 seconds (occasionally 68) to **under three**
 - **"No credits" is not a rate limit.** OpenAI returns both as 429. Waiting
   sixty seconds does not add money to an account, so the two are told apart —
   one cools for a minute, the other for an hour and says what is wrong.
-- **Netlify kills a synchronous function at 10s**, and that is *not*
+- **Netlify stops a synchronous function at 60s**, and that is *not*
   configurable from `netlify.toml` — a `timeout` key there is a parse error
-  that fails the build. The chain keeps a 9s budget instead, enforced per
-  attempt rather than only between them.
+  that fails the build. The chain keeps a 24s budget, because somebody is
+  waiting, enforced per attempt rather than only between them. If the function
+  is stopped anyway, the app asks for text recognition instead of giving up.
 - **Scale screenshots by width, not longest side.** A 714×2576 receipt fitted
   to 1600 on its longest side comes out 443px wide, throwing away the
   dimension the text lives in and keeping the one that does not matter.
@@ -740,7 +746,7 @@ never delivered to a browser.
 | `GEMINI_MODEL`, `GROQ_MODEL`, … | Pinning a model | Each provider discovers its own, newest first. Set one only to override that. |
 | `SCAN_MAX_IMAGES` | Screenshots per scan | Defaults to 5. |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | Push notifications (capture alerts and reminders) | No push; the Notifications section says so. Generate once with `node scripts/vapid-keys.mjs`. |
-| `SCAN_TIME_BUDGET_MS` | How long the chain may take | Defaults to 24000, just under Netlify's 26s ceiling. |
+| `SCAN_TIME_BUDGET_MS` | How long the chain may take | Defaults to 24000. Netlify's own ceiling is 60s. |
 
 Providers are tried **in that order** and the first that answers wins. A 429
 puts that provider on a cooldown; "no credits remaining" is told apart from a

@@ -185,15 +185,18 @@ export async function readReceipt(files: File[], onStatus?: (s: string) => void)
     return { kind: 'unconfigured' }
   }
   let body = await res.json().catch(() => ({}))
-  if (!res.ok && body.fallback && body.ocr) {
+  // A gateway error with no message of ours: the function was stopped mid-read.
+  const stopped = (res.status === 502 || res.status === 504) && !body.error
+  if (!res.ok && ((body.fallback && body.ocr) || stopped)) {
     onStatus?.('The AI readers are busy — trying text recognition')
     const modelTried: Tried[] = Array.isArray(body.tried) ? body.tried : []
     const ocrRes = await ask('ocr')
-    const ocrBody = await ocrRes.json().catch(() => ({}))
+    const ocrBody: typeof body = await ocrRes.json().catch(() => ({}))
     if (ocrRes.ok) {
       res = ocrRes
       body = ocrBody
-    } else body = { ...body, tried: [...modelTried, ...(Array.isArray(ocrBody.tried) ? ocrBody.tried : [])] }
+    } else if (stopped && !ocrBody.fallback) throw new Error(ocrBody.error || 'The reader took too long — try again')
+    else body = { ...ocrBody, ...body, fallback: true, tried: [...modelTried, ...(Array.isArray(ocrBody.tried) ? ocrBody.tried : [])] }
   }
   if (!res.ok) {
     if (body.fallback) return { kind: 'busy', message: body.error || 'The reader could not be used just now', tried: Array.isArray(body.tried) ? body.tried : [], retryInMs: Number(body.retryInMs) || 0 }

@@ -107,10 +107,10 @@ export function RecurringSuggestions({ limit = 10 }: { limit?: number }) {
             </div>
           </div>
           <div className="mt-3 flex gap-2">
-            <Button size="sm" variant="secondary" className="flex-1" onClick={() => saveSettings({ ignoredRecurring: [...settings.ignoredRecurring, s.key] })}>
+            <Button size="sm" variant="secondary" className="flex-auto" onClick={() => saveSettings({ ignoredRecurring: [...settings.ignoredRecurring, s.key] })}>
               No thanks
             </Button>
-            <Button size="sm" variant="soft" className="flex-1" loading={busy === s.key} onClick={() => accept(s)}>
+            <Button size="sm" variant="soft" className="flex-auto" loading={busy === s.key} onClick={() => accept(s)}>
               Make it recurring
             </Button>
           </div>

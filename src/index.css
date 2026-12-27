@@ -38,10 +38,10 @@
   --radius-4xl: 20px;
 
   --ease-standard: cubic-bezier(0.22, 1, 0.36, 1);
-  --animate-fade-in: fade-in 0.35s var(--ease-standard) both;
-  --animate-rise: rise 0.5s var(--ease-standard) both;
-  --animate-pop: pop 0.3s var(--ease-standard) both;
-  --animate-sheet: sheet 0.42s var(--ease-standard) both;
+  --animate-fade-in: fade-in 0.2s var(--ease-standard) both;
+  --animate-rise: rise 0.28s var(--ease-standard) both;
+  --animate-pop: pop 0.2s var(--ease-standard) both;
+  --animate-sheet: sheet 0.32s var(--ease-standard) both;
   --animate-pulse-ring: pulse-ring 1.4s ease-out infinite;
 
   @keyframes fade-in {
@@ -186,6 +186,17 @@
   }
   .chip-on {
     @apply border-brand/50 bg-brand/15 text-brand-ink;
+  }
+  /* A small text button keeps its size and gets a finger-sized area around it. */
+  .tap {
+    position: relative;
+  }
+  @media (pointer: coarse) {
+    .tap::after {
+      content: '';
+      position: absolute;
+      inset: -12px -8px;
+    }
   }
   .rail {
     @apply flex gap-2 overflow-x-auto;

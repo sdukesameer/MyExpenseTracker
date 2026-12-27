@@ -95,7 +95,60 @@ function mulberry32(a: number) {
   }
 }
 
-const state = seed()
+/* Which data to show: ?data=worst | empty | one | many. Kept for the tab, so moving
+   between pages does not lose it. Values are the longest the app itself accepts. */
+const variant = (() => {
+  try {
+    const asked = new URLSearchParams(location.search).get('data')
+    if (asked) sessionStorage.setItem('mock:data', asked)
+    return sessionStorage.getItem('mock:data') ?? 'demo'
+  } catch {
+    return 'demo'
+  }
+})()
+
+function vary(s: Record<string, Row[]>) {
+  const today = iso(NOW)
+  const ym = today.slice(0, 7)
+  const base = { user_id: USER.id, billed: false, created_at: `${today}T10:00:00Z`, updated_at: `${today}T10:00:00Z` }
+  if (variant === 'empty') {
+    for (const t of ['expenses', 'user_budgets', 'recurring_expenses', 'captured_expenses', 'capture_keys', 'expense_types']) s[t] = []
+  }
+  if (variant === 'one') {
+    s.expenses = [{ id: 1, ...base, amount: 1, type: 'Food', note: '', date: today }]
+    s.captured_expenses = s.captured_expenses.slice(0, 1)
+    s.recurring_expenses = s.recurring_expenses.slice(0, 1)
+  }
+  if (variant === 'many') {
+    const more = Array.from({ length: 3000 }, (_, i) => ({ ...s.expenses[i % s.expenses.length], id: 100_000 + i }))
+    s.expenses = [...s.expenses, ...more]
+  }
+  if (variant === 'worst') {
+    const long = 'Benachrichtigungseinstellungen-Versicherung' // one unbreakable word
+    const names = [long.slice(0, 40), 'Senior citizens medical and home nursing', '식비와 생활용품 그리고 교통비', 'نور الهدى عبد الرحمن', 'X', '🧑🏽‍💻 Side project']
+    s.expense_types.push(...names.map((name, i) => ({ id: 900 + i, user_id: USER.id, name })))
+    const notes = [
+      'https://example.com/workspaces/acme/projects/q3-launch/docs/9f8e7d6c5b4a?tab=comments&filter=unresolved',
+      'Paid for ' + 'groceries, vegetables, milk and the monthly cleaning supplies, '.repeat(7).slice(0, 480),
+      '<script>alert(1)</script> &amp; **bold**',
+      'Đặng Thị Ngọc Hân',
+      '',
+      'IMG_20250914_183022_HDR_portrait_edited_edited_final_v12.HEIC',
+    ]
+    names.forEach((type, i) => s.expenses.push({ id: 90_000 + i, ...base, amount: [1_000_000, 999_999.99, 0.01, 123_456.78, 1, 987_654.32][i], type, note: notes[i], date: today, billed: i % 2 === 0 }))
+    s.user_budgets = [{ id: 1, user_id: USER.id, budget_year: Number(ym.slice(0, 4)), budget_month: Number(ym.slice(5)), monthly_billed_budget: 1, monthly_unbilled_budget: 99_999_999.99 }]
+    s.recurring_expenses.push({ id: 9, user_id: USER.id, amount: 1_000_000, type: names[0], note: notes[1], billed: true, day_of_month: 31, active: true, last_added_year: null, last_added_month: null })
+    Object.assign(s.captured_expenses[0], { amount: 999_999.99, merchant: 'BARTHOLOMEWFITZGERALDNORTHWINDINDUSTRIESHOLDINGSPRIVATELTD', account: 'Jammu and Kashmir Grameen Bank Card ••4321', raw_text: notes[0] + ' ' + notes[1] })
+    Object.assign(s.captured_expenses[1], { amount: 0.01, merchant: 'J' })
+    s.user_profiles[0].full_name = 'Aleksandra Wiśniewska-Kowalczyk Montgomery de la Cruz III'
+    USER.user_metadata.display_name = s.user_profiles[0].full_name
+    s.user_profiles.push({ user_id: 'u2', email: 'bartholomew.fitzgerald@northwind-industries-holdings.example.com', full_name: 'Seán O\'Brien-Ó Súilleabháin', is_admin: false, requires_password_reset: true, settings: {}, created_at: '2026-01-01T00:00:00Z' }, { user_id: 'u3', email: 'a@b.test', full_name: null, is_admin: false, requires_password_reset: false, settings: {}, created_at: '2026-01-01T00:00:00Z' })
+    s.banned_emails.push({ email: 'bartholomew.fitzgerald@northwind-industries-holdings.example.com', reason: notes[0], created_at: `${today}T10:00:00Z` })
+  }
+  return s
+}
+
+const state = vary(seed())
 ;(globalThis as any).__mockState = state
 let nextId = 10_000
 let signedIn = (() => {

@@ -64,14 +64,14 @@ export function QuickAddBar() {
   }
 
   return (
-    <section className="card card-pad animate-rise" style={{ animationDelay: '90ms' }} aria-label="Quick add">
+    <section className="card card-pad animate-rise" style={{ animationDelay: '40ms' }} aria-label="Quick add">
       <form onSubmit={submit} className="flex items-center gap-2">
         <div className="flex min-w-0 flex-1 items-center gap-2 rounded-2xl border border-line bg-surface-2 pl-4 transition focus-within:border-brand/60 focus-within:ring-4 focus-within:ring-brand/15">
           <PencilLine className="size-4 shrink-0 text-ink-3" />
           <input
             ref={input}
             aria-label="Quick add"
-            placeholder="450 lunch swiggy"
+            placeholder="450 lunch"
             autoComplete="off"
             enterKeyHint="send"
             value={text}

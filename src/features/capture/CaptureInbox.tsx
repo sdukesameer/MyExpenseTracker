@@ -148,6 +148,9 @@ export function CaptureInbox() {
   )
 }
 
+/** Enough of a long note to recognise it by. */
+const clip = (s: string) => (s.length > 60 ? `${s.slice(0, 60).trimEnd()}…` : s)
+
 function CaptureItem({ capture, guess, match, focused, onFile }: { capture: CapturedRow; guess: CaptureMemory; match: Expense | null; focused: boolean; onFile: () => void }) {
   const [raw, setRaw] = useState(false)
   const [naming, setNaming] = useState<string | null>(null)
@@ -206,11 +209,11 @@ function CaptureItem({ capture, guess, match, focused, onFile }: { capture: Capt
           </span>
         )}
         <div className="min-w-0 flex-1">
-          <p className="truncate font-medium">
+          <p className="line-clamp-2 font-medium wrap-anywhere">
             <Money value={capture.amount} /> · {title}
           </p>
-          <p className="truncate text-xs text-ink-3">{meta}</p>
-          <p className={cn('mt-0.5 text-xs text-ink-2', !isCardBill(title) && 'truncate')}>
+          <p className="line-clamp-2 text-xs text-ink-3">{meta}</p>
+          <p className={cn('mt-0.5 text-xs text-ink-2', !isCardBill(title) && 'line-clamp-2 wrap-anywhere')}>
             {isCardBill(title) ? (
               'If you log that card’s purchases, tap ✕ — this would count them twice'
             ) : guess.note || guess.type ? (
@@ -255,21 +258,21 @@ function CaptureItem({ capture, guess, match, focused, onFile }: { capture: Capt
         <div className="mt-3 flex items-center gap-2 rounded-2xl border border-info/25 bg-info/8 px-3 py-2 text-xs">
           <Link2 className="size-4 shrink-0 text-info" />
           <span className="min-w-0 flex-1 wrap-anywhere text-ink-2">
-            Already logged? “{match.note || match.type}” <span className="money">{money(match.amount)}</span> on {formatDate(match.date)}
+            Already logged? “{clip(match.note || match.type)}” <span className="money">{money(match.amount)}</span> on {formatDate(match.date)}
           </span>
-          <button type="button" onClick={() => linkCapture(capture, match)} className="shrink-0 rounded-xl bg-info/15 px-3 py-1 font-medium text-info hover:bg-info/25">
+          <button type="button" onClick={() => linkCapture(capture, match)} className="tap shrink-0 rounded-xl bg-info/15 px-3 py-1 font-medium text-info hover:bg-info/25">
             Same one
           </button>
         </div>
       )}
       <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1">
         {naming === null && (
-          <button type="button" onClick={() => setNaming(title === 'Payment' ? '' : title)} className={cn('inline-flex items-center gap-1 text-xs font-medium hover:text-ink-2', capture.merchant ? 'text-ink-3' : 'text-brand-ink')}>
+          <button type="button" onClick={() => setNaming(title === 'Payment' ? '' : title)} className={cn('tap inline-flex items-center gap-1 text-xs font-medium hover:text-ink-2', capture.merchant ? 'text-ink-3' : 'text-brand-ink')}>
             <Pencil className="size-3.5" /> {capture.merchant ? 'Rename the shop' : 'Name the shop'}
           </button>
         )}
         {capture.raw_text && (
-          <button type="button" onClick={() => setRaw(!raw)} className="inline-flex items-center gap-1 text-xs font-medium text-ink-3 hover:text-ink-2" aria-expanded={raw}>
+          <button type="button" onClick={() => setRaw(!raw)} className="tap inline-flex items-center gap-1 text-xs font-medium text-ink-3 hover:text-ink-2" aria-expanded={raw}>
             <MessageSquareText className="size-3.5" /> {raw ? 'Hide the message' : 'The message'}
           </button>
         )}

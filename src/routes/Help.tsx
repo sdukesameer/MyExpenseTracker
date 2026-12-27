@@ -396,7 +396,7 @@ function SiteSetup() {
                     <button
                       type="button"
                       aria-label="Copy"
-                      className="shrink-0 text-ink-3 hover:text-ink"
+                      className="tap shrink-0 text-ink-3 hover:text-ink"
                       onClick={() => navigator.clipboard?.writeText(c.fix).then(() => toast('Copied', 'success'), () => undefined)}
                     >
                       <Copy className="size-4" />

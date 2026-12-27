@@ -1,7 +1,7 @@
 {
   "name": "expense-tracker",
   "private": true,
-  "version": "2.4.1",
+  "version": "2.4.2",
   "type": "module",
   "description": "Installable, offline-capable personal expense tracker: quick add, voice, receipt scanning, bank-alert auto-capture, budgets, insights and push reminders.",
   "scripts": {
@@ -12,7 +12,7 @@
     "build:e2e": "vite build --mode e2e --outDir dist-e2e",
     "preview": "vite preview",
     "typecheck": "tsc -b --noEmit",
-    "test": "vitest run && node tests/capture.test.mjs && node tests/webpush.test.mjs && node tests/receipttext.test.mjs && node tests/reminders.test.mjs",
+    "test": "vitest run && node tests/capture.test.mjs && node tests/webpush.test.mjs && node tests/receipttext.test.mjs && node tests/reminders.test.mjs && node tests/scan.test.mjs",
     "test:e2e": "npm run build:e2e && node tests/e2e.mjs",
     "test:watch": "vitest",
     "lint": "eslint src"

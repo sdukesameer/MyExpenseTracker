@@ -98,7 +98,7 @@ function Palette() {
   const firstExpense = shownActions.length
 
   return (
-    <Sheet open onClose={closeSearch} size="lg" dismissable>
+    <Sheet open onClose={closeSearch} size="lg" dismissable instant>
       <div className="sticky top-0 z-10 -mx-5 -mt-1 border-b border-line bg-surface px-5 pb-3">
         <label className="relative block">
           <Search className="pointer-events-none absolute top-1/2 left-3.5 size-5 -translate-y-1/2 text-ink-3" />

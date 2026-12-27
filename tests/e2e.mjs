@@ -125,6 +125,18 @@ await step('sign in', async () => {
   await ctx.close()
 })
 
+/* 1b. The offline worker taking over a first visit must not reload what is being typed -- */
+await step('first visit', async () => {
+  const { page, ctx } = await newPage()
+  await page.goto(BASE + '/', { waitUntil: 'load' })
+  await page.evaluate(() => (window.__same = true))
+  for (let i = 0; i < 40 && !(await page.evaluate(() => !!navigator.serviceWorker.controller).catch(() => false)); i++) await sleep(100)
+  await sleep(700)
+  const seen = await page.evaluate(() => ({ same: window.__same === true, worker: !!navigator.serviceWorker.controller }))
+  check('a first visit is not reloaded under you', seen.same && seen.worker, JSON.stringify(seen))
+  await ctx.close()
+})
+
 /* 2. Home, quick add, XSS ---------------------------------------------------- */
 await step('home + quick add', async () => {
   const { page, ctx } = await newPage()
@@ -308,7 +320,7 @@ await step('insights overlap', async () => {
     await page.setViewport({ width, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true })
     await sleep(500)
     for (const kind of ['Doughnut', 'Bars', 'Horizontal bars', 'Running total', 'Bubbles']) {
-      await page.evaluate((k) => document.querySelector(`[role=radio] [aria-label="${k}"]`).closest('button').click(), kind)
+      await page.evaluate((k) => document.querySelector(`[role=radio][aria-label="${k}"]`).click(), kind)
       await sleep(120)
       const bad = await page.evaluate(() => {
         const out = []
@@ -334,6 +346,41 @@ await step('insights overlap', async () => {
   }
   await ctx.close()
 })
+
+/* 4e. The longest and strangest data the app accepts, and none at all, on a small phone */
+for (const data of ['worst', 'one', 'empty']) {
+  await step(`${data} data`, async () => {
+    // Pinned to the last day of a month, where "1 days left" would show.
+    const { page, ctx } = await newPage({ mobile: true, now: '2026-08-31T08:00:00Z' })
+    await page.evaluateOnNewDocument((d) => sessionStorage.setItem('mock:data', d), data)
+    await page.setViewport({ width: 320, height: 700, deviceScaleFactor: 2, isMobile: true, hasTouch: true })
+    await signIn(page)
+    for (const r of ROUTES) {
+      await page.goto(BASE + r, { waitUntil: 'networkidle0' })
+      await sleep(400)
+      const bad = await page.evaluate(() => {
+        const out = []
+        if (document.documentElement.scrollWidth > screen.width + 1) out.push(`scrolls sideways: ${document.documentElement.scrollWidth}px`)
+        const words = document.body.innerText
+        const odd = words.match(/NaN|undefined|Infinity|\[object/) ?? words.match(/(?<![\d,.])1 (categories|expenses|payments|days|people|months)\b/)
+        if (odd) out.push(`reads "${odd[0]}"`)
+        for (const e of document.querySelectorAll('button, a[href]'))
+          if (e.offsetParent && !(e.getAttribute('aria-label') || e.textContent.trim())) out.push(`unnamed ${e.tagName}: ${e.className.slice(0, 40)}`)
+        // A label too tall for its button (.tap has an invisible touch area that would count).
+        for (const b of document.querySelectorAll('button:not(.tap)')) if (b.offsetParent && b.scrollHeight > b.clientHeight + 2 && b.clientHeight < 60) out.push(`spills out of its button: ${b.textContent.slice(0, 30)}`)
+        return out
+      })
+      check(`${r} holds up with ${data} data`, !bad.length, bad.slice(0, 4).join(' | '))
+    }
+    if (data === 'one') {
+      await page.goto(BASE, { waitUntil: 'networkidle0' })
+      const cut = await page.$$eval('main li p', (els) => els.filter((e) => /SWIGGY/.test(e.textContent) && e.scrollWidth > e.clientWidth + 1).length)
+      check('a shop name is not cut off at 320px', !cut)
+    }
+    check(`no errors with ${data} data`, !page.errors.length, page.errors.slice(0, 3).join(' | '))
+    await ctx.close()
+  })
+}
 
 /* 5. The clock: 19:00 IST on the 31st, seen from a device in Los Angeles --------- */
 await step('IST month edge', async () => {

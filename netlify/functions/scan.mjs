@@ -23,7 +23,7 @@
 //
 //  LAST RESORT — OCR.space (OCR_SPACE_API_KEY, free tier). When every vision
 //  model has failed, the app asks again with { engine: 'ocr' } — a request of
-//  its own, so it gets the full 10s rather than whatever the models left.
+//  its own, so it gets a full time budget rather than whatever the models left.
 //  OCR.space answers with text, not rows; netlify/lib/receipttext.mjs turns
 //  it into rows. It is character recognition, with the weaknesses described
 //  above, so the app labels the result "check every price" and, for a bank-
@@ -38,21 +38,19 @@ import { receiptTextToRows } from '../lib/receipttext.mjs';
 
 const MAX_IMAGES = Number(process.env.SCAN_MAX_IMAGES) || 5;
 
-// Netlify kills a synchronous function at 26s (10s unless netlify.toml raises
-// it). Walking a congested provider's model list can take longer than that, so
-// the chain stops starting new attempts once the budget is nearly spent and
-// returns a "busy, try again" the client can act on — a timeout kills the
-// request and the client gets nothing to explain.
+// Netlify stops a synchronous function at 60s. Walking a congested provider's
+// model list can take longer than that, so the chain stops starting new
+// attempts once this budget is spent and returns a "busy, try again" the
+// client can act on; a function that is stopped returns nothing to explain.
 //
-// A synchronous Netlify function is killed at 10s, and that is not
-// configurable from netlify.toml. It is enough: a model that is not
-// overloaded answers this prompt in about three seconds. What used to eat the
-// clock was walking 503s from the newest model down, which lastGood below
-// fixes by going straight back to whatever last worked.
-//
-// ponytail: if a chain of fast failures ever genuinely needs more than 9s,
-// the fix is a background function plus polling, not a bigger number here.
-const TIME_BUDGET_MS = Number(process.env.SCAN_TIME_BUDGET_MS) || 9000;
+// Well under 60s because somebody is holding a phone and waiting. A model that
+// is not overloaded answers in about three seconds, so this leaves room for
+// several readers before the app falls back to plain text recognition, which
+// is the weakest of them.
+const TIME_BUDGET_MS = Number(process.env.SCAN_TIME_BUDGET_MS) || 24000;
+// One reader that accepts the picture and never answers must not use up the
+// time the others would have had.
+const ATTEMPT_MS = Number(process.env.SCAN_ATTEMPT_MS) || 9000;
 const MAX_BYTES = 5 * 1024 * 1024;       // per image, after the client shrinks it
 const DEFAULT_COOLDOWN_MS = 60 * 1000;
 const MODEL_CACHE_MS = 6 * 60 * 60 * 1000;
@@ -714,7 +712,7 @@ export default async (request) => {
       const left = deadline - Date.now();
       if (left <= 0) { ranOut = true; break; }
       try {
-        const rows = toRows(await withDeadline(provider.send(key, model, images), left));
+        const rows = toRows(await withDeadline(provider.send(key, model, images), Math.min(left, ATTEMPT_MS)));
         // Nothing found is not an answer worth keeping: let the next reader
         // have a go before telling somebody their receipt has no items in it.
         if (!rows.length) { lastError = 'found nothing in those images'; continue; }
@@ -723,7 +721,8 @@ export default async (request) => {
       } catch (err) {
         lastError = err.message || String(err);
         if (err instanceof Refusal) {
-          if (err.status === 408) { ranOut = true; break; }
+          // Slow, with time left on the clock: on to the next provider.
+          if (err.status === 408) { ranOut = Date.now() >= deadline; break; }
           // A retired or misspelt name: try the next model, same provider.
           if (err.status === 404 || err.status === 400) continue;
           // 503 is one model buckling under demand, not the key running out:

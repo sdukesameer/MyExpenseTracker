@@ -113,7 +113,7 @@ export function Shell() {
       {/* ---------- desktop sidebar ---------- */}
       <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col border-r border-line bg-bg-2/60 px-4 py-5 md:flex">
         <NavLink to="/" className="mb-6 flex items-center gap-3 px-2">
-          <Logo className="size-9" />
+          <Logo className="size-9 shrink-0" />
           <span className="font-display text-lg font-medium">Expenses</span>
         </NavLink>
         <button
@@ -161,7 +161,7 @@ export function Shell() {
                 <h1 className="truncate text-lg font-medium">{title}</h1>
               ) : (
                 <>
-                  <Logo className="size-8" />
+                  <Logo className="size-8 shrink-0" />
                   <span className="font-display text-base font-medium">Expenses</span>
                 </>
               )}

@@ -1,5 +1,7 @@
-import { describe, expect, it } from 'vitest'
-import { keptRows, mergeRows, parseRupeesField, scanSummary, toPaise, type ScanRow } from './scan'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { keptRows, mergeRows, parseRupeesField, readReceipt, scanSummary, toPaise, type ScanRow } from './scan'
+
+vi.mock('@/lib/supabase', () => ({ supabase: { auth: { getSession: async () => ({ data: { session: null } }) } } }))
 
 const row = (name: string, qty: number, totalPaise: number, on = true): ScanRow => ({ name, qty, totalPaise, kind: 'item', on })
 
@@ -25,5 +27,25 @@ describe('scan helpers', () => {
     const m = mergeRows([row('Milk', 1, 3000)], [row('milk', 1, 3000), row('Eggs', 1, 7000)])
     expect(m.added).toBe(1)
     expect(m.rows.map((r) => r.name)).toEqual(['Milk', 'Eggs'])
+  })
+})
+
+describe('when the server stops the scan mid-read', () => {
+  afterEach(() => vi.unstubAllGlobals())
+  const answer = (status: number, body: unknown) => new Response(typeof body === 'string' ? body : JSON.stringify(body), { status })
+
+  it('asks for text recognition instead of giving up', async () => {
+    const fetch = vi.fn().mockResolvedValueOnce(answer(504, '<html>Gateway Timeout</html>')).mockResolvedValueOnce(answer(200, { rows: [{ name: 'Onion', qty: 1, totalPaise: 4200, kind: 'item' }], by: 'OCR.space', ocr: true }))
+    vi.stubGlobal('fetch', fetch)
+    expect(await readReceipt([])).toMatchObject({ kind: 'rows', ocr: true, rows: [{ name: 'Onion', totalPaise: 4200 }] })
+    expect(JSON.parse(fetch.mock.calls[1][1].body).engine).toBe('ocr')
+  })
+  it('offers another try when that fails too', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce(answer(504, '')).mockResolvedValueOnce(answer(503, { error: 'no', fallback: true, tried: [{ label: 'OCR.space' }] })))
+    expect(await readReceipt([])).toMatchObject({ kind: 'busy', tried: [{ label: 'OCR.space' }] })
+  })
+  it('says why when the server refuses the second request', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce(answer(504, '')).mockResolvedValueOnce(answer(429, { error: 'Too many scans just now' })))
+    await expect(readReceipt([])).rejects.toThrow('Too many scans just now')
   })
 })
