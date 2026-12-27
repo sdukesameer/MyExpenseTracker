@@ -3,6 +3,10 @@
 [build]
   command = "npm run build"
   publish = "dist"
+  # A push to main does not build the live site by itself (exit 0 = skip): the
+  # deploy job in .github/workflows/ci.yml calls a build hook once every check
+  # has passed. Previews still build on their own.
+  ignore = "[ \"$CONTEXT\" = production ] && [ -z \"$INCOMING_HOOK_URL\" ]"
 
 # Shared code in netlify/lib/ (the bank-alert parser, Web Push, receipt text)
 # is bundled into whichever function imports it.

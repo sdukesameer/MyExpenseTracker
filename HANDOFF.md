@@ -15,7 +15,7 @@ Read this file first, then the part of the [README](README.md) you need. The REA
 | | |
 |---|---|
 | **Live site** | <https://mypersonalexpensetracker.netlify.app>, version 2.4.4 |
-| **Code** | `sdukesameer/MyExpenseTracker`, branch `main`. A push to `main` deploys the site |
+| **Code** | `sdukesameer/MyExpenseTracker`, branch `main`. A push to `main` deploys the site once CI passes |
 | **Database** | Supabase, one production project. There is no staging copy. `./scripts/db status` shows every part as present |
 | **Last checks** | Lint, types, 121 unit tests, the server tests and 106 browser checks pass. CI, the secret scan and CodeQL pass |
 | **Open pull requests and issues** | None |
@@ -68,13 +68,13 @@ On Windows, use an upper-case drive letter in the working folder (`C:\`), or vit
    npm run test:e2e
    ```
 
-   CI runs all of these too, but a push to `main` deploys without waiting for it. [tests/README.md](tests/README.md) explains each suite.
+   CI runs all of these too, and the site deploys only if they pass. [tests/README.md](tests/README.md) explains each suite.
 
 5. Check a changed screen at 320 and 390 px wide, in both themes, with awkward data: `npm run dev:mock`, then add `?data=worst`, `one`, `empty` or `many` to the address.
 6. Review the diff before committing it.
 7. For a release, run `npm version <x.y.z> --no-git-tag-version` and add a line under "What's new" in the README. Settings shows the version from `package.json`.
 8. **Commit, push and deploy only when the owner asks.** Push as the GitHub account `sdukesameer`. If `gh` was on another account, switch it back afterwards.
-9. After a push, wait for the deploy, open the site and look for console errors. `GET /.netlify/functions/capture` should answer `"ready":true`. Then check that CI passed.
+9. After a push, wait for CI and then the deploy (about 3 minutes in all), open the site and look for console errors. `GET /.netlify/functions/capture` should answer `"ready":true`. Then check that CI passed.
 10. Update "Where things stand" in this file in the same push.
 
 ## Rules that must not be broken
@@ -164,6 +164,7 @@ Synced preferences, including the photo and renamed shops, are JSON in `user_pro
 
 - All dates are calendar days in India. Use `src/lib/dates.ts`, never the device's or the server's local date.
 - A new version waits for the owner to tap **Reload**, so an open form is never lost. The first visit must not reload itself. That was a real bug.
+- **CI starts the live deploy.** Netlify skips its own build for a push to `main` and lists it as canceled, which is normal. The `deploy` job in `.github/workflows/ci.yml` then calls a Netlify build hook, kept in the GitHub secret `NETLIFY_BUILD_HOOK`. To deploy again without a new commit, re-run that job. If the hook is lost, make a new one for `main` in Netlify and update the secret.
 - **TypeScript stays below 6.1** until `typescript-eslint` supports a newer one. Dependabot PR #12 (TypeScript 7) was closed for this. Close a new one too, until `npm view @typescript-eslint/parser peerDependencies` allows it.
 - `puppeteer-core` is used only by the browser tests.
 

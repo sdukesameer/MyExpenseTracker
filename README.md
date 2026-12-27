@@ -100,7 +100,7 @@ npm run build        # tests, typecheck, build, then the CSP and bundle-secret c
 
 ### Deploying (Netlify)
 
-`netlify.toml` does the rest: `npm run build`, publish `dist/`, functions from `netlify/functions/` (`reminders` schedules itself hourly). Set the environment variables below. Then apply the migrations you want:
+`netlify.toml` does the rest: `npm run build`, publish `dist/`, functions from `netlify/functions/` (`reminders` schedules itself hourly). Pushes to `main` go live through CI: add a Netlify build hook for `main` as the GitHub Actions secret `NETLIFY_BUILD_HOOK`, or remove the `ignore` line from `netlify.toml` to let Netlify build every push itself. Set the environment variables below. Then apply the migrations you want:
 
 ```bash
 ./scripts/db status            # what this database has, and what to run for the rest
@@ -791,7 +791,7 @@ design.
 - **Rendering:** React escapes everything; there is no `innerHTML` of user or bank-message text, and the Excel export writes every note as a text cell, never a formula (there is no CSV export).
 - **Links:** `/secure-email-link` follows only https links to this site or our own Supabase project, and a notification can only open a page of this app.
 - **Service worker** never caches Supabase or function responses.
-- **CI** (`.github/workflows/ci.yml`) runs the lint, the tests, the browser suite, the build and `npm audit` on every push; Dependabot keeps npm and Actions current.
+- **CI** (`.github/workflows/ci.yml`) runs the lint, the tests, the browser suite, the build and `npm audit` on every push, and the live site is deployed only when they pass; Dependabot keeps npm and Actions current.
 
 ## 📝 License
 

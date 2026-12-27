@@ -7,7 +7,7 @@ npm test             # unit tests, then the server tests: a few seconds
 npm run test:e2e     # builds the app with a fake database and drives it in Chrome: under a minute
 ```
 
-CI runs both on every push, with `npm run lint` and `npm run build`. A push to `main` deploys without waiting for CI, so run them yourself first.
+CI runs both on every push, with `npm run lint` and `npm run build`. The live site is deployed only when all of it passes.
 
 | Suite | Files | What it covers |
 |---|---|---|
