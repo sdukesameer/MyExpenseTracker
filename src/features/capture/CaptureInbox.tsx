@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { BellRing, Check, ChevronDown, Link2, MessageSquareText, Pencil, X, Zap } from 'lucide-react'
+import { BellRing, Check, ChevronDown, Landmark, Link2, MessageSquareText, Pencil, X } from 'lucide-react'
 import { useAuth, useUser } from '@/lib/auth'
 import { useAddExpense, useDeleteExpense, useExpenses, useTypes } from '@/lib/data'
 import { formatDate, relativeDay } from '@/lib/dates'
@@ -115,10 +115,10 @@ export function CaptureInbox() {
     <section className="card animate-rise overflow-hidden border-warn/25">
       <button type="button" onClick={() => setOpen(!open)} className="flex w-full items-center gap-3 bg-warn/8 px-4 py-3.5 text-left sm:px-5" aria-expanded={open}>
         <span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-warn/15 text-warn">
-          <BellRing className="size-5" />
+          <BellRing className="size-4.5" />
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block font-semibold">{items.length === 1 ? '1 payment to file' : `${items.length} payments to file`}</span>
+          <span className="block font-medium">{items.length === 1 ? '1 payment to file' : `${items.length} payments to file`}</span>
           <span className="block truncate text-xs text-ink-3">
             From your bank's messages{last ? ` · last heard ${ago(last.at)} via ${SOURCES[last.source] ?? last.source}` : ''}
           </span>
@@ -133,12 +133,12 @@ export function CaptureInbox() {
           ))}
         </ul>
         {items.length > FIRST && shown.length === FIRST && (
-          <button type="button" onClick={() => setAll(true)} className="w-full border-t border-line py-3 text-sm font-semibold text-brand-ink hover:bg-surface-2">
+          <button type="button" onClick={() => setAll(true)} className="w-full border-t border-line py-3 text-sm font-medium text-brand-ink hover:bg-surface-2">
             Show all {items.length}
           </button>
         )}
         {all && items.length > FIRST && (
-          <button type="button" onClick={() => setAll(false)} className="w-full border-t border-line py-3 text-sm font-semibold text-ink-3 hover:bg-surface-2">
+          <button type="button" onClick={() => setAll(false)} className="w-full border-t border-line py-3 text-sm font-medium text-ink-3 hover:bg-surface-2">
             Show fewer
           </button>
         )}
@@ -201,12 +201,12 @@ function CaptureItem({ capture, guess, match, focused, onFile }: { capture: Capt
         {guess.type ? (
           <CategoryIcon name={guess.type} />
         ) : (
-          <span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-surface-2 text-lg" aria-hidden>
-            🏦
+          <span className="grid size-10 shrink-0 place-items-center rounded-2xl border border-line bg-surface-2 text-ink-2" aria-hidden>
+            <Landmark className="size-4.5" />
           </span>
         )}
         <div className="min-w-0 flex-1">
-          <p className="truncate font-semibold">
+          <p className="truncate font-medium">
             <Money value={capture.amount} /> · {title}
           </p>
           <p className="truncate text-xs text-ink-3">{meta}</p>
@@ -229,23 +229,23 @@ function CaptureItem({ capture, guess, match, focused, onFile }: { capture: Capt
             onClick={onFile}
             aria-label={`File ${money(capture.amount)} at ${title}`}
             title="Finish it in the Add form"
-            className="grid size-10 place-items-center rounded-2xl bg-good/15 text-good transition hover:bg-good/25 active:scale-95"
+            className="grid size-10 place-items-center rounded-2xl bg-good/15 text-good transition hover:bg-good/25 active:scale-[0.98]"
           >
-            <Check className="size-5" />
+            <Check className="size-4.5" />
           </button>
           <button
             type="button"
             onClick={() => dismissCapture(capture, title)}
             aria-label="Not an expense"
             title="Not an expense (a transfer, say)"
-            className="grid size-10 place-items-center rounded-2xl bg-surface-2 text-ink-3 transition hover:bg-bad/15 hover:text-bad active:scale-95"
+            className="grid size-10 place-items-center rounded-2xl bg-surface-2 text-ink-3 transition hover:bg-bad/15 hover:text-bad active:scale-[0.98]"
           >
-            <X className="size-5" />
+            <X className="size-4.5" />
           </button>
         </div>
       </div>
       {ready && (
-        <Button size="sm" variant="soft" className="mt-2.5 w-full" loading={saving} icon={<Zap className="size-4 shrink-0" />} onClick={saveNow}>
+        <Button size="sm" variant="soft" className="mt-2.5 w-full" loading={saving} onClick={saveNow}>
           <span className="truncate">
             Save as {guess.type} · “{guess.note}”
           </span>
@@ -257,7 +257,7 @@ function CaptureItem({ capture, guess, match, focused, onFile }: { capture: Capt
           <span className="min-w-0 flex-1 text-ink-2">
             Already logged? “{match.note || match.type}” <span className="money">{money(match.amount)}</span> on {formatDate(match.date)}
           </span>
-          <button type="button" onClick={() => linkCapture(capture, match)} className="shrink-0 rounded-xl bg-info/15 px-2.5 py-1 font-semibold text-info hover:bg-info/25">
+          <button type="button" onClick={() => linkCapture(capture, match)} className="shrink-0 rounded-xl bg-info/15 px-2.5 py-1 font-medium text-info hover:bg-info/25">
             Same one
           </button>
         </div>

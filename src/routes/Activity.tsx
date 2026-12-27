@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { CheckSquare, FileSpreadsheet, Search, SlidersHorizontal, Tag, Trash2, X } from 'lucide-react'
+import { CheckSquare, FileSpreadsheet, Search, SearchX, SlidersHorizontal, Tag, Trash2, X } from 'lucide-react'
 import { useAuth } from '@/lib/auth'
 import { useBudgets, useDeleteMany, useExpenses, useTypes, useUpdateExpenses } from '@/lib/data'
 import { confirmDialog } from '@/lib/confirm'
@@ -9,7 +9,7 @@ import { relativeDay, splitISO } from '@/lib/dates'
 import { moneyShort } from '@/lib/money'
 import { cn } from '@/lib/cn'
 import type { Expense } from '@/lib/types'
-import { Button, CategoryIcon, Empty, IconButton, Money, Segmented } from '@/components/ui'
+import { Button, CategoryGlyph, Empty, IconButton, Money, Segmented } from '@/components/ui'
 import { ExpenseRow } from '@/components/ExpenseRow'
 import { PRESETS, applyFilters, filtersFromParams, filtersToParams, groupByDay, rangeOf, summarize, type Filters, type RangePreset } from '@/features/activity/filters'
 import { highlighter } from '@/features/activity/highlight'
@@ -92,8 +92,8 @@ export default function Activity() {
       {/* -------- summary -------- */}
       <section className="card card-pad flex animate-rise flex-wrap items-center gap-x-6 gap-y-3">
         <div className="min-w-0 flex-1">
-          <p className="text-xs font-semibold tracking-wide text-ink-3 uppercase">{PRESETS.find((p) => p.value === filters.preset)?.label}</p>
-          <p className="font-display text-3xl font-semibold">
+          <p className="text-xs font-medium text-ink-3">{PRESETS.find((p) => p.value === filters.preset)?.label}</p>
+          <p className="font-display text-3xl font-medium">
             <Money value={sum.total} />
           </p>
         </div>
@@ -119,12 +119,12 @@ export default function Activity() {
           <button
             type="button"
             onClick={() => setShowFilters((v) => !v)}
-            className={cn('relative inline-flex items-center gap-2 rounded-2xl border px-3.5 text-sm font-semibold', showFilters ? 'border-brand/50 bg-brand/15 text-brand-ink' : 'border-line bg-surface-2 text-ink-2')}
+            className={cn('relative inline-flex items-center gap-2 rounded-2xl border px-3.5 text-sm font-medium', showFilters ? 'border-brand/50 bg-brand/15 text-brand-ink' : 'border-line bg-surface-2 text-ink-2')}
             aria-expanded={showFilters}
           >
             <SlidersHorizontal className="size-4" />
             <span className="hidden sm:inline">Filters</span>
-            {activeCount > 0 && <span className="grid size-5 place-items-center rounded-full bg-brand text-[11px] text-white">{activeCount}</span>}
+            {activeCount > 0 && <span className="grid size-5 place-items-center rounded-full bg-brand text-[11px] text-on-brand">{activeCount}</span>}
           </button>
         </div>
         <div className="rail -mx-4 px-4 md:mx-0 md:flex-wrap md:px-0" role="radiogroup" aria-label="Date range">
@@ -146,15 +146,15 @@ export default function Activity() {
               <div className="mb-2 flex items-center justify-between">
                 <p className="label mb-0">Categories</p>
                 {filters.types.length > 0 && (
-                  <button type="button" className="text-xs font-semibold text-brand-ink" onClick={() => update({ types: [] })}>
+                  <button type="button" className="text-xs font-medium text-brand-ink" onClick={() => update({ types: [] })}>
                     Clear
                   </button>
                 )}
               </div>
               <div className="flex flex-wrap gap-2">
                 {typeChoices.map((t) => (
-                  <button key={t} type="button" aria-pressed={filters.types.includes(t)} className={cn('chip py-1 pl-1', filters.types.includes(t) && 'chip-on')} onClick={() => toggleType(t)}>
-                    <CategoryIcon name={t} size="sm" className="size-6 rounded-lg text-xs" /> {t}
+                  <button key={t} type="button" aria-pressed={filters.types.includes(t)} className={cn('chip', filters.types.includes(t) && 'chip-on')} onClick={() => toggleType(t)}>
+                    <CategoryGlyph name={t} className="size-4" /> {t}
                   </button>
                 ))}
               </div>
@@ -186,7 +186,7 @@ export default function Activity() {
         </div>
       ) : !rows.length ? (
         <div className="card">
-          <Empty icon="🔍" title="No expenses match" action={<Button variant="secondary" onClick={() => (setQ(''), setParams(new URLSearchParams(), { replace: true }))}>Reset filters</Button>}>
+          <Empty icon={<SearchX className="size-4.5" />} title="No expenses match" action={<Button variant="secondary" onClick={() => (setQ(''), setParams(new URLSearchParams(), { replace: true }))}>Reset filters</Button>}>
             Try a wider date range or fewer filters.
           </Empty>
         </div>
@@ -195,8 +195,8 @@ export default function Activity() {
           {groups.map((g) => (
             <div key={g.date}>
               <div className="sticky top-14 z-10 -mx-2 flex items-baseline justify-between border-b border-line bg-surface/90 px-5 pt-3 pb-2 backdrop-blur-md md:top-16">
-                <span className="text-xs font-semibold tracking-wide text-ink-2 uppercase">{relativeDay(g.date)}</span>
-                {g.rows.length > 1 && <Money value={g.total} className="text-xs font-semibold text-ink-3" />}
+                <span className="text-xs font-medium text-ink-2">{relativeDay(g.date)}</span>
+                {g.rows.length > 1 && <Money value={g.total} className="text-xs font-medium text-ink-3" />}
               </div>
               <div className="space-y-0.5 pt-1">
                 {g.rows.map((e) => (
@@ -223,8 +223,8 @@ export default function Activity() {
 function Stat({ label, value, money }: { label: string; value: string; money?: boolean }) {
   return (
     <div>
-      <p className="text-xs font-semibold tracking-wide text-ink-3 uppercase">{label}</p>
-      <p className={cn('num text-lg font-semibold', money && 'money')}>{value}</p>
+      <p className="text-xs font-medium text-ink-3">{label}</p>
+      <p className={cn('num text-lg font-medium', money && 'money')}>{value}</p>
     </div>
   )
 }
@@ -255,13 +255,13 @@ function SelectionBar({ rows, selected, setSelected, onDone }: { rows: Expense[]
     <div className="fixed inset-x-0 bottom-20 z-40 flex justify-center px-3 md:bottom-6 md:pl-64">
       <div className="flex w-full max-w-2xl animate-rise flex-wrap items-center gap-2 rounded-3xl border border-line-strong bg-surface-2/95 p-2.5 shadow-2xl backdrop-blur-xl">
         <IconButton label="Cancel selection" onClick={onDone} className="size-9">
-          <X className="size-5" />
+          <X className="size-4.5" />
         </IconButton>
         <div className="min-w-0 flex-1 text-sm">
-          <p className="font-semibold">{picked.length} selected</p>
+          <p className="font-medium">{picked.length} selected</p>
           <p className="text-xs text-ink-3">
             <Money value={total} /> ·{' '}
-            <button type="button" className="font-semibold text-brand-ink" onClick={() => setSelected(all ? new Set() : new Set(rows.map((r) => r.id)))}>
+            <button type="button" className="font-medium text-brand-ink" onClick={() => setSelected(all ? new Set() : new Set(rows.map((r) => r.id)))}>
               {all ? 'Select none' : `Select all ${rows.length}`}
             </button>
           </p>
@@ -270,7 +270,7 @@ function SelectionBar({ rows, selected, setSelected, onDone }: { rows: Expense[]
           <span className="sr-only">Change category</span>
           <Tag className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-ink-3" />
           <select
-            className="h-9 rounded-2xl border border-line-strong bg-surface pr-2 pl-8 text-sm font-semibold"
+            className="h-9 rounded-2xl border border-line-strong bg-surface pr-2 pl-8 text-sm font-medium"
             value=""
             disabled={!picked.length || upd.isPending}
             onChange={(e) => e.target.value && patch({ type: e.target.value })}

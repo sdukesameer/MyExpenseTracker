@@ -1,7 +1,7 @@
 {
   "name": "expense-tracker",
   "private": true,
-  "version": "2.3.2",
+  "version": "2.4.0",
   "type": "module",
   "description": "Installable, offline-capable personal expense tracker: quick add, voice, receipt scanning, bank-alert auto-capture, budgets, insights and push reminders.",
   "scripts": {
@@ -17,8 +17,7 @@
     "test:watch": "vitest"
   },
   "dependencies": {
-    "@fontsource-variable/inter": "^5.2.8",
-    "@fontsource-variable/outfit": "^5.2.8",
+    "@fontsource-variable/figtree": "^6.0.0",
     "@supabase/supabase-js": "^2.120.1",
     "@tanstack/react-query": "^5.108.9",
     "lucide-react": "^1.94.0",

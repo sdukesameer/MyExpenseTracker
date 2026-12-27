@@ -154,7 +154,7 @@ function AddForm({ prefill, onScan, scanned, onScannedUsed }: { prefill: AddPref
           </span>
         </Notice>
       )}
-      {justAdded > 0 && <p className="text-center text-xs font-semibold text-good">Added {justAdded} — next one</p>}
+      {justAdded > 0 && <p className="text-center text-xs font-medium text-good">Added {justAdded} — next one</p>}
 
       <div>
         <AmountInput value={amount} onChange={setAmount} inputRef={amountRef} autoFocus={!prefill.amount} onEnter={() => noteRef.current?.focus()} />
@@ -183,9 +183,9 @@ function AddForm({ prefill, onScan, scanned, onScannedUsed }: { prefill: AddPref
             onClick={onScan}
             aria-label="Scan a receipt"
             title="Scan a receipt"
-            className="grid size-11 shrink-0 place-items-center rounded-2xl bg-surface-2 text-ink-2 transition hover:bg-surface-3 hover:text-ink active:scale-95"
+            className="grid size-11 shrink-0 place-items-center rounded-2xl bg-surface-2 text-ink-2 transition hover:bg-surface-3 hover:text-ink active:scale-[0.98]"
           >
-            <ScanLine className="size-5" />
+            <ScanLine className="size-4.5" />
           </button>
         </div>
         <datalist id="et-note-suggestions">
@@ -225,7 +225,7 @@ function AddForm({ prefill, onScan, scanned, onScannedUsed }: { prefill: AddPref
 
       <div className="pb-safe sticky bottom-0 z-10 -mx-5 -mb-5 flex gap-2 border-t border-line bg-surface/95 px-5 py-3 backdrop-blur">
         {!fromBank && (
-          <Button variant="secondary" size="lg" className="flex-1" disabled={add.isPending} onClick={() => save(true)}>
+          <Button variant="secondary" size="lg" className="flex-1 px-3 whitespace-nowrap" disabled={add.isPending} onClick={() => save(true)}>
             Add another
           </Button>
         )}

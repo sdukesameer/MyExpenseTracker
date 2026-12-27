@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { CalendarClock, ChevronDown, Sparkles } from 'lucide-react'
+import { CalendarClock, ChevronDown, Repeat } from 'lucide-react'
 import { useAuth, useUser } from '@/lib/auth'
 import { keys, useExpenses, useRecurring } from '@/lib/data'
 import { supabase, errorMessage } from '@/lib/supabase'
@@ -26,10 +26,10 @@ export function ComingUp() {
     <section className="card animate-rise overflow-hidden">
       <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="flex w-full items-center gap-3 px-4 py-3.5 text-left sm:px-5">
         <span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-info/12 text-info">
-          <CalendarClock className="size-5" />
+          <CalendarClock className="size-4.5" />
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block font-semibold">
+          <span className="block font-medium">
             <Money value={total} /> coming up
           </span>
           <span className="block truncate text-xs text-ink-3">
@@ -50,7 +50,7 @@ export function ComingUp() {
                   {formatDate(date, { short: true })} · {when(days)}
                 </span>
               </span>
-              <Money value={rule.amount} className="text-sm font-semibold" />
+              <Money value={rule.amount} className="text-sm font-medium" />
             </li>
           ))}
         </ul>
@@ -96,11 +96,11 @@ export function RecurringSuggestions({ limit = 10 }: { limit?: number }) {
       {list.map((s) => (
         <section key={s.key} className="card animate-rise p-4">
           <div className="flex items-start gap-3">
-            <span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-brand/15 text-brand-ink">
-              <Sparkles className="size-5" />
+            <span className="grid size-10 shrink-0 place-items-center rounded-2xl border border-line bg-surface-2 text-ink-2">
+              <Repeat className="size-4.5" />
             </span>
             <div className="min-w-0 flex-1">
-              <p className="font-semibold">“{s.note}” looks monthly</p>
+              <p className="font-medium">“{s.note}” looks monthly</p>
               <p className="text-sm text-ink-3">
                 <span className="money">{money(s.amount)}</span> around the {ordinal(s.day)}, {s.months} months running. Offer it to you each month?
               </p>

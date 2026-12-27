@@ -10,7 +10,7 @@ import { MAX_ALERT_RULES } from '@/lib/settings'
 import { toast } from '@/lib/toast'
 import { cn } from '@/lib/cn'
 import type { AlertRule, AlertScope } from '@/lib/types'
-import { Button, CategoryIcon, Field, IconButton, Money, MonthNav, Notice, Progress, Ring, SectionTitle, Switch } from '@/components/ui'
+import { BudgetBar, Button, CategoryIcon, Field, IconButton, LedgerCell, Money, MonthNav, Notice, Progress, SectionTitle, Switch } from '@/components/ui'
 import { resetFiredAlerts } from '@/features/insights/BudgetAlerts'
 
 export default function Budget() {
@@ -35,7 +35,7 @@ export default function Budget() {
       </div>
 
       {isLoading ? (
-        <div className="skeleton h-64 rounded-[28px]" />
+        <div className="skeleton h-64 rounded-4xl" />
       ) : (
         <div className="grid gap-5 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
           {overview()}
@@ -51,52 +51,60 @@ export default function Budget() {
     const name = MONTH_NAMES[ym.month - 1]
     if (!s.budget.set)
       return (
-        <section className="aurora flex flex-col justify-center rounded-[28px] p-6 md:p-8">
-          <Target className="size-9 opacity-80" />
-          <h2 className="mt-3 text-2xl font-semibold">No budget for {name} yet</h2>
-          <p className="mt-1 max-w-md text-sm text-white/70">
+        <section className="card flex flex-col justify-center p-5 md:p-6">
+          <Target className="size-4.5 text-ink-2" />
+          <h2 className="mt-3 text-2xl font-medium">No budget for {name} yet</h2>
+          <p className="mt-1 max-w-md text-sm text-ink-2">
             Set one and the dashboard shows what is left, what you can spend per day to stay on track, and alerts you before you go over.
           </p>
-          <p className="mt-4 text-sm text-white/80">
-            Spent so far: <span className="money num font-semibold">{moneyShort(s.total)}</span>
+          <p className="mt-4 text-sm text-ink-2">
+            Spent so far: <span className="money num font-medium">{moneyShort(s.total)}</span>
           </p>
         </section>
       )
     const over = s.remaining < 0
     return (
-      <section className="aurora flex flex-col justify-center rounded-[28px] p-5 md:p-7">
-        <div className="flex flex-col items-center gap-6 sm:flex-row">
-          <Ring value={s.ratio} size={176} stroke={14} track="rgb(255 255 255 / 0.15)">
-            <div>
-              <p className="num font-display text-4xl font-semibold">{Math.round(s.ratio * 100)}%</p>
-              <p className="text-[11px] font-medium tracking-wide text-white/65 uppercase">used</p>
-            </div>
-          </Ring>
-          <div className="w-full min-w-0 flex-1">
-            <p className="text-sm text-white/70">{monthLabel(ym)}</p>
-            <p className="money num font-display text-3xl font-semibold">
-              {moneyShort(s.total)} <span className="text-lg font-normal text-white/60">of {moneyShort(s.budget.total)}</span>
+      <section className="passbook flex flex-col">
+        <div className="flex-1 p-4 sm:p-5 md:p-6">
+          <p className="text-sm text-ink-2">Spent in {monthLabel(ym)}</p>
+          <div className="mt-1 flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
+            <p className="ruled">
+              <span className="money num text-4xl leading-tight font-medium">{moneyShort(s.total)}</span>
             </p>
-            <p className={cn('mt-1 text-sm font-medium', over ? 'text-rose-200' : 'text-emerald-200')}>
-              {over ? `Over by ${money(-s.remaining)}` : `${money(s.remaining)} left`}
-            </p>
-            <div className="mt-4 grid grid-cols-2 gap-2 rounded-2xl bg-black/15 p-3 ring-1 ring-white/10">
-              {s.isCurrent ? (
-                <>
-                  <Mini label="Per day left" value={s.perDayLeft} sub={`${s.daysLeft + 1} days incl. today`} />
-                  <Mini label="On pace for" value={s.projected} sub={s.projected > s.budget.total ? `${moneyShort(s.projected - s.budget.total)} over` : 'within budget'} warn={s.projected > s.budget.total} />
-                </>
-              ) : (
-                <>
-                  <Mini label="Daily average" value={s.dailyAverage} sub={s.elapsed ? `${s.elapsed} days` : 'not started'} />
-                  <Mini label="Expenses" value={s.count} plain sub={compareYM(ym, currentYM()) > 0 ? 'month ahead' : 'month closed'} />
-                </>
-              )}
-            </div>
+            <p className={cn('money num text-sm font-medium', over ? 'text-bad' : 'text-good')}>{over ? `Over by ${moneyShort(-s.remaining)}` : `${moneyShort(s.remaining)} left`}</p>
+          </div>
+          <BudgetBar value={s.ratio} mark={s.isCurrent ? s.elapsed / (s.elapsed + s.daysLeft) : null} className="mt-5" />
+          <div className="mt-2 flex justify-between gap-3 text-xs text-ink-3">
+            <span>
+              <span className="num text-ink">{Math.round(s.ratio * 100)}%</span> of <span className="money num">{moneyShort(s.budget.total)}</span>
+            </span>
+            {s.isCurrent && (
+              <span className="num shrink-0">
+                Day {s.elapsed} of {s.elapsed + s.daysLeft}
+              </span>
+            )}
           </div>
         </div>
+        <div className="rule-t grid grid-cols-2">
+          {s.isCurrent ? (
+            <>
+              <LedgerCell label="Per day left" value={s.perDayLeft} sub={`${s.daysLeft + 1} days incl. today`} />
+              <LedgerCell
+                label="On pace for"
+                value={s.projected}
+                sub={s.projected > s.budget.total ? `${moneyShort(s.projected - s.budget.total)} over` : 'Within budget'}
+                tone={s.projected > s.budget.total ? 'text-warn' : undefined}
+              />
+            </>
+          ) : (
+            <>
+              <LedgerCell label="Daily average" value={s.dailyAverage} sub={s.elapsed ? `${s.elapsed} days` : 'Not started'} />
+              <LedgerCell label="Expenses" value={s.count} plain sub={compareYM(ym, currentYM()) > 0 ? 'Month ahead' : 'Month closed'} />
+            </>
+          )}
+        </div>
         {settings.trackBilling && (
-          <div className="mt-5 grid gap-3 sm:grid-cols-2">
+          <div className="rule-t grid sm:grid-cols-2">
             <ScopeBar label="Billed" spent={s.billed} budget={s.budget.billed} />
             <ScopeBar label="Unbilled" spent={s.unbilled} budget={s.budget.unbilled} />
           </div>
@@ -106,32 +114,16 @@ export default function Budget() {
   }
 }
 
-function Mini({ label, value, sub, warn, plain }: { label: string; value: number; sub?: string; warn?: boolean; plain?: boolean }) {
-  return (
-    <div className="min-w-0">
-      <p className="truncate text-[11px] font-medium tracking-wide text-white/60 uppercase">{label}</p>
-      <p className={cn('num truncate text-lg font-semibold', !plain && 'money', warn && 'text-amber-200')}>{plain ? value : moneyShort(value)}</p>
-      {sub && <p className="truncate text-[11px] text-white/55">{sub}</p>}
-    </div>
-  )
-}
-
 function ScopeBar({ label, spent, budget }: { label: string; spent: number; budget: number }) {
-  const ratio = budget > 0 ? spent / budget : 0
   return (
-    <div className="rounded-2xl bg-white/8 p-3 ring-1 ring-white/10">
-      <div className="flex items-baseline justify-between text-sm">
-        <span className="font-medium">{label}</span>
-        <span className="money num text-white/75">
-          {moneyShort(spent)} / {budget > 0 ? moneyShort(budget) : '—'}
+    <div className="px-4 py-3 md:px-6">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-2 text-sm">
+        <span className="text-ink-2">{label}</span>
+        <span className="money num text-ink-3">
+          <span className="text-ink">{moneyShort(spent)}</span> / {budget > 0 ? moneyShort(budget) : '—'}
         </span>
       </div>
-      <div className="mt-2 h-2 overflow-hidden rounded-full bg-white/15">
-        <div
-          className={cn('h-full rounded-full transition-[width] duration-700', ratio >= 1 ? 'bg-rose-300' : ratio >= 0.85 ? 'bg-amber-300' : 'bg-emerald-300')}
-          style={{ width: `${Math.min(1, ratio) * 100}%` }}
-        />
-      </div>
+      <Progress value={budget > 0 ? spent / budget : 0} tone={budget > 0 && spent >= budget ? 'bg-bad' : budget > 0 && spent / budget >= 0.85 ? 'bg-warn' : 'bg-ink-3'} className="mt-2" height="h-1.5" />
     </div>
   )
 }
@@ -200,7 +192,7 @@ function BudgetForm({ ym }: { ym: YearMonth }) {
           </Field>
           <div className="flex items-center justify-between rounded-2xl bg-surface-2 px-4 py-3">
             <span className="text-sm font-medium text-ink-2">Total budget</span>
-            <span className="money num text-lg font-semibold">{moneyShort(next.billed + next.unbilled)}</span>
+            <span className="money num text-lg font-medium">{moneyShort(next.billed + next.unbilled)}</span>
           </div>
         </div>
       ) : (
@@ -220,9 +212,9 @@ function BudgetForm({ ym }: { ym: YearMonth }) {
 function AmountInput({ value, onChange, autoFocus }: { value: string; onChange: (v: string) => void; autoFocus?: boolean }) {
   return (
     <div className="relative">
-      <span className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 font-semibold text-ink-3">₹</span>
+      <span className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 font-medium text-ink-3">₹</span>
       <input
-        className="field num pl-8 text-lg font-semibold"
+        className="field num pl-8 text-lg font-medium"
         inputMode="decimal"
         placeholder="0"
         value={value}
@@ -314,11 +306,11 @@ function LimitRow({ type, limit, spent, onChange }: { type: string; limit: numbe
           <p className="text-xs text-ink-3">
             <Money value={spent} /> of{' '}
             {editing ? null : (
-              <button type="button" className="font-semibold text-brand-ink hover:underline" onClick={() => setEditing(true)}>
+              <button type="button" className="font-medium text-brand-ink hover:underline" onClick={() => setEditing(true)}>
                 {moneyShort(limit)}
               </button>
             )}
-            {ratio >= 1 ? <span className="ml-1 font-semibold text-bad">· over by {moneyShort(spent - limit)}</span> : <span> · {moneyShort(limit - spent)} left</span>}
+            {ratio >= 1 ? <span className="ml-1 font-medium text-bad">· over by {moneyShort(spent - limit)}</span> : <span> · {moneyShort(limit - spent)} left</span>}
           </p>
         </div>
         <IconButton label={`Remove the ${type} limit`} className="size-8" onClick={() => onChange(0)}>
@@ -374,10 +366,10 @@ function AlertLevels() {
     <section className="card card-pad">
       <div className="flex items-start gap-4">
         <span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-warn/15 text-warn">
-          <BellRing className="size-5" />
+          <BellRing className="size-4.5" />
         </span>
         <div className="min-w-0 flex-1">
-          <h2 className="text-base font-semibold">Budget alerts</h2>
+          <h2 className="text-base font-medium">Budget alerts</h2>
           <p className="text-sm text-ink-3">Each level alerts once a month, the first time spending crosses it. Push notifications for these are in Settings → Notifications.</p>
         </div>
         <Switch checked={settings.budgetAlerts} onChange={(v) => saveSettings({ budgetAlerts: v })} label="Budget alerts" />
@@ -388,7 +380,7 @@ function AlertLevels() {
             {rules.length ? (
               rules.map((r) => (
                 <span key={`${r.scope}:${r.percent}`} className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface-2 py-1 pr-1 pl-3 text-sm">
-                  <span className={cn('font-semibold', r.percent >= 100 ? 'text-bad' : r.percent >= 85 ? 'text-warn' : 'text-ink')}>{r.percent}%</span>
+                  <span className={cn('font-medium', r.percent >= 100 ? 'text-bad' : r.percent >= 85 ? 'text-warn' : 'text-ink')}>{r.percent}%</span>
                   <span className="text-ink-3">{r.scope === 'total' ? 'of total' : `of ${r.scope}`}</span>
                   <button
                     type="button"

@@ -34,12 +34,12 @@ export function QuietNotice() {
         <section key={source} className="flex animate-rise items-start gap-3 rounded-3xl border border-warn/30 bg-warn/8 p-4 text-sm" role="status">
           <BellOff className="mt-0.5 size-5 shrink-0 text-warn" />
           <div className="min-w-0 flex-1">
-            <p className="font-semibold">
+            <p className="font-medium">
               Nothing from {source === 'sms' ? 'your bank SMS' : (SOURCES[source] ?? source)} for {days} days
             </p>
             <p className="text-ink-2">
               {FIX[source] ?? 'Check that it is still running.'}{' '}
-              <Link to="/settings#capture" className="font-semibold text-brand-ink hover:underline">
+              <Link to="/settings#capture" className="font-medium text-brand-ink hover:underline">
                 Open Auto-capture
               </Link>
             </p>

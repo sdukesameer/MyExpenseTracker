@@ -5,7 +5,7 @@ import { useTypeMutations } from '@/lib/data'
 import { addDaysISO, formatDate, relativeDay, splitISO, todayISO, WEEKDAYS, weekdayOf } from '@/lib/dates'
 import { moneyShort } from '@/lib/money'
 import { MAX_AMOUNT } from '@/lib/config'
-import { CategoryIcon } from '@/components/ui'
+import { CategoryGlyph } from '@/components/ui'
 import { appendOperator, evalArithmetic } from './parser'
 
 /* ------------------------------- amount ---------------------------------- */
@@ -41,7 +41,7 @@ export function AmountInput({
   return (
     <div>
       <div className="flex items-center gap-2 rounded-3xl border border-line bg-surface-2 px-4 py-2 transition focus-within:border-brand/60 focus-within:ring-4 focus-within:ring-brand/15">
-        <span className="font-display text-3xl font-semibold text-ink-3">₹</span>
+        <span className="font-display text-3xl font-medium text-ink-3">₹</span>
         <input
           ref={ref}
           aria-label="Amount"
@@ -61,7 +61,7 @@ export function AmountInput({
               onEnter?.()
             }
           }}
-          className="num min-w-0 flex-1 bg-transparent font-display text-4xl font-semibold tracking-tight outline-none placeholder:text-ink-3/50"
+          className="num min-w-0 flex-1 bg-transparent font-display text-4xl font-medium outline-none placeholder:text-ink-3/50"
         />
         <div className="flex shrink-0 gap-1">
           <KeyButton label="Plus" onClick={() => op('+')}>
@@ -74,7 +74,7 @@ export function AmountInput({
       </div>
       {preview !== null && (
         <p className="mt-1.5 pl-4 text-sm text-ink-3">
-          = <span className="money num font-semibold text-ink-2">{moneyShort(preview)}</span>
+          = <span className="money num font-medium text-ink-2">{moneyShort(preview)}</span>
         </p>
       )}
     </div>
@@ -88,7 +88,7 @@ function KeyButton({ label, onClick, children }: { label: string; onClick: () =>
       aria-label={label}
       onMouseDown={(e) => e.preventDefault()}
       onClick={onClick}
-      className="grid size-11 place-items-center rounded-2xl bg-surface-3 text-xl font-semibold text-ink-2 transition hover:text-ink active:scale-90"
+      className="grid size-11 place-items-center rounded-2xl bg-surface-3 text-xl font-medium text-ink-2 transition hover:text-ink active:scale-[0.98]"
     >
       {children}
     </button>
@@ -157,9 +157,9 @@ export function TypePicker({ value, onChange, names, order }: { value: string; o
           role="radio"
           aria-checked={value === n}
           onClick={() => onChange(n)}
-          className={cn('chip min-h-11 py-1 pr-3.5 pl-1.5', value === n && 'chip-on')}
+          className={cn('chip min-h-11 px-3.5 py-1', value === n && 'chip-on')}
         >
-          <CategoryIcon name={n} size="sm" />
+          <CategoryGlyph name={n} />
           {n}
           {value === n && <Check className="size-3.5" />}
         </button>
@@ -193,7 +193,7 @@ export function TypePicker({ value, onChange, names, order }: { value: string; o
             }}
             className="w-32 bg-transparent text-sm outline-none"
           />
-          <button type="button" aria-label="Add type" onClick={submitNew} className="grid size-8 place-items-center rounded-full bg-brand text-white">
+          <button type="button" aria-label="Add type" onClick={submitNew} className="grid size-8 place-items-center rounded-full bg-brand text-on-brand">
             <Check className="size-4" />
           </button>
           <button type="button" aria-label="Cancel" onClick={() => setAdding(null)} className="grid size-8 place-items-center rounded-full text-ink-3 hover:text-ink">
@@ -237,7 +237,7 @@ export function DatePicker({ value, onChange }: { value: string; onChange: (v: s
           />
         </label>
       </div>
-      <p className={cn('mt-1.5 text-xs', value !== today ? 'font-semibold text-warn' : 'text-ink-3')}>
+      <p className={cn('mt-1.5 text-xs', value !== today ? 'font-medium text-warn' : 'text-ink-3')}>
         {p ? `${WEEKDAYS[weekdayOf(value)]}, ${formatDate(value)}` : ''}
         {value === today ? ' · Today' : value === yesterday ? ' · Yesterday' : value > today ? ' · Future date' : ` · ${relativeDay(value)}`}
       </p>
@@ -260,7 +260,7 @@ export function BilledToggle({ value, onChange }: { value: boolean; onChange: (v
           role="radio"
           aria-checked={value === o.v}
           onClick={() => onChange(o.v)}
-          className={cn('min-h-9 rounded-xl px-3.5 text-sm font-semibold transition', value === o.v ? (o.v ? 'bg-info/20 text-info' : 'bg-surface text-ink shadow-sm') : 'text-ink-3 hover:text-ink-2')}
+          className={cn('min-h-9 rounded-xl px-3.5 text-sm font-medium transition', value === o.v ? (o.v ? 'bg-info/20 text-info' : 'bg-surface text-ink shadow-sm') : 'text-ink-3 hover:text-ink-2')}
         >
           {o.label}
         </button>

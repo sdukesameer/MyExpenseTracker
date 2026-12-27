@@ -4,6 +4,15 @@ A personal expense tracker you can install on your phone or desktop. Log a spend
 
 **Live:** <https://mypersonalexpensetracker.netlify.app> · installable PWA · works offline · Web Push notifications
 
+## 🆕 What's new in 2.4
+
+- **A new look, built around the piggy bank.** Neutral surfaces in both themes, with the icon's pink as the only accent (maroon in the light theme). Home and Budget show the month as a page of a khata: the total over a double line, one budget bar with a mark for today, and ruled columns.
+- **Line icons for categories.** Pick from 39 in *Settings → Categories*. An emoji you chose earlier stays until you change it.
+- **Calmer charts.** One accent per chart, and no two categories share a colour until all 12 are used.
+- **Easier to read.** Every piece of text has a contrast of at least 4.5 to 1.
+
+The redesign follows [unslop](https://x.com/heydamir) by Damir Sokolovsky (CC BY 4.0).
+
 ## 🆕 What's new in 2.1
 
 - **Your photo** in *Settings → Profile*. It is cropped and shrunk on your device, then synced with your settings, so there is no storage bucket to set up.

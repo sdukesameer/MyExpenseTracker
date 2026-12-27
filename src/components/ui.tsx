@@ -4,7 +4,7 @@ import { AlertTriangle, CheckCircle2, ChevronLeft, ChevronRight, Info, Loader2, 
 import { cn } from '@/lib/cn'
 import { dismissToast, useToasts } from '@/lib/toast'
 import { settleConfirm, useConfirmRequest } from '@/lib/confirm'
-import { categoryColor, categoryIcon, tint } from '@/lib/categories'
+import { categoryIcon, ICONS } from '@/lib/categories'
 import { useAuth } from '@/lib/auth'
 import { moneyShort, money } from '@/lib/money'
 import { monthLabel, type YearMonth } from '@/lib/dates'
@@ -13,7 +13,7 @@ import { monthLabel, type YearMonth } from '@/lib/dates'
 
 type Variant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'soft'
 const VARIANTS: Record<Variant, string> = {
-  primary: 'bg-brand text-white shadow-lg shadow-brand/25 hover:brightness-110',
+  primary: 'bg-brand text-on-brand hover:bg-brand/90',
   secondary: 'border border-line-strong bg-surface-2 text-ink hover:bg-surface-3',
   ghost: 'text-ink-2 hover:bg-surface-2 hover:text-ink',
   danger: 'bg-bad/15 text-bad hover:bg-bad/25',
@@ -35,7 +35,7 @@ export function Button({
       {...props}
       disabled={props.disabled || loading}
       className={cn(
-        'inline-flex items-center justify-center gap-2 rounded-2xl font-semibold transition active:scale-[0.97] disabled:opacity-50 disabled:active:scale-100',
+        'inline-flex items-center justify-center gap-2 rounded-2xl font-medium transition active:scale-[0.98] disabled:opacity-50 disabled:active:scale-100',
         size === 'sm' && 'h-9 px-3 text-sm',
         size === 'md' && 'h-11 px-4 text-sm',
         size === 'lg' && 'h-13 px-5 text-base',
@@ -56,7 +56,7 @@ export function IconButton({ label, className, children, ...props }: ButtonHTMLA
       aria-label={label}
       title={label}
       {...props}
-      className={cn('inline-flex size-10 items-center justify-center rounded-2xl text-ink-2 transition hover:bg-surface-2 hover:text-ink active:scale-95 disabled:opacity-40', className)}
+      className={cn('inline-flex size-10 items-center justify-center rounded-2xl text-ink-2 transition hover:bg-surface-2 hover:text-ink active:scale-[0.98] disabled:opacity-40', className)}
     >
       {children}
     </button>
@@ -76,7 +76,7 @@ export function Switch({ checked, onChange, label, disabled }: { checked: boolea
       onClick={() => onChange(!checked)}
       className={cn('relative h-7 w-12 shrink-0 rounded-full transition-colors disabled:opacity-40', checked ? 'bg-brand' : 'bg-surface-3')}
     >
-      <span className={cn('absolute top-1 left-1 size-5 rounded-full bg-white shadow transition-transform duration-300 ease-[var(--ease-spring)]', checked && 'translate-x-5')} />
+      <span className={cn('absolute top-1 left-1 size-5 rounded-full transition-[transform,background-color] duration-200 ease-[var(--ease-standard)]', checked ? 'translate-x-5 bg-on-brand' : 'bg-ink-2')} />
     </button>
   )
 }
@@ -104,7 +104,7 @@ export function Segmented<T extends string>({
           aria-checked={value === o.value}
           onClick={() => onChange(o.value)}
           className={cn(
-            'flex-1 rounded-xl font-semibold whitespace-nowrap transition',
+            'flex-1 rounded-xl font-medium whitespace-nowrap transition',
             size === 'sm' ? 'px-2.5 py-1 text-xs' : 'px-3 py-1.5 text-sm',
             value === o.value ? 'bg-surface text-ink shadow-sm light:shadow-black/10' : 'text-ink-3 hover:text-ink-2',
           )}
@@ -132,36 +132,29 @@ export function Progress({ value, tone, className, height = 'h-2' }: { value: nu
   const v = Math.max(0, Math.min(1, value))
   const color = tone ?? (value >= 1 ? 'bg-bad' : value >= 0.85 ? 'bg-warn' : 'bg-good')
   return (
-    <div className={cn('overflow-hidden rounded-full bg-surface-3', height, className)} role="progressbar" aria-valuenow={Math.round(value * 100)} aria-valuemin={0} aria-valuemax={100}>
-      <div className={cn('h-full rounded-full transition-[width] duration-700 ease-[var(--ease-out-expo)]', color)} style={{ width: `${v * 100}%` }} />
+    <div className={cn('overflow-hidden rounded-xs bg-surface-3', height, className)} role="progressbar" aria-valuenow={Math.round(value * 100)} aria-valuemin={0} aria-valuemax={100}>
+      <div className={cn('h-full origin-left transition-transform duration-500 ease-[var(--ease-standard)]', color)} style={{ transform: `scaleX(${v})` }} />
     </div>
   )
 }
 
-/** A circular gauge. */
-export function Ring({ value, size = 120, stroke = 12, children, color, track = 'rgb(255 255 255 / 0.14)' }: { value: number; size?: number; stroke?: number; children?: ReactNode; color?: string; track?: string }) {
-  const r = (size - stroke) / 2
-  const c = 2 * Math.PI * r
-  const v = Math.max(0, Math.min(1, value))
-  const tone = color ?? (value >= 1 ? '#fb7185' : value >= 0.85 ? '#fbbf24' : '#34d399')
+/** The month's budget as one bar. `mark` is how far through the month today is, 0 to 1. */
+export function BudgetBar({ value, mark, className }: { value: number; mark?: number | null; className?: string }) {
   return (
-    <div className="relative inline-grid place-items-center" style={{ width: size, height: size }}>
-      <svg width={size} height={size} className="-rotate-90" aria-hidden>
-        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={track} strokeWidth={stroke} />
-        <circle
-          cx={size / 2}
-          cy={size / 2}
-          r={r}
-          fill="none"
-          stroke={tone}
-          strokeWidth={stroke}
-          strokeLinecap="round"
-          strokeDasharray={c}
-          strokeDashoffset={c * (1 - v)}
-          style={{ transition: 'stroke-dashoffset 1s var(--ease-out-expo)' }}
-        />
-      </svg>
-      <div className="absolute inset-0 grid place-items-center text-center">{children}</div>
+    <div className={cn('relative py-1', className)}>
+      <Progress value={value} height="h-3" tone={value >= 1 ? 'bg-bad' : value >= 0.85 ? 'bg-warn' : 'bg-brand'} />
+      {mark != null && <span aria-hidden className="absolute inset-y-0 w-0.5 -translate-x-1/2 bg-ink ring-2 ring-surface" style={{ left: `${Math.min(99.5, Math.max(0.5, mark * 100))}%` }} />}
+    </div>
+  )
+}
+
+/** One column of a passbook row. */
+export function LedgerCell({ label, value, sub, tone, plain }: { label: string; value: number; sub?: string; tone?: string; plain?: boolean }) {
+  return (
+    <div className="rule-l min-w-0 px-3 py-3 first:border-l-0 first:pl-4 md:px-5 md:first:pl-6">
+      <p className="truncate text-xs text-ink-3">{label}</p>
+      <p className={cn('num mt-0.5 truncate text-base font-medium md:text-lg', !plain && 'money', tone)}>{plain ? value : moneyShort(value)}</p>
+      {sub && <p className="truncate text-xs text-ink-3">{sub}</p>}
     </div>
   )
 }
@@ -173,8 +166,8 @@ export function Spinner({ className }: { className?: string }) {
 export function Empty({ icon, title, children, action }: { icon?: ReactNode; title: string; children?: ReactNode; action?: ReactNode }) {
   return (
     <div className="flex flex-col items-center px-6 py-10 text-center">
-      {icon && <div className="mb-3 grid size-14 place-items-center rounded-3xl bg-surface-2 text-2xl text-ink-3">{icon}</div>}
-      <h3 className="text-base font-semibold">{title}</h3>
+      {icon && <div className="mb-3 grid size-12 place-items-center rounded-2xl bg-surface-2 text-ink-2">{icon}</div>}
+      <h3 className="text-base font-medium">{title}</h3>
       {children && <p className="mt-1 max-w-sm text-sm text-ink-3">{children}</p>}
       {action && <div className="mt-4">{action}</div>}
     </div>
@@ -194,34 +187,33 @@ export function Notice({ tone = 'info', children, className }: { tone?: 'info' |
 
 /* ------------------------------ categories ------------------------------- */
 
-export function CategoryIcon({ name, size = 'md', className }: { name: string; size?: 'sm' | 'md' | 'lg'; className?: string }) {
+/** The bare icon: a line icon, or the emoji the person picked before 2.4. */
+export function CategoryGlyph({ name, className }: { name: string; className?: string }) {
   const { settings } = useAuth()
-  const color = categoryColor(name, settings.typeColors)
+  const key = categoryIcon(name, settings.typeIcons)
+  const Icon = ICONS[key]
+  return Icon ? <Icon aria-hidden className={cn('size-4.5 shrink-0', className)} /> : <span aria-hidden>{key}</span>
+}
+
+export function CategoryIcon({ name, size = 'md', className }: { name: string; size?: 'sm' | 'md' | 'lg'; className?: string }) {
   return (
     <span
       aria-hidden
       className={cn(
-        'inline-grid shrink-0 place-items-center',
-        size === 'sm' && 'size-7 rounded-xl text-sm',
-        size === 'md' && 'size-10 rounded-2xl text-lg',
-        size === 'lg' && 'size-12 rounded-2xl text-xl',
+        'inline-grid shrink-0 place-items-center rounded-2xl border border-line bg-surface-2 text-ink-2',
+        size === 'sm' && 'size-8 text-sm',
+        size === 'md' && 'size-10 text-lg',
+        size === 'lg' && 'size-12 text-xl',
         className,
       )}
-      style={{ background: tint(color, 0.16), boxShadow: `inset 0 0 0 1px ${tint(color, 0.25)}` }}
     >
-      {categoryIcon(name, settings.typeIcons)}
+      <CategoryGlyph name={name} className={size === 'sm' ? 'size-4' : undefined} />
     </span>
   )
 }
 
 export function TypeBadge({ name, className }: { name: string; className?: string }) {
-  const { settings } = useAuth()
-  const color = categoryColor(name, settings.typeColors)
-  return (
-    <span className={cn('inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold', className)} style={{ background: tint(color, 0.15), color }}>
-      {name}
-    </span>
-  )
+  return <span className={cn('inline-flex items-center rounded-lg bg-surface-3 px-2 py-0.5 text-xs font-medium text-ink', className)}>{name}</span>
 }
 
 /** An amount that privacy mode can blur. */
@@ -240,7 +232,7 @@ export function MonthNav({ value, onChange, min, max, className }: { value: Year
       <IconButton label="Previous month" className="size-8" disabled={!!min && idx(value) <= idx(min)} onClick={() => go(-1)}>
         <ChevronLeft className="size-4" />
       </IconButton>
-      <span className="min-w-28 text-center text-sm font-semibold">{monthLabel(value)}</span>
+      <span className="min-w-28 text-center text-sm font-medium">{monthLabel(value)}</span>
       <IconButton label="Next month" className="size-8" disabled={!!max && idx(value) >= idx(max)} onClick={() => go(1)}>
         <ChevronRight className="size-4" />
       </IconButton>
@@ -326,8 +318,8 @@ export function Sheet({
         aria-labelledby={title ? titleId : undefined}
         tabIndex={-1}
         className={cn(
-          'relative flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-[28px] border border-line-strong bg-surface shadow-2xl outline-none',
-          'animate-sheet sm:animate-pop sm:rounded-[28px]',
+          'relative flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-4xl border border-line-strong bg-surface shadow-2xl outline-none',
+          'animate-sheet sm:animate-pop sm:rounded-4xl',
           widths[size],
         )}
       >
@@ -336,7 +328,7 @@ export function Sheet({
           <div className="flex items-start gap-3 px-5 pt-3 pb-2 sm:pt-5">
             <div className="min-w-0 flex-1">
               {title && (
-                <h2 id={titleId} className="text-xl font-semibold">
+                <h2 id={titleId} className="text-xl font-medium">
                   {title}
                 </h2>
               )}
@@ -344,7 +336,7 @@ export function Sheet({
             </div>
             {dismissable && (
               <IconButton label="Close" onClick={onClose} className="-mr-2 size-9">
-                <X className="size-5" />
+                <X className="size-4.5" />
               </IconButton>
             )}
           </div>
@@ -374,7 +366,7 @@ export function Toaster() {
             {t.action && (
               <button
                 type="button"
-                className="shrink-0 rounded-xl px-2.5 py-1 text-sm font-bold text-brand-ink hover:bg-brand/15"
+                className="shrink-0 rounded-xl px-2.5 py-1 text-sm font-medium text-brand-ink hover:bg-brand/15"
                 onClick={() => {
                   t.action!.onClick()
                   dismissToast(t.id)
@@ -414,7 +406,7 @@ export function ConfirmHost() {
 export function SectionTitle({ children, action, className }: { children: ReactNode; action?: ReactNode; className?: string }) {
   return (
     <div className={cn('mb-3 flex items-center justify-between gap-3', className)}>
-      <h2 className="text-base font-semibold text-ink">{children}</h2>
+      <h2 className="text-base font-medium text-ink">{children}</h2>
       {action}
     </div>
   )

@@ -56,7 +56,7 @@ function Palette() {
       key: `a:${a.label}`,
       run: go(a.run),
       render: (on) => (
-        <Row active={on} lead={<span className="grid size-10 place-items-center rounded-2xl bg-brand/15 text-brand-ink">{a.icon}</span>}>
+        <Row active={on} lead={<span className="grid size-10 place-items-center rounded-2xl border border-line bg-surface-2 text-ink-2">{a.icon}</span>}>
           <span className="flex-1 font-medium">{a.label}</span>
         </Row>
       ),
@@ -121,7 +121,7 @@ function Palette() {
           <p className="mt-2 text-xs text-ink-3" aria-live="polite">
             {matches.length ? (
               <>
-                {matches.length} expense{matches.length === 1 ? '' : 's'} · <Money value={total} className="font-semibold text-ink-2" />
+                {matches.length} expense{matches.length === 1 ? '' : 's'} · <Money value={total} className="font-medium text-ink-2" />
               </>
             ) : (
               'No expenses match'
@@ -132,7 +132,7 @@ function Palette() {
       <div ref={list} id="search-results" role="listbox" className="mt-2 space-y-0.5">
         {items.map((it, i) => (
           <div key={it.key}>
-            {i === firstExpense && matches.length > 0 && <p className="px-2 pt-3 pb-1 text-xs font-semibold tracking-wide text-ink-3 uppercase">{term ? 'Expenses' : 'Recent'}</p>}
+            {i === firstExpense && matches.length > 0 && <p className="px-2 pt-3 pb-1 text-xs font-medium text-ink-3">{term ? 'Expenses' : 'Recent'}</p>}
             <div id={`sr-${i}`} data-index={i} role="option" aria-selected={i === active} onMouseMove={() => setActive(i)} onClick={it.run}>
               {it.render(i === active)}
             </div>
@@ -166,7 +166,7 @@ function ExpenseHit({ e, active, hl }: { e: Expense; active: boolean; hl?: (t: s
           {e.pending && ' · pending'}
         </span>
       </span>
-      <Money value={e.amount} className="font-semibold" />
+      <Money value={e.amount} className="font-medium" />
     </Row>
   )
 }

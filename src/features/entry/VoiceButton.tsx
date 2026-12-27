@@ -38,18 +38,18 @@ export function VoiceButton({ onHeard, className }: { onHeard: (said: string) =>
         aria-label="Speak an expense"
         title="Speak an expense"
         onClick={start}
-        className={cn('grid size-11 shrink-0 place-items-center rounded-2xl bg-surface-2 text-ink-2 transition hover:bg-surface-3 hover:text-ink active:scale-95', listening && 'bg-bad/20 text-bad', className)}
+        className={cn('grid size-11 shrink-0 place-items-center rounded-2xl bg-surface-2 text-ink-2 transition hover:bg-surface-3 hover:text-ink active:scale-[0.98]', listening && 'bg-bad/20 text-bad', className)}
       >
-        <Mic className="size-5" />
+        <Mic className="size-4.5" />
       </button>
       {listening &&
         createPortal(
           <div className="fixed inset-0 z-[70] grid animate-fade-in place-items-center bg-black/60 backdrop-blur-sm" role="status" aria-live="polite">
             <div className="card flex w-72 animate-pop flex-col items-center gap-3 p-6 text-center">
-              <span className="grid size-16 animate-pulse-ring place-items-center rounded-full bg-bad text-white">
+              <span className="grid size-16 animate-pulse-ring place-items-center rounded-full bg-bad text-bg">
                 <Mic className="size-7" />
               </span>
-              <p className="text-lg font-semibold">Listening…</p>
+              <p className="text-lg font-medium">Listening…</p>
               <p className="text-sm text-ink-3">Try “four fifty swiggy”</p>
               <Button variant="secondary" size="sm" onClick={() => stopRef.current()}>
                 Stop

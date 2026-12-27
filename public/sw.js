@@ -55,7 +55,7 @@ self.addEventListener('fetch', (event) => {
         })
         .catch(() => caches.match('/').then((hit) => hit || new Response(
           '<!doctype html><meta name=viewport content="width=device-width"><title>Offline</title>' +
-          '<body style="font-family:system-ui;background:#0b0d17;color:#e6e8f2;display:grid;place-items:center;height:100vh">' +
+          '<body style="font-family:system-ui;background:#141415;color:#ededed;display:grid;place-items:center;height:100vh">' +
           '<p>You are offline. Reconnect and reopen Expenses.</p>',
           { headers: { 'Content-Type': 'text/html' } }))),
     );

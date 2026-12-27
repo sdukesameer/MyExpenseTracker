@@ -112,7 +112,7 @@ console.log(`e2e against ${BASE}`)
 await step('sign in', async () => {
   const { page, ctx } = await newPage()
   await page.goto(BASE + '/', { waitUntil: 'networkidle0' })
-  check('sign-in screen shows', /Welcome back/.test(await text(page)))
+  check('sign-in screen shows', /Pick up where you left off/.test(await text(page)))
   await page.type('input[type=email]', 'test.expenses@yopmail.com')
   await page.type('input[type=password]', 'wrong')
   await clickText(page, 'button[type=submit]', /sign in/i)
@@ -318,7 +318,7 @@ await step('insights overlap', async () => {
           texts.forEach(([a, ra], i) => texts.slice(i + 1).forEach(([b, rb]) => hit(ra, rb) && !/^Budget/.test(a) && !/^Budget/.test(b) && out.push(`${a} / ${b}`)))
         }
         // Anything wider than the card it is in, except the sideways-scrolling rails.
-        for (const card of document.querySelectorAll('main .card, main .aurora')) {
+        for (const card of document.querySelectorAll('main .card, main .passbook')) {
           const box = card.getBoundingClientRect()
           for (const el of card.querySelectorAll('*')) {
             if (el.closest('.rail') || el.closest('svg')) continue

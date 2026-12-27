@@ -54,7 +54,7 @@ export function RecurringSettings() {
     >
       {rules.length > 0 && (
         <p className="mb-3 text-sm text-ink-2">
-          <Money value={monthly} className="font-semibold text-ink" /> a month across {rules.filter((r) => r.active).length} active
+          <Money value={monthly} className="font-medium text-ink" /> a month across {rules.filter((r) => r.active).length} active
         </p>
       )}
       <div className="space-y-1.5">
@@ -72,7 +72,7 @@ export function RecurringSettings() {
                 <span className="min-w-0 flex-1">
                   <span className="flex items-baseline justify-between gap-2">
                     <span className="truncate font-medium">{rule.note}</span>
-                    <Money value={rule.amount} className="shrink-0 font-semibold" />
+                    <Money value={rule.amount} className="shrink-0 font-medium" />
                   </span>
                   <span className="block truncate text-xs text-ink-3">
                     {rule.type} · every {ordinal(rule.day_of_month)}

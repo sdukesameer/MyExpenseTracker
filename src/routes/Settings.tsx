@@ -8,7 +8,7 @@ import { toast } from '@/lib/toast'
 import { confirmDialog } from '@/lib/confirm'
 import { useTheme, usePrivacy } from '@/lib/theme'
 import { promptInstall, usePwa } from '@/lib/pwa'
-import { ICON_CHOICES, PALETTE, categoryColor, categoryIcon } from '@/lib/categories'
+import { ICONS, PALETTE, categoryColors, categoryIcon } from '@/lib/categories'
 import { APP_VERSION } from '@/lib/config'
 import { cn } from '@/lib/cn'
 import { Button, CategoryIcon, Field, IconButton, Money, Notice, Segmented, Sheet, Switch } from '@/components/ui'
@@ -66,13 +66,13 @@ export default function Settings() {
                   {id === 'profile' ? (
                     <Avatar className="size-10" />
                   ) : (
-                    <span className={cn('grid size-10 shrink-0 place-items-center rounded-xl transition', on ? 'bg-brand/15 text-brand-ink' : 'bg-surface-2 text-ink-2')}>
-                      <Icon className="size-5" />
+                    <span className={cn('grid size-10 shrink-0 place-items-center rounded-xl transition', on ? 'bg-brand text-on-brand' : 'bg-surface-2 text-ink-2')}>
+                      <Icon className="size-4.5" />
                     </span>
                   )}
                   <span className="min-w-0 flex-1">
-                    <span className="block font-semibold">{label}</span>
-                    <span className="block truncate font-sans text-xs font-normal tracking-normal text-ink-3">{hint}</span>
+                    <span className="block font-medium">{label}</span>
+                    <span className="block truncate font-sans text-xs font-normal text-ink-3">{hint}</span>
                   </span>
                   <ChevronDown className={cn('size-5 shrink-0 text-ink-3 transition', on && 'rotate-180')} />
                 </button>
@@ -89,10 +89,10 @@ export default function Settings() {
         })}
       </div>
       <section className="card card-pad space-y-1">
-        <LinkRow to="/help" icon={<LifeBuoy className="size-5" />} label="Help & shortcuts" />
-        {isAdmin && <LinkRow to="/admin" icon={<Shield className="size-5" />} label="Admin" />}
+        <LinkRow to="/help" icon={<LifeBuoy className="size-4.5" />} label="Help & shortcuts" />
+        {isAdmin && <LinkRow to="/admin" icon={<Shield className="size-4.5" />} label="Admin" />}
         <button type="button" onClick={signOut} className="flex w-full items-center gap-3 rounded-2xl px-2 py-3 text-left font-medium text-bad hover:bg-bad/10">
-          <LogOut className="size-5" /> Sign out
+          <LogOut className="size-4.5" /> Sign out
         </button>
       </section>
       <p className="pb-4 text-center text-xs text-ink-3">Expenses {APP_VERSION}</p>
@@ -229,7 +229,7 @@ function PhotoPicker() {
     <div className="mb-5 flex items-center gap-4">
       <Avatar className="size-20 !rounded-3xl text-3xl" />
       <div className="min-w-0">
-        <p className="truncate font-semibold">{displayName}</p>
+        <p className="truncate font-medium">{displayName}</p>
         <div className="mt-2 flex flex-wrap gap-2">
           <Button size="sm" variant="secondary" loading={busy} icon={<Camera className="size-4" />} onClick={() => input.current?.click()}>
             {settings.photo ? 'Change photo' : 'Add a photo'}
@@ -333,7 +333,7 @@ function CategoriesSection() {
   const shown = all || wanted ? matching : matching.slice(0, FIRST_CATEGORIES)
 
   return (
-    <SettingsSection id="categories" title="Categories" description="Give each one an icon and colour. Renaming updates every past expense.">
+    <SettingsSection id="categories" title="Categories" description="Give each one an icon, and a colour for the charts. Renaming updates every past expense.">
       <form
         className="mb-4 flex gap-2"
         onSubmit={async (e) => {
@@ -398,7 +398,7 @@ function CategoryEditor({ name, onClose, inUse }: { name: string | null; onClose
   if (!name) return <Sheet open={false} onClose={onClose}>{null}</Sheet>
 
   const icon = categoryIcon(name, settings.typeIcons)
-  const color = categoryColor(name, settings.typeColors)
+  const color = categoryColors(names, settings.typeColors)(name)
   const setIcon = (v: string) => saveSettings({ typeIcons: { ...settings.typeIcons, [name]: v } })
   const setColor = (v: string) => saveSettings({ typeColors: { ...settings.typeColors, [name]: v } })
   const moveKeys = (from: string, to: string) => {
@@ -418,16 +418,28 @@ function CategoryEditor({ name, onClose, inUse }: { name: string | null; onClose
     <Sheet open onClose={onClose} title={name} subtitle={inUse ? `${inUse} expense${inUse === 1 ? '' : 's'}` : 'Not used yet'}>
       <p className="label">Icon</p>
       <div className="grid grid-cols-8 gap-1.5 sm:grid-cols-10">
-        {ICON_CHOICES.map((c) => (
-          <button key={c} type="button" onClick={() => setIcon(c)} className={cn('grid aspect-square place-items-center rounded-xl text-xl transition hover:bg-surface-3', c === icon && 'bg-brand/20 ring-2 ring-brand')}>
-            {c}
-          </button>
-        ))}
+        {/* An emoji picked before 2.4 stays on offer until it is changed. */}
+        {(ICONS[icon] ? Object.keys(ICONS) : [icon, ...Object.keys(ICONS)]).map((c) => {
+          const Icon = ICONS[c]
+          return (
+            <button
+              key={c}
+              type="button"
+              aria-label={Icon ? `Icon: ${c}` : 'Your emoji'}
+              aria-pressed={c === icon}
+              title={c}
+              onClick={() => setIcon(c)}
+              className={cn('grid aspect-square place-items-center rounded-xl text-ink-2 transition hover:bg-surface-3', c === icon && 'bg-brand text-on-brand hover:bg-brand')}
+            >
+              {Icon ? <Icon className="size-4.5" /> : c}
+            </button>
+          )
+        })}
       </div>
-      <p className="label mt-5">Colour</p>
+      <p className="label mt-5">Colour in charts</p>
       <div className="flex flex-wrap gap-2">
         {PALETTE.map((c) => (
-          <button key={c} type="button" aria-label={`Colour ${c}`} onClick={() => setColor(c)} className={cn('size-9 rounded-full transition hover:scale-110', c === color && 'ring-2 ring-ink ring-offset-2 ring-offset-surface')} style={{ background: c }} />
+          <button key={c} type="button" aria-label={`Colour ${c}`} onClick={() => setColor(c)} className={cn('size-9 rounded-full transition', c === color && 'ring-2 ring-ink ring-offset-2 ring-offset-surface')} style={{ background: c }} />
         ))}
       </div>
 

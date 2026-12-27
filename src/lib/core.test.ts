@@ -3,7 +3,7 @@ import { addDaysISO, daysBetween, monthBounds, relativeDay, shiftMonth, splitISO
 import { money, moneyCompact, moneyShort } from './money'
 import { alertRules, normalizeSettings } from './settings'
 import { computeMonth } from './month'
-import { categoryColor, categoryIcon } from './categories'
+import { categoryColor, categoryColors, categoryIcon, ICONS, PALETTE } from './categories'
 import type { Expense } from './types'
 
 afterEach(() => vi.useRealTimers())
@@ -97,7 +97,19 @@ describe('categories', () => {
     expect(categoryColor('Food')).toBe(categoryColor('Food'))
     expect(categoryColor('Food', { Food: '#123456' })).toBe('#123456')
     expect(categoryColor('Food', { Food: 'red;background:url(x)' })).not.toContain('url')
-    expect(categoryIcon('Transportation')).toBe('🚕')
-    expect(categoryIcon('Zzz')).toBe('🏷️')
+    expect(categoryIcon('Transportation')).toBe('taxi')
+    expect(categoryIcon('Zzz')).toBe('tag')
+  })
+  it('never gives two categories in one chart the same colour, while there are colours left', () => {
+    const names = Array.from({ length: PALETTE.length }, (_, i) => `Type ${i}`)
+    expect(new Set(names.map(categoryColors(names))).size).toBe(PALETTE.length)
+    expect(categoryColors([...names].reverse())('Type 3')).toBe(categoryColors(names)('Type 3'))
+    expect(categoryColors(names, { 'Type 3': '#123456' })('Type 3')).toBe('#123456')
+    expect(PALETTE).toContain(categoryColors([...names, 'One more'])('One more'))
+  })
+  it('only guesses icons that exist, and keeps an emoji someone chose', () => {
+    for (const n of ['Food', 'Groceries', 'Fuel', 'Rent', 'EMI', 'Office', 'Misc', 'Zzz']) expect(ICONS[categoryIcon(n)], n).toBeTruthy()
+    expect(categoryIcon('Food', { Food: '🍕' })).toBe('🍕')
+    expect(categoryIcon('Food', { Food: 'pizza' })).toBe('pizza')
   })
 })

@@ -66,7 +66,7 @@ export interface Slice {
   label: string
   value: number
   color: string
-  icon?: string
+  icon?: ReactNode
 }
 
 export function Donut({
@@ -112,7 +112,7 @@ export function Donut({
                 strokeDasharray={`${dash} ${c - dash}`}
                 strokeDashoffset={-offset}
                 opacity={focus && focus !== d.label ? 0.3 : 1}
-                className="cursor-pointer transition-all duration-300"
+                className="cursor-pointer transition-opacity duration-200"
                 onMouseEnter={() => setHover(d.label)}
                 onMouseLeave={() => setHover(null)}
                 onClick={() => onSelect?.(active === d.label ? null : d.label)}
@@ -127,9 +127,9 @@ export function Donut({
       <div className="pointer-events-none absolute inset-0 grid place-items-center text-center">
         {shown ? (
           <div className="max-w-[60%]">
-            <p className="text-xl leading-none">{shown.icon}</p>
+            <div className="flex justify-center text-ink-2">{shown.icon}</div>
             <p className="mt-1 truncate text-xs font-medium text-ink-2">{shown.label}</p>
-            <p className="money num font-display text-lg font-semibold">{moneyShort(shown.value)}</p>
+            <p className="money num font-display text-lg font-medium">{moneyShort(shown.value)}</p>
             <p className="text-xs text-ink-3">{total ? ((shown.value / total) * 100).toFixed(1) : 0}%</p>
           </div>
         ) : (
@@ -215,7 +215,7 @@ export function LineChart({
         <defs>
           {series.map((s, i) => (
             <linearGradient key={i} id={`lc-${uid}-${i}`} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stopColor={s.color} stopOpacity="0.38" />
+              <stop offset="0" stopColor={s.color} stopOpacity="0.14" />
               <stop offset="1" stopColor={s.color} stopOpacity="0" />
             </linearGradient>
           ))}
@@ -223,14 +223,14 @@ export function LineChart({
         {ticks.map((t) => (
           <g key={t}>
             <line x1={pad.l} x2={width - pad.r} y1={y(t)} y2={y(t)} stroke="var(--color-line)" />
-            <text x={pad.l - 8} y={y(t) + 4} textAnchor="end" className="fill-ink-3 text-[10px]">
+            <text x={pad.l - 8} y={y(t) + 4} textAnchor="end" className="fill-ink-3 text-[11px]">
               {moneyCompact(t)}
             </text>
           </g>
         ))}
         {labels.map((l, i) =>
           showLabel(i, n, every) ? (
-            <text key={i} x={x(i)} y={height - 6} textAnchor="middle" className="fill-ink-3 text-[10px]">
+            <text key={i} x={x(i)} y={height - 6} textAnchor="middle" className="fill-ink-3 text-[11px]">
               {xTick(l, i)}
             </text>
           ) : null,
@@ -259,7 +259,7 @@ export function LineChart({
           </g>
         ))}
         {reference && reference.value > 0 && (
-          <text x={pad.l + 6} y={y(reference.value) - 6} className="fill-bad text-[10px] font-semibold" style={HALO}>
+          <text x={pad.l + 6} y={y(reference.value) - 6} className="fill-bad text-[11px] font-medium" style={HALO}>
             {reference.label}
           </text>
         )}
@@ -276,12 +276,12 @@ export function LineChart({
       </svg>
       {hover !== null && (
         <Tooltip x={x(hover)} y={pad.t + 40} width={width}>
-          <p className="mb-0.5 font-semibold">{labels[hover]}</p>
+          <p className="mb-0.5 font-medium">{labels[hover]}</p>
           {series.map((s) =>
             s.values[hover] !== null && s.values[hover] !== undefined ? (
               <p key={s.label} className="flex items-center gap-1.5 text-ink-2">
                 <span className="size-2 rounded-full" style={{ background: s.color }} />
-                {s.label}: <span className="money num font-semibold text-ink">{moneyShort(s.values[hover])}</span>
+                {s.label}: <span className="money num font-medium text-ink">{moneyShort(s.values[hover])}</span>
               </p>
             ) : null,
           )}
@@ -320,7 +320,7 @@ export function BarChart({ data, height = 220, onSelect }: { data: Bar[]; height
         {ticks.map((t) => (
           <g key={t}>
             <line x1={pad.l} x2={width - pad.r} y1={y(t)} y2={y(t)} stroke="var(--color-line)" />
-            <text x={pad.l - 8} y={y(t) + 4} textAnchor="end" className="fill-ink-3 text-[10px]">
+            <text x={pad.l - 8} y={y(t) + 4} textAnchor="end" className="fill-ink-3 text-[11px]">
               {moneyCompact(t)}
             </text>
           </g>
@@ -358,7 +358,7 @@ export function BarChart({ data, height = 220, onSelect }: { data: Bar[]; height
                 )
               })}
               {showLabel(i, data.length, every) && (
-                <text x={cx} y={height - 8} textAnchor="middle" className={cn('text-[10px]', d.highlight ? 'fill-brand-ink font-semibold' : 'fill-ink-3')}>
+                <text x={cx} y={height - 8} textAnchor="middle" className={cn('text-[11px]', d.highlight ? 'fill-ink font-medium' : 'fill-ink-3')}>
                   {d.label}
                 </text>
               )}
@@ -368,7 +368,7 @@ export function BarChart({ data, height = 220, onSelect }: { data: Bar[]; height
       </svg>
       {hover !== null && data[hover] && (
         <Tooltip x={pad.l + slot * hover + slot / 2} y={y(totals[hover])} width={width}>
-          <p className="font-semibold">
+          <p className="font-medium">
             {data[hover].title ?? data[hover].label}: <span className="money num">{moneyShort(totals[hover])}</span>
           </p>
           {data[hover].segments.length > 1 &&
@@ -384,32 +384,32 @@ export function BarChart({ data, height = 220, onSelect }: { data: Bar[]; height
   )
 }
 
-/** Horizontal bars with labels: categories, notes. */
+/** Horizontal bars with labels: categories, notes. Ranked, so the first carries the accent. */
 export function HBars({
   data,
   onSelect,
   active,
 }: {
-  data: { label: string; value: number; color: string; icon?: string; sub?: string }[]
+  data: { label: string; value: number; icon?: ReactNode; sub?: string }[]
   onSelect?: (label: string) => void
   active?: string | null
 }) {
   const max = Math.max(1, ...data.map((d) => d.value))
   return (
     <div className="space-y-3">
-      {data.map((d) => {
+      {data.map((d, i) => {
         const body = (
           <>
-            <div className="flex items-baseline justify-between gap-2 text-sm">
+            <div className="flex items-center justify-between gap-2 text-sm">
               <span className="flex min-w-0 items-center gap-1.5">
-                {d.icon && <span aria-hidden>{d.icon}</span>}
+                {d.icon && <span aria-hidden className="text-ink-3">{d.icon}</span>}
                 <span className="truncate font-medium">{d.label}</span>
                 {d.sub && <span className="shrink-0 text-xs text-ink-3">{d.sub}</span>}
               </span>
-              <span className="money num shrink-0 font-semibold">{moneyShort(d.value)}</span>
+              <span className="money num shrink-0 font-medium">{moneyShort(d.value)}</span>
             </div>
-            <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-surface-3">
-              <div className="h-full rounded-full transition-[width] duration-700 ease-[var(--ease-out-expo)]" style={{ width: `${(d.value / max) * 100}%`, background: d.color }} />
+            <div className="mt-1.5 h-2 overflow-hidden rounded-xs bg-surface-3">
+              <div className={cn('h-full', i ? 'bg-ink-3' : 'bg-brand')} style={{ width: `${(d.value / max) * 100}%` }} />
             </div>
           </>
         )
@@ -448,13 +448,13 @@ export function BubbleChart({ data, height = 260 }: { data: { label: string; cou
         {yTicks.map((t) => (
           <g key={t}>
             <line x1={pad.l} x2={width - pad.r} y1={y(t)} y2={y(t)} stroke="var(--color-line)" />
-            <text x={pad.l - 8} y={y(t) + 4} textAnchor="end" className="fill-ink-3 text-[10px]">
+            <text x={pad.l - 8} y={y(t) + 4} textAnchor="end" className="fill-ink-3 text-[11px]">
               {moneyCompact(t)}
             </text>
           </g>
         ))}
         {xTicks.map((t) => (
-          <text key={t} x={x(t)} y={height - 10} textAnchor="middle" className="fill-ink-3 text-[10px]">
+          <text key={t} x={x(t)} y={height - 10} textAnchor="middle" className="fill-ink-3 text-[11px]">
             {t}×
           </text>
         ))}
@@ -470,13 +470,13 @@ export function BubbleChart({ data, height = 260 }: { data: { label: string; cou
             strokeWidth={2}
             onMouseEnter={() => setHover(i)}
             onClick={() => setHover(i)}
-            className="cursor-pointer transition-all"
+            className="cursor-pointer transition-opacity"
           />
         ))}
       </svg>
       {hover !== null && data[hover] && (
         <Tooltip x={x(data[hover].count)} y={y(data[hover].average) - r(data[hover].total)} width={width}>
-          <p className="font-semibold">{data[hover].label}</p>
+          <p className="font-medium">{data[hover].label}</p>
           <p className="text-ink-2">
             {data[hover].count}× · avg <span className="money num">{moneyShort(data[hover].average)}</span> · <span className="money num">{moneyShort(data[hover].total)}</span>
           </p>
@@ -487,6 +487,9 @@ export function BubbleChart({ data, height = 260 }: { data: { label: string; cou
 }
 
 /* -------------------------------- heatmap -------------------------------- */
+
+/** The accent, stronger with spend. Skips the middle shades, where neither light nor dark numbers can be read. */
+export const heatShade = (level: number) => `color-mix(in oklab, var(--color-brand) ${Math.round(level < 0.5 ? 18 + level * 60 : 70 + (level - 0.5) * 60)}%, var(--color-surface-3))`
 
 /** A month calendar shaded by spend. Blank days are the ones with nothing logged. */
 export function Heatmap({
@@ -508,7 +511,7 @@ export function Heatmap({
   const cells: (number | null)[] = [...Array(firstWeekday).fill(null), ...daily.map((_, i) => i + 1)]
   return (
     <div>
-      <div className="mb-1.5 grid grid-cols-7 gap-1.5 text-center text-[10px] font-semibold tracking-wide text-ink-3 uppercase">
+      <div className="mb-1.5 grid grid-cols-7 gap-1.5 text-center text-[11px] font-medium text-ink-3">
         {['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((d, i) => (
           <span key={i}>{d}</span>
         ))}
@@ -524,10 +527,10 @@ export function Heatmap({
               title={future ? undefined : `${day}: ${v ? moneyShort(v) : 'nothing logged'}`}
               className={cn(
                 'grid aspect-square place-items-center rounded-lg text-[11px] font-medium',
-                future ? 'border border-dashed border-line text-ink-3/40' : v ? cn('text-white', levelOf(v) < 0.45 && 'light:text-ink') : 'border border-line text-ink-3',
-                isToday(day) && 'ring-2 ring-brand-ink ring-offset-1 ring-offset-surface',
+                future ? 'border border-dashed border-line text-ink-3' : v ? (levelOf(v) < 0.5 ? 'text-ink' : 'text-on-brand') : 'border border-line text-ink-3',
+                isToday(day) && 'ring-2 ring-ink ring-offset-2 ring-offset-surface',
               )}
-              style={v && !future ? { background: `color-mix(in oklab, var(--color-brand) ${Math.round(22 + levelOf(v) * 78)}%, var(--color-surface-3))` } : undefined}
+              style={v && !future ? { background: heatShade(levelOf(v)) } : undefined}
             >
               {day}
             </div>

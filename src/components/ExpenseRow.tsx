@@ -71,10 +71,10 @@ export function ExpenseRow({
   return (
     <div className="group relative overflow-hidden rounded-2xl">
       <div className="absolute inset-y-0 right-0 flex items-stretch md:hidden" aria-hidden={dx === 0}>
-        <button type="button" onClick={again} className="flex w-16 flex-col items-center justify-center gap-0.5 bg-info/20 text-[11px] font-semibold text-info">
+        <button type="button" onClick={again} className="flex w-16 flex-col items-center justify-center gap-0.5 bg-info/20 text-[11px] font-medium text-info">
           <Copy className="size-4" /> Again
         </button>
-        <button type="button" onClick={() => remove.mutate({ expense })} className="flex w-16 flex-col items-center justify-center gap-0.5 bg-bad/20 text-[11px] font-semibold text-bad">
+        <button type="button" onClick={() => remove.mutate({ expense })} className="flex w-16 flex-col items-center justify-center gap-0.5 bg-bad/20 text-[11px] font-medium text-bad">
           <Trash2 className="size-4" /> Delete
         </button>
       </div>
@@ -86,7 +86,7 @@ export function ExpenseRow({
         onTouchStart={onTouchStart}
         onTouchMove={onTouchMove}
         onTouchEnd={onTouchEnd}
-        style={{ transform: dx ? `translateX(${dx}px)` : undefined, transition: start.current ? 'none' : 'transform .35s var(--ease-out-expo)' }}
+        style={{ transform: dx ? `translateX(${dx}px)` : undefined, transition: start.current ? 'none' : 'transform .35s var(--ease-standard)' }}
         className={cn(
           'relative flex items-center gap-3 bg-surface px-3 py-2.5 transition-colors hover:bg-surface-2',
           selected && 'bg-brand/10 hover:bg-brand/15',
@@ -94,8 +94,8 @@ export function ExpenseRow({
         )}
       >
         {selectable ? (
-          <span className={cn('grid size-10 shrink-0 place-items-center rounded-2xl border-2 transition', selected ? 'border-brand bg-brand text-white' : 'border-line-strong')}>
-            {selected && <Check className="size-5" />}
+          <span className={cn('grid size-10 shrink-0 place-items-center rounded-2xl border-2 transition', selected ? 'border-brand bg-brand text-on-brand' : 'border-line-strong')}>
+            {selected && <Check className="size-4.5" />}
           </span>
         ) : (
           <CategoryIcon name={expense.type} />
@@ -105,15 +105,15 @@ export function ExpenseRow({
           <p className="mt-0.5 flex items-center gap-1.5 truncate text-xs text-ink-3">
             <span>{hl(expense.type)}</span>
             {showDate && <span>· {relativeDay(expense.date)}</span>}
-            {settings.trackBilling && expense.billed && <span className="rounded-md bg-info/15 px-1.5 py-px text-[10px] font-bold tracking-wide text-info">BILLED</span>}
+            {settings.trackBilling && expense.billed && <span className="rounded-md bg-info/15 px-1.5 py-px text-[11px] font-medium text-info">Billed</span>}
             {expense.pending && (
-              <span className="inline-flex items-center gap-1 rounded-md bg-warn/15 px-1.5 py-px text-[10px] font-bold tracking-wide text-warn">
-                <Clock className="size-3" /> PENDING
+              <span className="inline-flex items-center gap-1 rounded-md bg-warn/15 px-1.5 py-px text-[11px] font-medium text-warn">
+                <Clock className="size-3" /> Pending
               </span>
             )}
           </p>
         </div>
-        <Money value={expense.amount} className="text-[15px] font-semibold" />
+        <Money value={expense.amount} className="text-[15px] font-medium" />
         {!selectable && (
           <div className="hidden gap-0.5 md:group-hover:flex">
             <button type="button" aria-label="Log again" title="Log again" onClick={(e) => (e.stopPropagation(), again())} className="grid size-8 place-items-center rounded-xl text-ink-3 hover:bg-surface-3 hover:text-ink">

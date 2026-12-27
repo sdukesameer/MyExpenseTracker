@@ -10,7 +10,7 @@
 
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowRight, BellRing, Check, ChevronDown, CircleHelp, Copy, Download, Keyboard, Mic, Repeat, ScanLine, Sparkles, Target, Upload, WifiOff, X, Zap } from 'lucide-react'
+import { ArrowRight, BellRing, CalendarDays, Check, ChevronDown, Copy, Download, Keyboard, Mic, Repeat, ScanLine, Target, Upload, WifiOff, X, Zap } from 'lucide-react'
 import { useAuth } from '@/lib/auth'
 import { useExpenses, useBudgets, useTypes } from '@/lib/data'
 import { DEFAULT_TYPES } from '@/lib/config'
@@ -27,16 +27,15 @@ export default function Help() {
   const { isAdmin } = useAuth()
   return (
     <div className="space-y-5">
-      <section className="aurora animate-rise rounded-[28px] p-6 md:p-8">
-        <CircleHelp className="size-8 text-white/80" />
-        <h2 className="mt-3 font-display text-2xl font-semibold md:text-3xl">Log a spend in two taps. See where the month is going.</h2>
-        <p className="mt-2 max-w-2xl text-white/75">
+      <section className="card animate-rise p-5 md:p-6">
+        <h2 className="text-2xl font-medium md:text-3xl">Log a spend in two taps. See where the month is going</h2>
+        <p className="mt-2 max-w-2xl text-ink-2">
           Expenses is a personal ledger: type, say or scan what you spent, forward your bank's alerts so nothing is forgotten, and set a budget so you know what is left per day — on your phone, offline, and as an installed app.
         </p>
       </section>
       <FirstSteps />
       <section className="card card-pad">
-        <h2 className="text-lg font-semibold">How it works</h2>
+        <h2 className="text-lg font-medium">How it works</h2>
         <div className="mt-3 divide-y divide-line">
           {TOPICS.map((t) => (
             <Topic key={t.id} {...t} />
@@ -76,7 +75,7 @@ function FirstSteps() {
   return (
     <section className="card card-pad">
       <div className="flex items-baseline justify-between gap-3">
-        <h2 className="text-lg font-semibold">Your first five minutes</h2>
+        <h2 className="text-lg font-medium">Your first five minutes</h2>
         <span className="text-sm text-ink-3">
           {done} of {steps.length} done
         </span>
@@ -84,7 +83,7 @@ function FirstSteps() {
       <div className="mt-3 space-y-1">
         {steps.map((s) => (
           <div key={s.title} className="flex items-center gap-3 rounded-2xl py-2">
-            <span className={cn('grid size-8 shrink-0 place-items-center rounded-full border-2', s.done ? 'border-good bg-good text-white' : 'border-line-strong')}>{s.done && <Check className="size-4" />}</span>
+            <span className={cn('grid size-8 shrink-0 place-items-center rounded-full border-2', s.done ? 'border-good bg-good text-bg' : 'border-line-strong')}>{s.done && <Check className="size-4" />}</span>
             <div className="min-w-0 flex-1">
               <p className={cn('font-medium', s.done && 'text-ink-3 line-through')}>{s.title}</p>
               <p className="text-sm text-ink-3">{s.text}</p>
@@ -99,7 +98,7 @@ function FirstSteps() {
 
 function GoLink({ to, children }: { to: string; children: ReactNode }) {
   return (
-    <Link to={to} className="inline-flex h-9 shrink-0 items-center gap-1 rounded-2xl bg-brand/15 px-3 text-sm font-semibold text-brand-ink hover:bg-brand/25">
+    <Link to={to} className="inline-flex h-9 shrink-0 items-center gap-1 rounded-2xl bg-brand/15 px-3 text-sm font-medium text-brand-ink hover:bg-brand/25">
       {children} <ArrowRight className="size-3.5" />
     </Link>
   )
@@ -224,7 +223,7 @@ const TOPICS: { id: string; icon: typeof Zap; title: string; body: ReactNode }[]
   },
   {
     id: 'dates',
-    icon: Sparkles,
+    icon: CalendarDays,
     title: 'Dates and privacy',
     body: (
       <p>
@@ -239,7 +238,7 @@ function Topic({ icon: Icon, title, body, id }: (typeof TOPICS)[number]) {
   return (
     <div id={id} className="scroll-mt-20">
       <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="flex w-full items-center gap-3 py-3.5 text-left">
-        <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-brand/12 text-brand-ink">
+        <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-surface-2 text-ink-2">
           <Icon className="size-[18px]" />
         </span>
         <span className="flex-1 font-medium">{title}</span>
@@ -260,8 +259,8 @@ function Shortcuts() {
   ]
   return (
     <section className="card card-pad hidden md:block">
-      <h2 className="flex items-center gap-2 text-lg font-semibold">
-        <Keyboard className="size-5" /> Keyboard shortcuts
+      <h2 className="flex items-center gap-2 text-lg font-medium">
+        <Keyboard className="size-4.5" /> Keyboard shortcuts
       </h2>
       <div className="mt-3 grid gap-2 sm:grid-cols-2">
         {keys.map(([k, v]) => (
@@ -365,7 +364,7 @@ function SiteSetup() {
     <section className="card card-pad">
       <div className="flex items-center justify-between gap-3">
         <div>
-          <h2 className="text-lg font-semibold">Site setup</h2>
+          <h2 className="text-lg font-medium">Site setup</h2>
           <p className="text-sm text-ink-3">Checked live against this deployment. Only admins see this.</p>
         </div>
         <Button size="sm" variant="secondary" className="shrink-0" onClick={run}>
@@ -380,7 +379,7 @@ function SiteSetup() {
             <div key={c.label} className="flex items-start gap-3 py-3">
               <span
                 className={cn(
-                  'mt-0.5 grid size-6 shrink-0 place-items-center rounded-full text-xs font-bold',
+                  'mt-0.5 grid size-6 shrink-0 place-items-center rounded-full text-xs font-medium',
                   r === undefined ? 'bg-surface-3' : r === true ? 'bg-good/20 text-good' : r === false ? 'bg-bad/20 text-bad' : 'bg-warn/20 text-warn',
                 )}
                 aria-label={r === true ? 'Done' : r === false ? 'Missing' : r === null ? 'Unknown' : 'Checking'}

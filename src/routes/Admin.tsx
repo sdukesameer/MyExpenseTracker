@@ -15,7 +15,7 @@
 
 import { useEffect, useState, type ReactNode } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Copy, ExternalLink, Search, UserPlus, X } from 'lucide-react'
+import { ClipboardList, Copy, ExternalLink, Search, UserPlus, X } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import { useAuth } from '@/lib/auth'
 import { toast } from '@/lib/toast'
@@ -142,8 +142,8 @@ function Failure({ error }: { error: unknown }) {
 function Stat({ label, value, sub }: { label: string; value: ReactNode; sub?: ReactNode }) {
   return (
     <div className="rounded-2xl border border-line bg-surface p-3.5">
-      <p className="text-[11px] font-semibold tracking-wide text-ink-3 uppercase">{label}</p>
-      <p className="num mt-0.5 font-display text-2xl font-semibold">{value}</p>
+      <p className="text-[11px] font-medium text-ink-3">{label}</p>
+      <p className="num mt-0.5 font-display text-2xl font-medium">{value}</p>
       {sub && <p className="truncate text-xs text-ink-3">{sub}</p>}
     </div>
   )
@@ -151,7 +151,7 @@ function Stat({ label, value, sub }: { label: string; value: ReactNode; sub?: Re
 
 function Tag({ children, tone }: { children: ReactNode; tone: 'brand' | 'bad' | 'muted' | 'good' }) {
   const t = { brand: 'bg-brand/15 text-brand-ink', bad: 'bg-bad/15 text-bad', muted: 'bg-surface-3 text-ink-3', good: 'bg-good/15 text-good' }[tone]
-  return <span className={cn('rounded-md px-1.5 py-px text-[10px] font-bold tracking-wide', t)}>{children}</span>
+  return <span className={cn('rounded-md px-1.5 py-px text-[11px] font-medium', t)}>{children}</span>
 }
 
 /* -------------------------------- people --------------------------------- */
@@ -210,7 +210,7 @@ function People() {
               const name = p.full_name || (p.email ?? '').split('@')[0] || 'Someone'
               return (
                 <button key={p.user_id} type="button" onClick={() => setOpen(p.user_id)} className="flex w-full items-center gap-3 rounded-2xl px-2 py-2.5 text-left hover:bg-surface-2">
-                  <span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-surface-3 font-semibold text-ink-2">{name.charAt(0).toUpperCase()}</span>
+                  <span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-surface-3 font-medium text-ink-2">{name.charAt(0).toUpperCase()}</span>
                   <span className="min-w-0 flex-1">
                     <span className="flex items-center gap-1.5 truncate font-medium">
                       {name}
@@ -220,7 +220,7 @@ function People() {
                     <span className="block truncate text-xs text-ink-3">{p.email || 'no address'}</span>
                   </span>
                   <span className="shrink-0 text-right">
-                    <span className="money num block text-sm font-semibold">{moneyShort(p.spend || 0)}</span>
+                    <span className="money num block text-sm font-medium">{moneyShort(p.spend || 0)}</span>
                     <span className="block text-xs text-ink-3">
                       {p.expenses} expense{Number(p.expenses) === 1 ? '' : 's'}
                     </span>
@@ -296,7 +296,7 @@ function PersonSheet({ id, listed, onClose }: { id: string | null; listed?: Pers
           {link && (
             <div className="rounded-2xl border border-brand/30 bg-brand/10 p-3.5">
               <div className="flex items-start gap-2">
-                <p className="flex-1 font-semibold">{link.title}</p>
+                <p className="flex-1 font-medium">{link.title}</p>
                 <button type="button" aria-label="Dismiss" onClick={() => setLink(null)} className="text-ink-3 hover:text-ink">
                   <X className="size-4" />
                 </button>
@@ -307,7 +307,7 @@ function PersonSheet({ id, listed, onClose }: { id: string | null; listed?: Pers
                 <Button size="sm" icon={<Copy className="size-4" />} onClick={() => navigator.clipboard?.writeText(link.link).then(() => toast('Link copied', 'success'), () => toast('Copy it from the box', 'warning'))}>
                   Copy link
                 </Button>
-                <a href={link.link} target="_blank" rel="noopener noreferrer" className="inline-flex h-9 items-center gap-1.5 rounded-2xl border border-line-strong bg-surface-2 px-3 text-sm font-semibold hover:bg-surface-3">
+                <a href={link.link} target="_blank" rel="noopener noreferrer" className="inline-flex h-9 items-center gap-1.5 rounded-2xl border border-line-strong bg-surface-2 px-3 text-sm font-medium hover:bg-surface-3">
                   <ExternalLink className="size-4" /> Open it
                 </a>
               </div>
@@ -338,7 +338,7 @@ function PersonSheet({ id, listed, onClose }: { id: string | null; listed?: Pers
                       <TypeBadge name={e.type} /> {formatDate(e.date)}
                     </span>
                   </span>
-                  <span className="money num shrink-0 font-semibold">{money(e.amount)}</span>
+                  <span className="money num shrink-0 font-medium">{money(e.amount)}</span>
                 </div>
               ))}
               {!count && <p className="p-4 text-center text-sm text-ink-3">Nothing logged yet.</p>}
@@ -533,7 +533,7 @@ function Access() {
   return (
     <div className="space-y-5">
       <section className="card card-pad">
-        <h2 className="text-lg font-semibold">Who may sign up</h2>
+        <h2 className="text-lg font-medium">Who may sign up</h2>
         <div className="mt-3 divide-y divide-line">
           <Row title="Allow new accounts" text="Off, and nobody can register at all. Existing accounts are unaffected, and you can still create one below.">
             <Switch
@@ -550,8 +550,8 @@ function Access() {
       </section>
 
       <section className="card card-pad">
-        <h2 className="flex items-center gap-2 text-lg font-semibold">
-          <UserPlus className="size-5" /> Add somebody
+        <h2 className="flex items-center gap-2 text-lg font-medium">
+          <UserPlus className="size-4.5" /> Add somebody
         </h2>
         <div className="mt-3 grid gap-3 sm:grid-cols-2">
           <Field label="Email">
@@ -604,7 +604,7 @@ function Access() {
       </section>
 
       <section className="card card-pad">
-        <h2 className="text-lg font-semibold">
+        <h2 className="text-lg font-medium">
           Blocked <span className="text-ink-3">{lists.data?.banned.length ?? ''}</span>
         </h2>
         {lists.error ? (
@@ -638,7 +638,7 @@ function Access() {
       </section>
 
       <section className="card card-pad">
-        <h2 className="text-lg font-semibold">
+        <h2 className="text-lg font-medium">
           Allow list <span className="text-ink-3">{lists.data?.allowed.length ?? ''}</span>
         </h2>
         <div className="mt-2 divide-y divide-line">
@@ -709,7 +709,7 @@ function Audit() {
     )
   if (q.error) return <Failure error={q.error} />
   const rows = q.data ?? []
-  if (!rows.length) return <Empty icon="📋" title="Nothing has been done yet">Every admin action lands here, append-only.</Empty>
+  if (!rows.length) return <Empty icon={<ClipboardList className="size-4.5" />} title="Nothing has been done yet">Every admin action lands here, append-only.</Empty>
   return (
     <section className="card card-pad">
       <p className="text-sm text-ink-3">Append-only, newest first. Signing in as somebody is recorded whether or not the link is ever opened.</p>

@@ -98,7 +98,7 @@ export function CaptureSettings() {
           {status?.deployed && !status.ready && <Notice tone="bad">Netlify is missing the Supabase service key (see .env.example), so messages cannot be stored yet.</Notice>}
 
           <div className={cn('rounded-2xl border p-3.5', last ? 'border-good/30 bg-good/8' : 'border-line bg-surface-2/60')} aria-live="polite">
-            <p className="flex items-center gap-2 text-sm font-semibold">
+            <p className="flex items-center gap-2 text-sm font-medium">
               {last ? <CheckCircle2 className="size-4 text-good" /> : <Clock className="size-4 text-ink-3" />}
               {last ? `Working — last message ${ago(last.at)} from ${SOURCES[last.source] ?? last.source}` : 'Waiting for the first message from your phone or Gmail'}
             </p>
@@ -116,7 +116,7 @@ export function CaptureSettings() {
           </div>
 
           <div className="rounded-2xl border border-line">
-            <button type="button" onClick={() => setConnectOpen(!showConnect)} className="flex w-full items-center gap-2 px-3.5 py-3 text-left text-sm font-semibold" aria-expanded={showConnect}>
+            <button type="button" onClick={() => setConnectOpen(!showConnect)} className="flex w-full items-center gap-2 px-3.5 py-3 text-left text-sm font-medium" aria-expanded={showConnect}>
               <KeyRound className="size-4 text-ink-3" /> Connect a phone or Gmail — your address and key
               <ChevronDown className={cn('ml-auto size-4 text-ink-3 transition', !showConnect && '-rotate-90')} />
             </button>
@@ -127,7 +127,7 @@ export function CaptureSettings() {
                 <p className="text-xs text-ink-3">
                   Send it as <code>Authorization: Bearer &lt;key&gt;</code>, or add <code>?key=&lt;key&gt;</code> to the address for tools that cannot set a header. It can only add to your list, never read
                   it — but keep it to yourself.{' '}
-                  <button type="button" onClick={rotate} className="font-semibold text-brand-ink hover:underline">
+                  <button type="button" onClick={rotate} className="font-medium text-brand-ink hover:underline">
                     Make a new key
                   </button>
                 </p>

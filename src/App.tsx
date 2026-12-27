@@ -23,7 +23,7 @@ const Help = lazy(() => import('./routes/Help'))
 function Splash() {
   return (
     <div className="grid min-h-dvh place-items-center">
-      <Logo className="size-16 animate-pulse" />
+      <Logo className="size-16" />
     </div>
   )
 }
@@ -101,7 +101,7 @@ function LaunchActions() {
 function NotAdmin() {
   return (
     <div className="card card-pad mx-auto mt-10 max-w-md text-center">
-      <h2 className="text-lg font-semibold">Admin only</h2>
+      <h2 className="text-lg font-medium">Admin only</h2>
       <p className="mt-1 text-sm text-ink-3">This page is for accounts with the admin flag. If you have it, it appears here in a moment.</p>
     </div>
   )

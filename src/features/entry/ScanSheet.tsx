@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { Camera, ImagePlus, Plus, ScanLine, X } from 'lucide-react'
+import { Camera, ImagePlus, Images, Plus, ScanLine, SearchX, Unplug, X } from 'lucide-react'
 import { cn } from '@/lib/cn'
 import { money } from '@/lib/money'
 import { MAX_AMOUNT, MAX_NOTE_LENGTH } from '@/lib/config'
@@ -128,7 +128,7 @@ export function ScanSheet({ open, onClose, onApply }: { open: boolean; onClose: 
                   </span>
                 )}
               </span>
-              <span className="money num text-lg font-bold">{money(keptTotal / 100)}</span>
+              <span className="money num text-lg font-medium">{money(keptTotal / 100)}</span>
             </div>
             {keptTotal / 100 > MAX_AMOUNT && <p className="text-xs text-bad">Over the ₹10,00,000 limit — drop some lines.</p>}
             <Button size="lg" className="w-full" onClick={apply} disabled={!kept.length || keptTotal / 100 > MAX_AMOUNT}>
@@ -152,9 +152,9 @@ export function ScanSheet({ open, onClose, onApply }: { open: boolean; onClose: 
       />
 
       {stage.name === 'pick' && (
-        <State icon="🧾" title="Pick your screenshots">
+        <State icon={<Images className="size-6 text-ink-2" />} title="Pick your screenshots">
           <p>Pick more than one if the bill does not fit on a single screen — they are read together as one order.</p>
-          <Button size="lg" icon={<ImagePlus className="size-5" />} onClick={() => pick(false)} className="mt-4">
+          <Button size="lg" icon={<ImagePlus className="size-4.5" />} onClick={() => pick(false)} className="mt-4">
             Choose screenshots
           </Button>
           <p className="mt-3 text-xs text-ink-3">
@@ -164,23 +164,23 @@ export function ScanSheet({ open, onClose, onApply }: { open: boolean; onClose: 
                 ? 'No reader is configured on this deploy, so scanning is unavailable. You can still enter the items by hand.'
                 : 'Whatever is read comes back as an editable list before anything reaches the form.'}
           </p>
-          <button type="button" className="mt-2 min-h-11 text-sm font-semibold text-brand-ink hover:underline" onClick={manual}>
+          <button type="button" className="mt-2 min-h-11 text-sm font-medium text-brand-ink hover:underline" onClick={manual}>
             Or enter the items by hand
           </button>
         </State>
       )}
 
       {stage.name === 'reading' && (
-        <State icon={<ScanLine className="size-8 animate-pulse text-brand-ink" />} title={`Reading ${stage.many ? 'the screenshots' : 'the receipt'}`}>
+        <State icon={<ScanLine className="size-6 text-ink-2" />} title={`Reading ${stage.many ? 'the screenshots' : 'the receipt'}`}>
           <p>{hint}</p>
           <div className="mx-auto mt-4 h-2 w-64 max-w-full overflow-hidden rounded-full bg-surface-3">
-            <div className="h-full rounded-full bg-gradient-to-r from-brand to-brand-2 transition-[width] duration-700" style={{ width: `${progress * 100}%` }} />
+            <div className="h-full origin-left bg-brand transition-transform duration-500" style={{ transform: `scaleX(${progress})` }} />
           </div>
         </State>
       )}
 
       {stage.name === 'unconfigured' && (
-        <State icon="🔌" title="No reader is set up">
+        <State icon={<Unplug className="size-6 text-ink-2" />} title="No reader is set up">
           <p>Scanning needs at least one vision model configured on the server. Until then you can enter the items by hand — they are still added up and summarised for you.</p>
           <Button className="mt-4" onClick={manual}>
             Enter the items by hand
@@ -191,7 +191,7 @@ export function ScanSheet({ open, onClose, onApply }: { open: boolean; onClose: 
       {stage.name === 'busy' && <Busy key={stage.retryInMs + stage.message} stage={stage} onRetry={() => read(stage.files, stage.append)} onManual={manual} />}
 
       {stage.name === 'failed' && (
-        <State icon="😕" title="Could not read that">
+        <State icon={<ScanLine className="size-6 text-ink-2" />} title="Could not read that">
           <p>{stage.message}</p>
           <div className="mt-4 flex flex-wrap justify-center gap-2">
             <Button variant="secondary" onClick={() => setStage({ name: 'pick' })}>
@@ -219,7 +219,7 @@ export function ScanSheet({ open, onClose, onApply }: { open: boolean; onClose: 
             </p>
           )}
           {!rows.length ? (
-            <State icon="🤔" title="No items found">
+            <State icon={<SearchX className="size-6 text-ink-2" />} title="No items found">
               <p>The reader could not pick out any priced rows.</p>
               <Button className="mt-4" onClick={() => setRows([keyed(blankRow())])}>
                 Add items by hand
@@ -241,7 +241,7 @@ export function ScanSheet({ open, onClose, onApply }: { open: boolean; onClose: 
                         aria-label="Item name"
                         onChange={(e) => update(r.key, { name: e.target.value })}
                       />
-                      {r.kind === 'fee' && <span className="pointer-events-none absolute top-1/2 right-1 -translate-y-1/2 rounded-md bg-warn/15 px-1.5 text-[10px] font-bold text-warn">FEE</span>}
+                      {r.kind === 'fee' && <span className="pointer-events-none absolute top-1/2 right-1 -translate-y-1/2 rounded-md bg-warn/15 px-1.5 text-[11px] font-medium text-warn">Fee</span>}
                     </div>
                     <label className="flex items-center text-ink-3">
                       ×
@@ -300,7 +300,7 @@ function State({ icon, title, children }: { icon: ReactNode; title: string; chil
   return (
     <div className="flex flex-col items-center px-2 py-8 text-center">
       <div className="mb-3 grid size-16 place-items-center rounded-3xl bg-surface-2 text-3xl">{icon}</div>
-      <h3 className="text-lg font-semibold">{title}</h3>
+      <h3 className="text-lg font-medium">{title}</h3>
       <div className="mt-1 max-w-sm text-sm text-ink-2">{children}</div>
     </div>
   )

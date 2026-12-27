@@ -1,14 +1,14 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowDownRight, ArrowUpRight, BarChart3, CircleDot, Gauge, LineChart as LineIcon, PieChart, Receipt, Rows3, Sparkles, X } from 'lucide-react'
+import { ArrowDownRight, ArrowUpRight, BarChart3, CircleDot, Gauge, LineChart as LineIcon, PieChart, Receipt, Rows3, X } from 'lucide-react'
 import { useAuth } from '@/lib/auth'
 import { useBudgets, useExpenses } from '@/lib/data'
 import { compareYM, currentYM, formatDate, monthLabel, MONTH_NAMES, todayISO, todayParts, WEEKDAYS, type YearMonth } from '@/lib/dates'
 import { moneyShort } from '@/lib/money'
-import { categoryColor, categoryIcon } from '@/lib/categories'
+import { categoryColors } from '@/lib/categories'
 import { openEdit } from '@/lib/ui-store'
 import { cn } from '@/lib/cn'
-import { CategoryIcon, Empty, Money, MonthNav, Segmented, SectionTitle } from '@/components/ui'
+import { CategoryGlyph, CategoryIcon, Empty, Money, MonthNav, Segmented, SectionTitle } from '@/components/ui'
 import {
   cumulativeByDate,
   earliestMonth,
@@ -22,12 +22,13 @@ import {
   weekdayPattern,
   type RangePreset,
 } from '@/features/insights/compute'
-import { BarChart, BubbleChart, Donut, HBars, Heatmap, Legend, LineChart } from '@/features/insights/charts'
+import { BarChart, BubbleChart, Donut, HBars, Heatmap, heatShade, Legend, LineChart } from '@/features/insights/charts'
 
-const BRAND = '#7c6cff'
-const BRAND_2 = '#c056ff'
-const MUTED = '#8a90ad'
-const BILLED = '#38bdf8'
+const BRAND = 'var(--color-brand)'
+/** Everything beside the one bar or line that matters. */
+const QUIET = 'color-mix(in oklab, var(--color-ink-3) 70%, var(--color-surface))'
+const half = (c: string) => `color-mix(in oklab, ${c} 45%, var(--color-surface))`
+const MUTED = 'var(--color-ink-3)'
 
 export default function Insights() {
   const { expenses, isLoading } = useExpenses()
@@ -47,7 +48,7 @@ export default function Insights() {
   if (!expenses.length)
     return (
       <div className="card">
-        <Empty icon={<Sparkles className="size-6" />} title="Insights appear once you log a few expenses">
+        <Empty icon={<BarChart3 className="size-4.5" />} title="Insights appear once you log a few expenses">
           Charts, trends and your daily pattern are built from your own history.
         </Empty>
       </div>
@@ -87,7 +88,8 @@ function MonthView({ ym, onPickMonth, min }: { ym: YearMonth; onPickMonth: (ym: 
 
   const budget = budgetFor(ym.year, ym.month)
   const budgetTotal = budget ? budget.monthly_billed_budget + budget.monthly_unbilled_budget : 0
-  const color = (t: string) => categoryColor(t, settings.typeColors)
+  const color = useMemo(() => categoryColors(expenses.map((e) => e.type), settings.typeColors), [expenses, settings.typeColors])
+  const wide = window.matchMedia('(min-width: 1024px)').matches
   const name = MONTH_NAMES[ym.month - 1]
   const prevName = MONTH_NAMES[(ym.month + 10) % 12]
   const maxDay = Math.max(0, ...m.daily)
@@ -100,7 +102,7 @@ function MonthView({ ym, onPickMonth, min }: { ym: YearMonth; onPickMonth: (ym: 
         <div className="flex animate-fade-in items-center gap-2 rounded-2xl border border-brand/30 bg-brand/10 px-3 py-2 text-sm">
           <CategoryIcon name={focus} size="sm" />
           Showing <strong>{focus}</strong> only
-          <button type="button" onClick={() => setFocus(null)} className="ml-auto inline-flex items-center gap-1 rounded-xl px-2 py-1 font-semibold text-brand-ink hover:bg-brand/15">
+          <button type="button" onClick={() => setFocus(null)} className="ml-auto inline-flex items-center gap-1 rounded-xl px-2 py-1 font-medium text-brand-ink hover:bg-brand/15">
             <X className="size-4" /> Clear
           </button>
         </div>
@@ -114,9 +116,9 @@ function MonthView({ ym, onPickMonth, min }: { ym: YearMonth; onPickMonth: (ym: 
           accent
           foot={
             m.change === null ? (
-              <span className="text-white/60">Nothing in {prevName} to compare</span>
+              <>Nothing in {prevName} to compare</>
             ) : (
-              <span className={cn('font-semibold', m.change > 0 ? 'text-rose-200' : 'text-emerald-200')}>
+              <span className={cn('font-medium', m.change > 0 ? 'text-bad' : 'text-good')}>
                 {m.change > 0 ? <ArrowUpRight className="mr-0.5 inline size-3.5" /> : <ArrowDownRight className="mr-0.5 inline size-3.5" />}
                 {Math.abs(m.change).toFixed(0)}% vs {prevName} ({moneyShort(m.previousTotal)})
               </span>
@@ -139,14 +141,14 @@ function MonthView({ ym, onPickMonth, min }: { ym: YearMonth; onPickMonth: (ym: 
           {whole.byType.length ? (
             <div className="flex flex-col items-center gap-5 sm:flex-row lg:flex-col 2xl:flex-row">
               <Donut
-                data={whole.byType.map((t) => ({ label: t.type, value: t.amount, color: color(t.type), icon: categoryIcon(t.type, settings.typeIcons) }))}
+                data={whole.byType.map((t) => ({ label: t.type, value: t.amount, color: color(t.type), icon: <CategoryGlyph name={t.type} /> }))}
                 active={focus}
                 onSelect={setFocus}
                 size={196}
                 center={
                   <div>
                     <p className="text-xs text-ink-3">{whole.byType.length} categories</p>
-                    <p className="money num font-display text-xl font-semibold">{moneyShort(whole.total)}</p>
+                    <p className="money num font-display text-xl font-medium">{moneyShort(whole.total)}</p>
                   </div>
                 }
               />
@@ -161,14 +163,14 @@ function MonthView({ ym, onPickMonth, min }: { ym: YearMonth; onPickMonth: (ym: 
                       <span className="size-2.5 shrink-0 rounded-full" style={{ background: color(t.type) }} />
                       <span className="min-w-0 flex-1 truncate">{t.type}</span>
                       <span className="text-xs text-ink-3">{((t.amount / whole.total) * 100).toFixed(0)}%</span>
-                      <Money value={t.amount} className="min-w-20 shrink-0 text-right font-semibold" />
+                      <Money value={t.amount} className="min-w-20 shrink-0 text-right font-medium" />
                     </button>
                   </li>
                 ))}
               </ul>
             </div>
           ) : (
-            <p className="py-10 text-center text-sm text-ink-3">Nothing in {name}.</p>
+            <p className="py-10 text-center text-sm text-ink-3">Nothing in {name}</p>
           )}
         </Card>
 
@@ -181,7 +183,7 @@ function MonthView({ ym, onPickMonth, min }: { ym: YearMonth; onPickMonth: (ym: 
               items={[
                 { label: name, color: BRAND },
                 { label: prevName, color: MUTED, dashed: true },
-                ...(budgetTotal && !focus ? [{ label: 'Budget', color: '#fb7185', dashed: true }] : []),
+                ...(budgetTotal && !focus ? [{ label: 'Budget', color: 'var(--color-bad)', dashed: true }] : []),
               ]}
             />
           }
@@ -193,7 +195,7 @@ function MonthView({ ym, onPickMonth, min }: { ym: YearMonth; onPickMonth: (ym: 
               { label: name, values: m.cumulative, color: BRAND, fill: true },
             ]}
             reference={budgetTotal && !focus ? { value: budgetTotal, label: `Budget ${moneyShort(budgetTotal)}` } : null}
-            height={260}
+            height={wide ? 460 : 260}
           />
         </Card>
       </div>
@@ -202,20 +204,20 @@ function MonthView({ ym, onPickMonth, min }: { ym: YearMonth; onPickMonth: (ym: 
         <Card
           title="Last 12 months"
           subtitle="Tap a month to open it"
-          action={settings.trackBilling ? <Legend items={[{ label: 'Unbilled', color: BRAND }, { label: 'Billed', color: BILLED }]} /> : undefined}
+          action={settings.trackBilling ? <Legend items={[{ label: 'Unbilled', color: BRAND }, { label: 'Billed', color: half(BRAND) }]} /> : undefined}
         >
           <BarChart
-            height={240}
+            height={wide ? 320 : 240}
             data={trend.map((t) => ({
               label: MONTH_NAMES[t.ym.month - 1].slice(0, 3),
               title: monthLabel(t.ym),
               highlight: compareYM(t.ym, ym) === 0 ? true : false,
               segments: settings.trackBilling
                 ? [
-                    { value: t.unbilled, color: compareYM(t.ym, ym) === 0 ? BRAND : 'color-mix(in oklab, #7c6cff 55%, var(--color-surface-3))', label: 'Unbilled' },
-                    { value: t.billed, color: BILLED, label: 'Billed' },
+                    { value: t.unbilled, color: compareYM(t.ym, ym) === 0 ? BRAND : QUIET, label: 'Unbilled' },
+                    { value: t.billed, color: half(compareYM(t.ym, ym) === 0 ? BRAND : QUIET), label: 'Billed' },
                   ]
-                : [{ value: t.total, color: compareYM(t.ym, ym) === 0 ? BRAND : 'color-mix(in oklab, #7c6cff 55%, var(--color-surface-3))' }],
+                : [{ value: t.total, color: compareYM(t.ym, ym) === 0 ? BRAND : QUIET }],
             }))}
             onSelect={(i) => {
               const t = trend[i].ym
@@ -224,7 +226,7 @@ function MonthView({ ym, onPickMonth, min }: { ym: YearMonth; onPickMonth: (ym: 
           />
         </Card>
 
-        <Card title="Daily calendar" subtitle={`Darker is more. Empty squares are days with nothing logged.`}>
+        <Card title="Daily calendar" subtitle={'Stronger pink is more. Empty squares are days with nothing logged.'}>
           <Heatmap
             year={ym.year}
             month={ym.month}
@@ -240,7 +242,7 @@ function MonthView({ ym, onPickMonth, min }: { ym: YearMonth; onPickMonth: (ym: 
             <span className="flex items-center gap-1">
               Less
               {[0.15, 0.4, 0.7, 1].map((l) => (
-                <span key={l} className="size-3 rounded" style={{ background: `color-mix(in oklab, var(--color-brand) ${Math.round(22 + l * 78)}%, var(--color-surface-3))` }} />
+                <span key={l} className="size-3 rounded" style={{ background: heatShade(l) }} />
               ))}
               More
             </span>
@@ -256,7 +258,7 @@ function MonthView({ ym, onPickMonth, min }: { ym: YearMonth; onPickMonth: (ym: 
               label: WEEKDAYS[w.day],
               title: `${WEEKDAYS[w.day]} average`,
               highlight: w.average === Math.max(...weekdays.map((x) => x.average)) && w.average > 0,
-              segments: [{ value: Math.round(w.average), color: w.day === 0 || w.day === 6 ? BRAND_2 : BRAND }],
+              segments: [{ value: Math.round(w.average), color: w.average === Math.max(...weekdays.map((x) => x.average)) ? BRAND : QUIET }],
             }))}
           />
         </Card>
@@ -267,7 +269,7 @@ function MonthView({ ym, onPickMonth, min }: { ym: YearMonth; onPickMonth: (ym: 
               label: MONTH_NAMES[p.ym.month - 1].slice(0, 3),
               title: `${monthLabel(p.ym)} by day ${today.day}`,
               highlight: i === pace.length - 1,
-              segments: [{ value: p.total, color: i === pace.length - 1 ? BRAND : 'color-mix(in oklab, #7c6cff 45%, var(--color-surface-3))' }],
+              segments: [{ value: p.total, color: i === pace.length - 1 ? BRAND : QUIET }],
             }))}
           />
           <PaceNote pace={pace.map((p) => p.total)} />
@@ -277,9 +279,9 @@ function MonthView({ ym, onPickMonth, min }: { ym: YearMonth; onPickMonth: (ym: 
       <div className="grid gap-5 lg:grid-cols-2">
         <Card title="What you spent on" subtitle="Your notes, grouped and ranked">
           {m.topNotes.length ? (
-            <HBars data={m.topNotes.map((n) => ({ label: n.note, value: n.amount, color: color(n.type), icon: categoryIcon(n.type, settings.typeIcons), sub: n.count > 1 ? `×${n.count}` : undefined }))} />
+            <HBars data={m.topNotes.map((n) => ({ label: n.note, value: n.amount, icon: <CategoryGlyph name={n.type} className="size-4" />, sub: n.count > 1 ? `×${n.count}` : undefined }))} />
           ) : (
-            <p className="py-8 text-center text-sm text-ink-3">Nothing here.</p>
+            <p className="py-8 text-center text-sm text-ink-3">Nothing here</p>
           )}
         </Card>
         <Card title="Biggest expenses" subtitle={m.lowest ? `Smallest: ${moneyShort(m.lowest.amount)} · ${m.lowest.note || m.lowest.type}` : undefined}>
@@ -288,7 +290,7 @@ function MonthView({ ym, onPickMonth, min }: { ym: YearMonth; onPickMonth: (ym: 
               {m.biggest.map((e, i) => (
                 <li key={e.id}>
                   <button type="button" onClick={() => !e.pending && openEdit(e)} className="flex w-full items-center gap-3 rounded-2xl px-2 py-2 text-left hover:bg-surface-2">
-                    <span className="w-4 text-center text-xs font-bold text-ink-3">{i + 1}</span>
+                    <span className="w-4 text-center text-xs font-medium text-ink-3">{i + 1}</span>
                     <CategoryIcon name={e.type} size="sm" />
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-sm font-medium">{e.note || e.type}</span>
@@ -296,13 +298,13 @@ function MonthView({ ym, onPickMonth, min }: { ym: YearMonth; onPickMonth: (ym: 
                         {e.type} · {formatDate(e.date)}
                       </span>
                     </span>
-                    <Money value={e.amount} className="font-semibold" />
+                    <Money value={e.amount} className="font-medium" />
                   </button>
                 </li>
               ))}
             </ul>
           ) : (
-            <p className="py-8 text-center text-sm text-ink-3">Nothing here.</p>
+            <p className="py-8 text-center text-sm text-ink-3">Nothing here</p>
           )}
         </Card>
       </div>
@@ -369,7 +371,7 @@ function Explorer() {
   )
   const byType = useMemo(() => totalsByType(list), [list])
   const total = list.reduce((a, e) => a + e.amount, 0)
-  const color = (t: string) => categoryColor(t, settings.typeColors)
+  const color = useMemo(() => categoryColors(expenses.map((e) => e.type), settings.typeColors), [expenses, settings.typeColors])
   const pick = (p: RangePreset) => {
     setPreset(p)
     setRange(presetRange(p))
@@ -377,26 +379,26 @@ function Explorer() {
   const toggleType = (t: string) => setTypes((cur) => (cur.includes(t) ? cur.filter((x) => x !== t) : [...cur, t]))
 
   let chart: ReactNode
-  if (!list.length) chart = <p className="py-16 text-center text-sm text-ink-3">No expenses match these filters.</p>
+  if (!list.length) chart = <p className="py-16 text-center text-sm text-ink-3">No expenses match these filters</p>
   else if (kind === 'donut')
     chart = (
       <div className="flex justify-center py-2">
         <Donut
-          data={byType.map((t) => ({ label: t.type, value: t.amount, color: color(t.type), icon: categoryIcon(t.type, settings.typeIcons) }))}
+          data={byType.map((t) => ({ label: t.type, value: t.amount, color: color(t.type), icon: <CategoryGlyph name={t.type} /> }))}
           size={240}
           thickness={30}
           center={
             <div>
               <p className="text-xs text-ink-3">{list.length} expenses</p>
-              <p className="money num font-display text-2xl font-semibold">{moneyShort(total)}</p>
+              <p className="money num font-display text-2xl font-medium">{moneyShort(total)}</p>
             </div>
           }
         />
       </div>
     )
   else if (kind === 'bars')
-    chart = <BarChart height={260} data={byType.map((t) => ({ label: t.type.slice(0, 8), title: t.type, segments: [{ value: t.amount, color: color(t.type) }] }))} />
-  else if (kind === 'hbars') chart = <HBars data={byType.map((t) => ({ label: t.type, value: t.amount, color: color(t.type), icon: categoryIcon(t.type, settings.typeIcons), sub: `×${t.count}` }))} />
+    chart = <BarChart height={260} data={byType.map((t, i) => ({ label: t.type.slice(0, 8), title: t.type, segments: [{ value: t.amount, color: i ? QUIET : BRAND }] }))} />
+  else if (kind === 'hbars') chart = <HBars data={byType.map((t) => ({ label: t.type, value: t.amount, icon: <CategoryGlyph name={t.type} />, sub: `×${t.count}` }))} />
   else if (kind === 'line') {
     const pts = cumulativeByDate(list)
     chart = <LineChart height={260} labels={pts.map((p) => formatDate(p.date))} series={[{ label: 'Running total', values: pts.map((p) => p.value), color: BRAND, fill: true }]} xTick={(l) => l.split(' ').slice(0, 2).join(' ')} />
@@ -439,7 +441,7 @@ function Explorer() {
           </button>
           {allTypes.map((t) => (
             <button key={t} type="button" className={cn('chip', types.includes(t) && 'chip-on')} onClick={() => toggleType(t)}>
-              <span aria-hidden>{categoryIcon(t, settings.typeIcons)}</span> {t}
+              <CategoryGlyph name={t} className="size-4" /> {t}
             </button>
           ))}
         </div>
@@ -467,7 +469,7 @@ function Explorer() {
       <div className="mt-4">{chart}</div>
       {list.length > 0 && (
         <p className="mt-4 text-right text-sm">
-          <Link to="/activity" className="inline-flex items-center gap-1 font-semibold text-brand-ink hover:underline">
+          <Link to="/activity" className="inline-flex items-center gap-1 font-medium text-brand-ink hover:underline">
             <Receipt className="size-4" /> See the expenses in Activity
           </Link>
         </p>
@@ -493,10 +495,14 @@ function Card({ title, subtitle, action, children }: { title: string; subtitle?:
 
 function Kpi({ label, value, foot, accent, tone }: { label: string; value: number; foot?: ReactNode; accent?: boolean; tone?: string }) {
   return (
-    <div className={cn('min-w-0 animate-rise rounded-3xl p-4', accent ? 'aurora shadow-xl shadow-brand/20' : 'card')}>
-      <p className={cn('truncate text-xs font-semibold tracking-wide uppercase', accent ? 'text-white/70' : 'text-ink-3')}>{label}</p>
-      <p className={cn('money num mt-1 truncate font-display text-2xl font-semibold md:text-[28px]', tone)}>{moneyShort(value)}</p>
-      {foot && <p className={cn('mt-1 text-xs leading-snug', accent ? 'text-white/75' : 'text-ink-3')}>{foot}</p>}
+    <div className="card min-w-0 p-4">
+      <p className="truncate text-sm text-ink-3">{label}</p>
+      <p className={cn('mt-1 truncate', accent && 'pb-0.5', tone)}>
+        <span className={cn(accent && 'ruled max-w-full truncate')}>
+          <span className="money num text-2xl font-medium md:text-[28px]">{moneyShort(value)}</span>
+        </span>
+      </p>
+      {foot && <p className="mt-1 text-xs leading-snug text-ink-3">{foot}</p>}
     </div>
   )
 }
@@ -504,8 +510,8 @@ function Kpi({ label, value, foot, accent, tone }: { label: string; value: numbe
 function Stat({ label, value }: { label: string; value: ReactNode }) {
   return (
     <div>
-      <p className="text-[11px] font-semibold tracking-wide text-ink-3 uppercase">{label}</p>
-      <p className="num text-lg font-semibold">{value}</p>
+      <p className="text-[11px] font-medium text-ink-3">{label}</p>
+      <p className="num text-lg font-medium">{value}</p>
     </div>
   )
 }

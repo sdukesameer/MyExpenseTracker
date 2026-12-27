@@ -258,7 +258,7 @@ export function ImportSheet({ open, onClose }: { open: boolean; onClose: () => v
       {step === 'done' && done && (
         <div className="flex flex-col items-center py-8 text-center">
           <CheckCircle2 className="size-14 animate-pop text-good" />
-          <h3 className="mt-3 text-xl font-semibold">Import complete</h3>
+          <h3 className="mt-3 text-xl font-medium">Import complete</h3>
           <p className="mt-1 text-ink-2">
             {done.added} expense{done.added === 1 ? '' : 's'} added
             {done.skipped ? `, ${done.skipped} skipped${source === 'grid' ? ' — they are still in the grid' : ''}` : ''}.
@@ -309,10 +309,10 @@ function FileTab({ track, onFile, onPaste }: { track: boolean; onFile: (f: File)
         }}
         className={cn('flex w-full flex-col items-center gap-2 rounded-3xl border-2 border-dashed px-6 py-10 text-center transition', over ? 'border-brand bg-brand/10' : 'border-line-strong hover:border-brand/50 hover:bg-surface-2')}
       >
-        <span className="grid size-14 place-items-center rounded-2xl bg-brand/15 text-brand-ink">
+        <span className="grid size-14 place-items-center rounded-2xl border border-line bg-surface-2 text-ink-2">
           <FileUp className="size-7" />
         </span>
-        <span className="font-semibold">Drop a spreadsheet, or tap to choose</span>
+        <span className="font-medium">Drop a spreadsheet, or tap to choose</span>
         <span className="text-sm text-ink-3">.xlsx, .xls or .csv — an export from this app goes straight back in</span>
         <span className="hidden items-center gap-1.5 text-sm text-ink-3 md:inline-flex">
           <ClipboardPaste className="size-4" /> Or copy cells in Excel and press Ctrl+V here
@@ -330,14 +330,14 @@ function FileTab({ track, onFile, onPaste }: { track: boolean; onFile: (f: File)
         }}
       />
       <details className="rounded-2xl border border-line px-4 py-3 md:hidden">
-        <summary className="cursor-pointer text-sm font-semibold">Paste cells instead</summary>
+        <summary className="cursor-pointer text-sm font-medium">Paste cells instead</summary>
         <textarea className="field mt-3 h-28 font-mono text-xs" placeholder={'Date\tType\tNote\tAmount\n…'} value={text} onChange={(e) => setText(e.target.value)} />
         <Button size="sm" className="mt-2" variant="secondary" disabled={!text.trim()} onClick={() => onPaste(text)}>
           Read pasted cells
         </Button>
       </details>
       <div className="rounded-2xl bg-surface-2 p-4 text-sm text-ink-2">
-        <p className="font-semibold text-ink">Columns</p>
+        <p className="font-medium text-ink">Columns</p>
         <p className="mt-1">
           <code className="text-brand-ink">Date, Type, Note, Amount{track ? ', Billed' : ''}</code> — matched by name, in any order. Dates as 2026-08-05 or 05/08/2026
           {track ? '; Billed as Yes/No' : ''}.
@@ -493,7 +493,7 @@ function GridFooter({ grid, onNext }: { grid: GridRow[]; onNext: () => void }) {
   }, 0)
   return (
     <div className="flex items-center gap-3">
-      <p className="flex-1 text-sm text-ink-2">{filled.length ? <><span className="font-semibold">{filled.length}</span> row{filled.length === 1 ? '' : 's'} · <span className="money num">{money(total)}</span></> : 'Nothing filled in yet'}</p>
+      <p className="flex-1 text-sm text-ink-2">{filled.length ? <><span className="font-medium">{filled.length}</span> row{filled.length === 1 ? '' : 's'} · <span className="money num">{money(total)}</span></> : 'Nothing filled in yet'}</p>
       <Button disabled={!filled.length} onClick={onNext}>
         Review
       </Button>
@@ -508,7 +508,7 @@ function ReviewTable({ rows, track }: { rows: ImportRow[]; track: boolean }) {
     <div className="overflow-hidden rounded-2xl border border-line">
       <div className="max-h-[50dvh] overflow-auto">
         <table className="w-full text-sm">
-          <thead className="sticky top-0 bg-surface-2 text-left text-xs tracking-wide text-ink-3 uppercase">
+          <thead className="sticky top-0 bg-surface-2 text-left text-xs text-ink-3">
             <tr>
               <th className="px-3 py-2">Status</th>
               <th className="px-3 py-2">Date</th>
@@ -523,9 +523,9 @@ function ReviewTable({ rows, track }: { rows: ImportRow[]; track: boolean }) {
               <tr key={i} className={cn('border-t border-line align-top', !r.valid && 'bg-bad/5')}>
                 <td className="px-3 py-2 whitespace-nowrap">
                   {r.valid ? (
-                    <span className="font-semibold text-good">✓ Ready</span>
+                    <span className="font-medium text-good">✓ Ready</span>
                   ) : (
-                    <span className="font-semibold text-bad" title={r.issues.join(', ')}>
+                    <span className="font-medium text-bad" title={r.issues.join(', ')}>
                       ✕ {r.issues[0]}
                       {r.issues.length > 1 && <span className="font-normal text-ink-3"> +{r.issues.length - 1}</span>}
                     </span>

@@ -98,11 +98,11 @@ export function RecurringDue() {
   return (
     <section className="card card-pad animate-rise border-brand/25">
       <div className="mb-3 flex items-center gap-3">
-        <span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-brand/15 text-brand-ink">
-          <Repeat className="size-5" />
+        <span className="grid size-10 shrink-0 place-items-center rounded-2xl border border-line bg-surface-2 text-ink-2">
+          <Repeat className="size-4.5" />
         </span>
         <div className="min-w-0 flex-1">
-          <h2 className="truncate font-semibold">{due.length === 1 ? '1 recurring is due' : `${due.length} recurring are due`}</h2>
+          <h2 className="truncate font-medium">{due.length === 1 ? '1 recurring is due' : `${due.length} recurring are due`}</h2>
           <p className="text-sm text-ink-3">
             <Money value={total} /> · add what you paid, skip the rest
           </p>
@@ -124,7 +124,7 @@ export function RecurringDue() {
                 {settings.trackBilling && rule.billed ? ' · billed' : ''}
               </p>
             </div>
-            <Money value={rule.amount} className="font-semibold" />
+            <Money value={rule.amount} className="font-medium" />
             <IconButton label={`Skip ${rule.note} this month`} disabled={busy !== null} onClick={() => skip(rule)} className="size-9">
               <SkipForward className="size-4" />
             </IconButton>
