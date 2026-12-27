@@ -4,6 +4,8 @@ A personal expense tracker you can install on your phone or desktop. Log a spend
 
 **Live:** <https://mypersonalexpensetracker.netlify.app> · installable PWA · works offline · Web Push notifications
 
+**Working on the code?** Start with [HANDOFF.md](HANDOFF.md): where things stand, the rules and the decisions behind them.
+
 ## 🆕 What's new in 2.4
 
 - **A new look, built around the piggy bank.** Neutral surfaces in both themes, with the icon's pink as the only accent (maroon in the light theme). Home and Budget show the month as a page of a khata: the total over a double line, one budget bar with a mark for today, and ruled columns.
@@ -339,7 +341,7 @@ document (no real currency mark anywhere, every amount in the column carrying
 the same stray leading character) and undoes it, then says so in a banner
 above the list.
 
-`node tests/scan.test.js` covers all of the above against real receipts.
+`npm test` covers this, in `tests/receipttext.test.mjs` and `src/features/entry/scan.test.ts`.
 
 ## 📲 Auto-capture
 
@@ -414,10 +416,10 @@ then opened from that icon. Safari in a tab cannot receive push.
   new one from the same window if it leaks; the old one stops working at once.
 - **Known gaps** in the parser: a merchant after *by* (*charged Rs 199 by
   NETFLIX*), an amount written after the number (*450.00 INR*), and
-  regional-language alerts. Without a reference number, the SMS and the email
-  for one card payment arrive as two rows; dismiss one. The test corpus is
-  [`tests/capture.test.mjs`](tests/capture.test.mjs); add a real message
-  there when one is misread.
+  regional-language alerts. The SMS and the email for one card payment are
+  joined by card, amount and time; if either prints no time, dismiss one. The test corpus is
+  [`tests/capture.test.mjs`](tests/capture.test.mjs); add the message
+  there, with its numbers and names changed, when one is misread.
 
 ## 📴 Offline
 
