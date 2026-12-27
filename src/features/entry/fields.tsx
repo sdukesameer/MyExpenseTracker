@@ -157,11 +157,11 @@ export function TypePicker({ value, onChange, names, order }: { value: string; o
           role="radio"
           aria-checked={value === n}
           onClick={() => onChange(n)}
-          className={cn('chip min-h-11 px-3 py-1', value === n && 'chip-on')}
+          className={cn('chip min-h-11 max-w-full px-3 py-1', value === n && 'chip-on')}
         >
           <CategoryGlyph name={n} />
-          {n}
-          {value === n && <Check className="size-3.5" />}
+          <span className="min-w-0 truncate">{n}</span>
+          {value === n && <Check className="size-3.5 shrink-0" />}
         </button>
       ))}
       {!expanded && sorted.length > LIMIT && (
@@ -191,7 +191,7 @@ export function TypePicker({ value, onChange, names, order }: { value: string; o
                 setAdding(null)
               }
             }}
-            className="w-32 bg-transparent text-sm outline-none"
+            className="w-32 bg-transparent text-base outline-none md:text-sm"
           />
           <button type="button" aria-label="Add type" onClick={submitNew} className="grid size-8 place-items-center rounded-full bg-brand text-on-brand">
             <Check className="size-4" />

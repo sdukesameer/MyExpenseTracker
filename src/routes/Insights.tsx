@@ -499,7 +499,7 @@ function Kpi({ label, value, foot, accent, tone }: { label: string; value: numbe
       <p className="truncate text-sm text-ink-3">{label}</p>
       <p className={cn('mt-1 truncate', accent && 'pb-0.5', tone)}>
         <span className={cn(accent && 'ruled max-w-full truncate')}>
-          <span className="money num text-2xl font-medium md:text-[28px]">{moneyShort(value)}</span>
+          <span className={cn('money num font-medium', moneyShort(value).length > 9 ? 'text-xl max-[359px]:text-lg md:text-2xl' : 'text-2xl max-[359px]:text-xl md:text-[28px]')}>{moneyShort(value)}</span>
         </span>
       </p>
       {foot && <p className="mt-1 text-xs leading-snug text-ink-3">{foot}</p>}

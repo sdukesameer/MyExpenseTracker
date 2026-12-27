@@ -34,7 +34,7 @@ export default function Home() {
       <ComingUp />
       <RecurringSuggestions limit={1} />
       <InstallNudge />
-      <div className="grid gap-5 lg:grid-cols-[1.4fr_1fr]">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         <Recent />
         <div className="space-y-5">
           <WeekStrip />
@@ -194,8 +194,8 @@ function WeekStrip() {
       <SectionTitle action={<Money value={week} className="text-sm font-medium text-ink-2" />}>Last 7 days</SectionTitle>
       <div className="flex h-32 items-end gap-2">
         {days.map((d) => (
-          <div key={d.date} className="group flex h-full flex-1 flex-col items-center justify-end gap-2" title={`${relativeDay(d.date)}: ${moneyShort(d.total)}`}>
-            <span className="money num text-[11px] text-ink-3 opacity-0 transition group-hover:opacity-100">{d.total ? moneyShort(d.total) : ''}</span>
+          <div key={d.date} className="group flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-2" title={`${relativeDay(d.date)}: ${moneyShort(d.total)}`}>
+            <span className="money num text-[11px] whitespace-nowrap text-ink-3 opacity-0 transition group-hover:opacity-100">{d.total ? moneyShort(d.total) : ''}</span>
             <div
               className={cn('w-full rounded-md transition-colors', d.today ? 'bg-brand' : 'bg-surface-3 group-hover:bg-ink-3')}
               style={{ height: `${Math.max(4, (d.total / max) * 100)}%` }}

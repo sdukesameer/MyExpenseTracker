@@ -165,7 +165,8 @@ for (const mobile of [false, true]) {
       const t = await text(page)
       check(`${r} renders (${mobile ? 'phone' : 'desktop'})`, t.length > 200 && !/Something went wrong/.test(t))
       if (mobile) {
-        const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
+        // Not innerWidth: a phone zooms out to fit a page that is too wide, and innerWidth grows with it.
+        const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.screen.width)
         check(`${r} has no sideways scroll on a phone`, overflow <= 1, `${overflow}px`)
         const small = await page.evaluate(() =>
           [...document.querySelectorAll('input:not([type=checkbox]):not([type=radio]):not([type=file]), select, textarea')]

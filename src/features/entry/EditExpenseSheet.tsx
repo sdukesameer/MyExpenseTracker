@@ -91,7 +91,7 @@ function EditForm({ expense }: { expense: Expense }) {
           </div>
         )}
       </div>
-      <div className="pb-safe sticky bottom-0 z-10 -mx-5 -mb-5 flex flex-wrap gap-2 border-t border-line bg-surface/95 px-5 py-3 backdrop-blur">
+      <div className="pb-bar sticky -bottom-5 z-10 -mx-5 -mb-5 flex flex-wrap gap-2 border-t border-line bg-surface/95 px-5 pt-3 backdrop-blur">
         <Button variant="danger" icon={<Trash2 className="size-4" />} onClick={del} aria-label="Delete">
           Delete
         </Button>

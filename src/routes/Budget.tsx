@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import { useMemo, useState, type FormEvent } from 'react'
 import { BellRing, CalendarRange, Copy, Plus, Target, Trash2 } from 'lucide-react'
 import { useAuth, useUser } from '@/lib/auth'
 import { useBudgets, useSaveBudget, useTypes } from '@/lib/data'
@@ -144,11 +144,13 @@ function BudgetForm({ ym }: { ym: YearMonth }) {
   const [total, setTotal] = useState(loaded.billed + loaded.unbilled ? String(loaded.billed + loaded.unbilled) : '')
 
   // The query can arrive after the first render.
-  useEffect(() => {
+  const [seen, setSeen] = useState(loaded)
+  if (seen.billed !== loaded.billed || seen.unbilled !== loaded.unbilled) {
+    setSeen(loaded)
     setBilled(loaded.billed ? String(loaded.billed) : '')
     setUnbilled(loaded.unbilled ? String(loaded.unbilled) : '')
     setTotal(loaded.billed + loaded.unbilled ? String(loaded.billed + loaded.unbilled) : '')
-  }, [loaded.billed, loaded.unbilled])
+  }
 
   const num = (v: string) => (v.trim() === '' ? 0 : Number(v))
   const next = settings.trackBilling ? { billed: num(billed), unbilled: num(unbilled) } : { billed: 0, unbilled: num(total) }
@@ -253,7 +255,7 @@ function CategoryLimits({ ym }: { ym: YearMonth }) {
       <SectionTitle>Category limits</SectionTitle>
       <p className="-mt-2 mb-4 text-sm text-ink-3">A monthly cap per category, applied to every month. They show on the dashboard too.</p>
       {rows.length ? (
-        <div className="grid gap-3 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
           {rows.map((r) => (
             <LimitRow key={r.type} {...r} onChange={(v) => setLimit(r.type, v)} />
           ))}

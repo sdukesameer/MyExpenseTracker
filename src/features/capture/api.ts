@@ -11,7 +11,7 @@
    `available: false` and the UI says what to run.
    --------------------------------------------------------------------------- */
 
-import { useMemo } from 'react'
+import { useEffect, useMemo } from 'react'
 import { useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { supabase } from '@/lib/supabase'
 import { useUser } from '@/lib/auth'
@@ -62,8 +62,10 @@ let uidRef: string | null = null
 export function useCaptured() {
   const user = useUser()
   const qc = useQueryClient()
-  qcRef = qc
-  uidRef = user.id
+  useEffect(() => {
+    qcRef = qc
+    uidRef = user.id
+  }, [qc, user.id])
   const q = useQuery({
     queryKey: captureKeys.pending(user.id),
     queryFn: async () => {

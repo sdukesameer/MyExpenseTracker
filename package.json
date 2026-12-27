@@ -12,9 +12,10 @@
     "build:e2e": "vite build --mode e2e --outDir dist-e2e",
     "preview": "vite preview",
     "typecheck": "tsc -b --noEmit",
-    "test": "vitest run && node tests/capture.test.mjs && node tests/webpush.test.mjs && node tests/receipttext.test.mjs",
+    "test": "vitest run && node tests/capture.test.mjs && node tests/webpush.test.mjs && node tests/receipttext.test.mjs && node tests/reminders.test.mjs",
     "test:e2e": "npm run build:e2e && node tests/e2e.mjs",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "lint": "eslint src"
   },
   "dependencies": {
     "@fontsource-variable/figtree": "^6.0.0",
@@ -31,7 +32,10 @@
     "@types/node": "^26.6.12",
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",
+    "@typescript-eslint/parser": "^8.77.0",
     "@vitejs/plugin-react": "^6.3.1",
+    "eslint": "^10.17.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
     "puppeteer-core": "^26.3.0",
     "tailwindcss": "^4.3.5",
     "typescript": "^5.9.3",

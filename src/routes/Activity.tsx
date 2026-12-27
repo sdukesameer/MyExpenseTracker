@@ -91,7 +91,7 @@ export default function Activity() {
     <div className="space-y-4">
       {/* -------- summary -------- */}
       <section className="card card-pad flex animate-rise flex-wrap items-center gap-x-6 gap-y-3">
-        <div className="min-w-0 flex-1">
+        <div className="flex-1">
           <p className="text-xs font-medium text-ink-3">{PRESETS.find((p) => p.value === filters.preset)?.label}</p>
           <p className="font-display text-3xl font-medium">
             <Money value={sum.total} />
@@ -153,8 +153,8 @@ export default function Activity() {
               </div>
               <div className="flex flex-wrap gap-2">
                 {typeChoices.map((t) => (
-                  <button key={t} type="button" aria-pressed={filters.types.includes(t)} className={cn('chip', filters.types.includes(t) && 'chip-on')} onClick={() => toggleType(t)}>
-                    <CategoryGlyph name={t} className="size-4" /> {t}
+                  <button key={t} type="button" aria-pressed={filters.types.includes(t)} className={cn('chip max-w-full', filters.types.includes(t) && 'chip-on')} onClick={() => toggleType(t)}>
+                    <CategoryGlyph name={t} className="size-4" /> <span className="min-w-0 truncate">{t}</span>
                   </button>
                 ))}
               </div>
@@ -266,11 +266,11 @@ function SelectionBar({ rows, selected, setSelected, onDone }: { rows: Expense[]
             </button>
           </p>
         </div>
-        <label className="relative">
+        <label className="relative max-w-full">
           <span className="sr-only">Change category</span>
           <Tag className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-ink-3" />
           <select
-            className="h-9 rounded-2xl border border-line-strong bg-surface pr-2 pl-8 text-sm font-medium"
+            className="h-9 max-w-full rounded-2xl border border-line-strong bg-surface pr-2 pl-8 text-base font-medium md:text-sm"
             value=""
             disabled={!picked.length || upd.isPending}
             onChange={(e) => e.target.value && patch({ type: e.target.value })}

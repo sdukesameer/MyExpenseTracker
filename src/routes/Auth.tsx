@@ -273,6 +273,24 @@ export function ForcedPasswordChange() {
   )
 }
 
+type IncomingLink = { go: string } | { emailToken: string } | 'refused' | null
+
+function readIncomingLink(): IncomingLink {
+  const p = new URLSearchParams(window.location.search)
+  const link = p.get('link')
+  if (window.location.pathname === '/secure-email-link' && link) {
+    try {
+      const target = new URL(link)
+      if (target.protocol === 'https:' && trustedOrigins().has(target.origin)) return { go: target.href }
+    } catch {
+      /* fall through */
+    }
+    return 'refused'
+  }
+  const token = p.get('token')
+  return p.get('type') === 'email_change' && token ? { emailToken: token } : null
+}
+
 /**
  * Links that arrive in the URL before anything renders:
  *  - /secure-email-link?link=… follows only https links to this site or our own
@@ -281,29 +299,21 @@ export function ForcedPasswordChange() {
  * Returns true while it is handling one, so the app shows a spinner instead.
  */
 export function useIncomingLinks(): boolean {
-  const [busy, setBusy] = useState(() => {
-    const p = new URLSearchParams(window.location.search)
-    return (window.location.pathname === '/secure-email-link' && !!p.get('link')) || (p.get('type') === 'email_change' && !!p.get('token'))
-  })
+  // Read once: handling a link rewrites the URL, and a second look would misread it.
+  const [link] = useState(readIncomingLink)
+  const [busy, setBusy] = useState(link !== null && link !== 'refused')
   useEffect(() => {
-    if (!busy) return
-    const p = new URLSearchParams(window.location.search)
-    if (window.location.pathname === '/secure-email-link') {
-      try {
-        const target = new URL(p.get('link') ?? '')
-        if (target.protocol === 'https:' && trustedOrigins().has(target.origin)) {
-          window.location.replace(target.href)
-          return
-        }
-      } catch {
-        /* fall through */
-      }
+    if (!link) return
+    if (link === 'refused') {
       window.history.replaceState({}, '', '/')
-      setBusy(false)
+      return
+    }
+    if ('go' in link) {
+      window.location.replace(link.go)
       return
     }
     ;(async () => {
-      const { error } = await supabase.auth.verifyOtp({ token_hash: p.get('token')!, type: 'email_change' })
+      const { error } = await supabase.auth.verifyOtp({ token_hash: link.emailToken, type: 'email_change' })
       window.history.replaceState({}, '', '/')
       if (error) toast(`Email verification failed: ${errorMessage(error)}`, 'error')
       else {
@@ -312,6 +322,6 @@ export function useIncomingLinks(): boolean {
       }
       setBusy(false)
     })()
-  }, [busy])
+  }, [link])
   return busy
 }

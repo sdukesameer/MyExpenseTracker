@@ -151,6 +151,15 @@
   [data-theme='light'] input[type='date']::-webkit-calendar-picker-indicator {
     filter: none;
   }
+  /* No double-tap wait, and a long press on a control is not a text selection. */
+  button, a, [role='button'], label, summary {
+    touch-action: manipulation;
+  }
+  button, nav a {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
   button {
     cursor: pointer;
   }
@@ -214,14 +223,21 @@
     filter: blur(7px);
     transition: filter 0.2s;
   }
-  [data-privacy='on'] .money:hover {
-    filter: none;
+  /* A mouse only: on a phone the tap that opens a row would leave its amount showing. */
+  @media (hover: hover) and (pointer: fine) {
+    [data-privacy='on'] .money:hover {
+      filter: none;
+    }
   }
 }
 
 /* Room for the iPhone home indicator and the notch when installed. */
 .pb-safe {
   padding-bottom: max(env(safe-area-inset-bottom), 0px);
+}
+/* The same for a bar of buttons, which keeps its own 12px as well. */
+.pb-bar {
+  padding-bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px));
 }
 .pt-safe {
   padding-top: env(safe-area-inset-top);

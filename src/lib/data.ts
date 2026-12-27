@@ -318,6 +318,11 @@ export async function flushOutbox(qc: QueryClient, uid: string, { quiet = false 
         continue
       }
       if (isOfflineError(failure)) break
+      // Not a verdict on the row (an expired session, a server or proxy error): keep it for next time.
+      if (!/^2[23]/.test(String((failure as { code?: string }).code ?? ''))) {
+        if (!quiet) toast(`"${row.note || 'An expense'}" is still on this device — it could not sync yet`, 'warning')
+        continue
+      }
       // Refused rather than unsent: retrying forever would block everything behind it.
       await removeQueued(String(row.id))
       toast(`Could not sync "${row.note || 'an expense'}": ${errorMessage(failure, 'rejected')}`, 'error')

@@ -349,16 +349,18 @@ const CHECKS: { label: string; test: () => Promise<boolean | null>; fix: string;
 
 function SiteSetup() {
   const [results, setResults] = useState<(boolean | null | undefined)[]>(() => CHECKS.map(() => undefined))
-  const run = () => {
-    setResults(CHECKS.map(() => undefined))
+  const check = () =>
     CHECKS.forEach((c, i) =>
       c
         .test()
         .catch(() => false)
         .then((r) => setResults((prev) => prev.map((v, j) => (j === i ? r : v)))),
     )
+  useEffect(check, [])
+  const run = () => {
+    setResults(CHECKS.map(() => undefined))
+    check()
   }
-  useEffect(run, [])
   const missing = results.filter((r) => r === false).length
   return (
     <section className="card card-pad">

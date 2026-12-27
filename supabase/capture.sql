@@ -65,7 +65,7 @@ alter table public.captured_expenses enable row level security;
 -- reads, resolves and dismisses its own rows through it.
 drop policy if exists captured_expenses_owner on public.captured_expenses;
 create policy captured_expenses_owner on public.captured_expenses
-    for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+    for all using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
 
 
 -- ---------------------------------------------------------------------------
@@ -106,7 +106,7 @@ alter table public.capture_keys enable row level security;
 
 drop policy if exists capture_keys_owner on public.capture_keys;
 create policy capture_keys_owner on public.capture_keys
-    for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+    for all using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
 
 
 -- ---------------------------------------------------------------------------

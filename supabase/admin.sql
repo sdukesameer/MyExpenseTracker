@@ -543,3 +543,51 @@ begin
                       from public.admin_audit order by at desc
                      limit greatest(1, least(coalesce(p_limit, 200), 1000))) a);
 end $$;
+
+-- ---------------------------------------------------------------------------
+--  Ends every session of one account, for the admin panel. Service key only.
+-- ---------------------------------------------------------------------------
+create or replace function public.admin_end_sessions(p_user uuid)
+returns void language sql security definer set search_path = '' as $$
+    delete from auth.sessions where user_id = p_user;
+$$;
+revoke all on function public.admin_end_sessions(uuid) from public, anon, authenticated;
+grant execute on function public.admin_end_sessions(uuid) to service_role;
+
+-- ---------------------------------------------------------------------------
+--  The panel calls these as a signed-in user, and each one checks for an
+--  administrator itself. Nobody signed out needs to reach them at all.
+-- ---------------------------------------------------------------------------
+revoke execute on function public.admin_stats(), public.admin_users(text, int, int),
+    public.admin_user_detail(uuid, int), public.admin_set_profile(uuid, text, boolean),
+    public.admin_set_setting(text, boolean), public.admin_allow_email(text, text),
+    public.admin_disallow_email(text), public.admin_lists(), public.admin_audit_log(int) from public, anon;
+grant execute on function public.admin_stats(), public.admin_users(text, int, int),
+    public.admin_user_detail(uuid, int), public.admin_set_profile(uuid, text, boolean),
+    public.admin_set_setting(text, boolean), public.admin_allow_email(text, text),
+    public.admin_disallow_email(text), public.admin_lists(), public.admin_audit_log(int) to authenticated;
+revoke all on function public.admin_log(text, text, uuid, jsonb) from public, anon, authenticated;
+
+-- ---------------------------------------------------------------------------
+--  Read auth.uid() once per query instead of once per row. Same access.
+-- ---------------------------------------------------------------------------
+do $$
+declare r record; own constant text := '((select auth.uid()) = user_id)';
+begin
+    for r in select tablename, policyname, qual, with_check from pg_policies
+              where schemaname = 'public'
+                and (qual = '(auth.uid() = user_id)' or with_check = '(auth.uid() = user_id)')
+    loop
+        execute format('alter policy %I on public.%I', r.policyname, r.tablename)
+             || case when r.qual = '(auth.uid() = user_id)' then ' using ' || own else '' end
+             || case when r.with_check = '(auth.uid() = user_id)' then ' with check ' || own else '' end;
+    end loop;
+end $$;
+
+do $$
+begin
+    if to_regclass('public.captured_expenses') is not null then
+        create index if not exists idx_captured_expenses_expense
+            on public.captured_expenses (expense_id) where expense_id is not null;
+    end if;
+end $$;

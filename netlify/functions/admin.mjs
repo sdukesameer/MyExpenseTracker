@@ -66,6 +66,12 @@ export default async (request) => {
     'Content-Type': 'application/json',
   };
 
+  // Supabase Auth has no admin endpoint that signs somebody else out, so this goes
+  // through a database function only the service key may call.
+  const endSessions = (id) => fetch(base + '/rest/v1/rpc/admin_end_sessions', {
+    method: 'POST', headers: svc, body: JSON.stringify({ p_user: id }),
+  }).catch(() => null);
+
   let body;
   try {
     body = await request.json();
@@ -161,24 +167,30 @@ export default async (request) => {
           { method: 'DELETE', headers: svc });
 
         let existing = false;
+        let ended = false;
         if (target) {
           existing = true;
-          await fetch(base + '/auth/v1/admin/users/' + target.id, {
+          const barred = await fetch(base + '/auth/v1/admin/users/' + target.id, {
             method: 'PUT', headers: svc,
             body: JSON.stringify({ ban_duration: BAN_DURATION }),
           });
+          if (!barred.ok) {
+            return json({ error: 'That address cannot sign up again, but Supabase did not block the existing account (' + barred.status + '). Try again.' }, 502);
+          }
           // An access token already issued stays valid for its hour, so the
           // sessions have to be ended too or the block waits for expiry.
-          await fetch(base + '/auth/v1/admin/users/' + target.id + '/logout',
-            { method: 'POST', headers: svc }).catch(() => {});
+          const out = await endSessions(target.id);
+          ended = Boolean(out && out.ok);
         }
 
         await log('banned', { reason: body.reason || null, had_account: existing },
           email, target && target.id);
         return json({
           ok: true,
-          message: existing
-            ? 'Blocked, signed out of every device, and cannot sign up again.'
+          message: existing && !ended
+            ? 'Blocked, and cannot sign up again. A device already signed in may keep working for up to an hour.'
+            : existing
+            ? 'Blocked, signed out of every device, and cannot sign up again. An app that is already open can keep working for up to an hour.'
             : 'Blocked. There is no account with that address yet, so this stops one being created.',
         });
       }
@@ -275,10 +287,12 @@ export default async (request) => {
       case 'sign-out-everywhere': {
         const target = await findUser(email);
         if (!target) return json({ error: 'No account with that address' }, 404);
-        await fetch(base + '/auth/v1/admin/users/' + target.id + '/logout',
-          { method: 'POST', headers: svc });
+        const out = await endSessions(target.id);
+        if (!out || !out.ok) {
+          return json({ error: 'Supabase did not end their sessions (' + (out ? out.status : 'no answer') + '), so they are still signed in.' }, 502);
+        }
         await log('sessions_revoked', {}, email, target.id);
-        return json({ ok: true, message: 'Signed out on every device.' });
+        return json({ ok: true, message: 'Signed out on every device. An app that is already open can keep working for up to an hour.' });
       }
 
       // ---- acting as somebody --------------------------------------------

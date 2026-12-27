@@ -215,7 +215,7 @@ function CopyField({ label, value, onCopy, secret }: { label: string; value: str
       <span className="label">{label}</span>
       <div className="flex gap-2">
         <input
-          className="field font-mono text-sm"
+          className="field font-mono text-base md:text-sm"
           readOnly
           value={shown ? value : '•'.repeat(Math.min(32, value.length))}
           onFocus={(e) => {

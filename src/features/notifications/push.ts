@@ -135,13 +135,13 @@ onBeforeSignOut(() => disablePush().catch(() => undefined))
 export function usePushState() {
   const [state, setState] = useState<PushState>('checking')
   const [status, setStatus] = useState<CaptureStatus>({ deployed: false })
-  const refresh = useCallback(async () => {
-    const s = await fetchCaptureStatus()
+  const show = useCallback(async (s: CaptureStatus) => {
     setStatus(s)
     setState(await pushState(s))
   }, [])
+  const refresh = useCallback(() => fetchCaptureStatus().then(show), [show])
   useEffect(() => {
-    void refresh()
-  }, [refresh])
+    void fetchCaptureStatus().then(show)
+  }, [show])
   return { state, status, refresh }
 }

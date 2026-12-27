@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useImperativeHandle, useMemo, useRef, useState, type FormEvent, type Ref } from 'react'
 import { Landmark, ScanLine } from 'lucide-react'
 import { useAuth } from '@/lib/auth'
 import { duplicateMessage, useAddExpense } from '@/lib/data'
@@ -23,39 +23,41 @@ export const confirmDuplicate = (clash: Expense) =>
 
 /** The global Add sheet, opened from anywhere with openAdd(prefill). */
 export function AddExpenseHost() {
-  const { add } = useUi()
-  // A fresh form for every opening, even with the same prefill.
-  const seq = useRef(0)
-  const key = useMemo(() => (add ? ++seq.current : seq.current), [add])
+  const { add, addSeq } = useUi()
+  const form = useRef<AddFormHandle>(null)
   const [scanOpen, setScanOpen] = useState(false)
-  const [scanned, setScanned] = useState<ScanResult | null>(null)
 
-  useEffect(() => {
+  // The scanner opens with a scan shortcut and closes with the Add sheet.
+  const [seen, setSeen] = useState<AddPrefill | null>(null)
+  if (add !== seen) {
+    setSeen(add)
     if (add?.scan) setScanOpen(true)
-    if (!add) {
-      setScanOpen(false)
-      setScanned(null)
-    }
-  }, [add])
+    if (!add) setScanOpen(false)
+  }
 
   return (
     <>
       <Sheet open={!!add} onClose={closeAdd} title="Add expense" subtitle={add?.source} size="md">
-        {add && <AddForm key={key} prefill={add} onScan={() => setScanOpen(true)} scanned={scanned} onScannedUsed={() => setScanned(null)} />}
+        {add && <AddForm key={addSeq} ref={form} prefill={add} onScan={() => setScanOpen(true)} />}
       </Sheet>
-      <ScanSheet
-        open={scanOpen}
-        onClose={() => setScanOpen(false)}
-        onApply={(r) => {
-          setScanned(r)
-          setScanOpen(false)
-        }}
-      />
+      {scanOpen && (
+        <ScanSheet
+          onClose={() => setScanOpen(false)}
+          onApply={(r) => {
+            form.current?.applyScan(r)
+            setScanOpen(false)
+          }}
+        />
+      )}
     </>
   )
 }
 
-function AddForm({ prefill, onScan, scanned, onScannedUsed }: { prefill: AddPrefill; onScan: () => void; scanned: ScanResult | null; onScannedUsed: () => void }) {
+interface AddFormHandle {
+  applyScan: (r: ScanResult) => void
+}
+
+function AddForm({ ref, prefill, onScan }: { ref: Ref<AddFormHandle>; prefill: AddPrefill; onScan: () => void }) {
   const { settings } = useAuth()
   const { model, typeNames } = useQuickModel()
   const add = useAddExpense()
@@ -74,8 +76,7 @@ function AddForm({ prefill, onScan, scanned, onScannedUsed }: { prefill: AddPref
   const fromBank = !!prefill.captureId
 
   // Bring in the scanner's items.
-  useEffect(() => {
-    if (!scanned) return
+  const applyScan = (scanned: ScanResult) => {
     setNote(scanned.note)
     const bank = fromBank ? readAmount(amount) : NaN
     if (bank > 0) {
@@ -90,9 +91,8 @@ function AddForm({ prefill, onScan, scanned, onScannedUsed }: { prefill: AddPref
       }
     }
     toast(`${scanned.lines} line${scanned.lines === 1 ? '' : 's'} brought in — check it over, then add`, 'success')
-    onScannedUsed()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [scanned])
+  }
+  useImperativeHandle(ref, () => ({ applyScan }))
 
   // Keep Type (and an empty Amount) in step with what is typed in Note.
   useEffect(() => {
@@ -223,7 +223,7 @@ function AddForm({ prefill, onScan, scanned, onScannedUsed }: { prefill: AddPref
         )}
       </div>
 
-      <div className="pb-safe sticky bottom-0 z-10 -mx-5 -mb-5 flex gap-2 border-t border-line bg-surface/95 px-5 py-3 backdrop-blur">
+      <div className="pb-bar sticky -bottom-5 z-10 -mx-5 -mb-5 flex gap-2 border-t border-line bg-surface/95 px-5 pt-3 backdrop-blur">
         {!fromBank && (
           <Button variant="secondary" size="lg" className="flex-1 px-3 whitespace-nowrap" disabled={add.isPending} onClick={() => save(true)}>
             Add another

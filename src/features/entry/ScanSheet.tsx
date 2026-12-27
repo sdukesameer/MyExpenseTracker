@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { Camera, Hourglass, ImagePlus, Images, Plus, ScanLine, SearchX, Unplug, X } from 'lucide-react'
 import { cn } from '@/lib/cn'
 import { money } from '@/lib/money'
@@ -31,8 +31,11 @@ let rowKey = 0
 const keyed = (r: ScanRow) => ({ ...r, key: ++rowKey })
 type KRow = ScanRow & { key: number }
 
-/** Read order screenshots into an editable list, then hand back amount + note. */
-export function ScanSheet({ open, onClose, onApply }: { open: boolean; onClose: () => void; onApply: (r: ScanResult) => void }) {
+/**
+ * Read order screenshots into an editable list, then hand back amount + note.
+ * Mount it to open it: every opening starts with an empty list.
+ */
+export function ScanSheet({ onClose, onApply }: { onClose: () => void; onApply: (r: ScanResult) => void }) {
   const [stage, setStage] = useState<Stage>({ name: 'pick' })
   const [rows, setRows] = useState<KRow[]>([])
   const [meta, setMeta] = useState<Meta>({})
@@ -42,15 +45,13 @@ export function ScanSheet({ open, onClose, onApply }: { open: boolean; onClose: 
   const fileInput = useRef<HTMLInputElement>(null)
   const appendRef = useRef(false)
   const rowsRef = useRef(rows)
-  rowsRef.current = rows
+  useLayoutEffect(() => {
+    rowsRef.current = rows
+  }, [rows])
 
   useEffect(() => {
-    if (!open) return
-    setStage({ name: 'pick' })
-    setRows([])
-    setMeta({})
     void probeCloud().then(setCloud)
-  }, [open])
+  }, [])
 
   const pick = (append: boolean) => {
     appendRef.current = append
@@ -110,7 +111,7 @@ export function ScanSheet({ open, onClose, onApply }: { open: boolean; onClose: 
 
   return (
     <Sheet
-      open={open}
+      open
       onClose={onClose}
       title="Scan a receipt"
       subtitle="Order screenshots from Zepto, Blinkit, Instamart, BigBasket or Swiggy"

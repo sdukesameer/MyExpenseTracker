@@ -254,7 +254,7 @@ function CaptureItem({ capture, guess, match, focused, onFile }: { capture: Capt
       {match && (
         <div className="mt-3 flex items-center gap-2 rounded-2xl border border-info/25 bg-info/8 px-3 py-2 text-xs">
           <Link2 className="size-4 shrink-0 text-info" />
-          <span className="min-w-0 flex-1 text-ink-2">
+          <span className="min-w-0 flex-1 wrap-anywhere text-ink-2">
             Already logged? “{match.note || match.type}” <span className="money">{money(match.amount)}</span> on {formatDate(match.date)}
           </span>
           <button type="button" onClick={() => linkCapture(capture, match)} className="shrink-0 rounded-xl bg-info/15 px-3 py-1 font-medium text-info hover:bg-info/25">

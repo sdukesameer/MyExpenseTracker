@@ -15,18 +15,20 @@ export interface AddPrefill extends Partial<NewExpense> {
 
 interface UiState {
   add: AddPrefill | null
+  /** Counts openings of the Add sheet: a fresh form for each, even with the same prefill. */
+  addSeq: number
   edit: Expense | null
   search: boolean
 }
 
-let state: UiState = { add: null, edit: null, search: false }
+let state: UiState = { add: null, addSeq: 0, edit: null, search: false }
 const listeners = new Set<() => void>()
 const set = (patch: Partial<UiState>) => {
   state = { ...state, ...patch }
   listeners.forEach((l) => l())
 }
 
-export const openAdd = (prefill: AddPrefill = {}) => set({ add: prefill })
+export const openAdd = (prefill: AddPrefill = {}) => set({ add: prefill, addSeq: state.addSeq + 1 })
 export const closeAdd = () => set({ add: null })
 export const openEdit = (e: Expense) => set({ edit: e })
 export const closeEdit = () => set({ edit: null })

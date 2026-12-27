@@ -78,7 +78,6 @@ function Palette() {
       ),
     })
 
-  useEffect(() => setActive(0), [term])
   useEffect(() => {
     list.current?.querySelector(`[data-index="${active}"]`)?.scrollIntoView({ block: 'nearest' })
   }, [active])
@@ -108,7 +107,10 @@ function Palette() {
             className="field h-12 pl-11 text-base"
             placeholder="Search notes, categories, amounts, dates…"
             value={q}
-            onChange={(e) => setQ(e.target.value)}
+            onChange={(e) => {
+              setQ(e.target.value)
+              if (e.target.value.trim() !== term) setActive(0)
+            }}
             onKeyDown={onKey}
             aria-label="Search"
             role="combobox"

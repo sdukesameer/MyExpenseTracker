@@ -52,9 +52,8 @@ export function ImportSheet({ open, onClose }: { open: boolean; onClose: () => v
 
   const draftKey = `importGridDraft:${user.id}`
   const [grid, setGrid] = useState<GridRow[]>(() => loadDraft(draftKey))
-  useEffect(() => {
-    if (!grid.length) setGrid([blankRow(undefined, track && settings.defaultBilled)])
-  }, [grid.length, track, settings.defaultBilled])
+  // Never an empty grid: no draft, or every row cleared, leaves one blank row.
+  if (!grid.length) setGrid([blankRow(undefined, track && settings.defaultBilled)])
   useEffect(() => {
     const t = setTimeout(() => {
       try {
@@ -331,7 +330,7 @@ function FileTab({ track, onFile, onPaste }: { track: boolean; onFile: (f: File)
       />
       <details className="rounded-2xl border border-line px-4 py-3 md:hidden">
         <summary className="cursor-pointer text-sm font-medium">Paste cells instead</summary>
-        <textarea className="field mt-3 h-28 font-mono text-xs" placeholder={'Date\tType\tNote\tAmount\n…'} value={text} onChange={(e) => setText(e.target.value)} />
+        <textarea className="field mt-3 h-28 font-mono text-base md:text-xs" placeholder={'Date\tType\tNote\tAmount\n…'} value={text} onChange={(e) => setText(e.target.value)} />
         <Button size="sm" className="mt-2" variant="secondary" disabled={!text.trim()} onClick={() => onPaste(text)}>
           Read pasted cells
         </Button>

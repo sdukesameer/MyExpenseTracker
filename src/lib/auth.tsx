@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { Session, User } from '@supabase/supabase-js'
 import { useQueryClient } from '@tanstack/react-query'
 import { supabase } from './supabase'
@@ -44,10 +44,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [settings, setSettings] = useState<Settings>(normalizeSettings({}))
   const [settingsSynced, setSynced] = useState(false)
   const settingsRef = useRef(settings)
-  settingsRef.current = settings
+  useLayoutEffect(() => {
+    settingsRef.current = settings
+  }, [settings])
 
   const user = session?.user ?? null
   const userId = user?.id
+
+  // Another person (or a new sign-in): start from what this device remembers of them.
+  const [settingsFor, setSettingsFor] = useState<string>()
+  if (userId !== settingsFor) {
+    setSettingsFor(userId)
+    if (userId) setSettings(normalizeSettings(readLocalSettings(userId)))
+  }
 
   useEffect(() => {
     let alive = true
@@ -77,7 +86,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!userId) return
     let alive = true
-    setSettings(normalizeSettings(readLocalSettings(userId)))
     ;(async () => {
       const base = await supabase.from('user_profiles').select('requires_password_reset').eq('user_id', userId).maybeSingle()
       if (alive && base.data?.requires_password_reset) setMustChange(true)

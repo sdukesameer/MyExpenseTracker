@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, type ButtonHTMLAttributes, type ReactNode } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, type ButtonHTMLAttributes, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { AlertTriangle, CheckCircle2, ChevronLeft, ChevronRight, Info, Loader2, X, XCircle } from 'lucide-react'
 import { cn } from '@/lib/cn'
@@ -150,10 +150,13 @@ export function BudgetBar({ value, mark, className }: { value: number; mark?: nu
 
 /** One column of a passbook row. */
 export function LedgerCell({ label, value, sub, tone, plain }: { label: string; value: number; sub?: string; tone?: string; plain?: boolean }) {
+  const shown = plain ? value : moneyShort(value)
+  // ₹10 lakh and up is set smaller: a figure must never lose its last digits.
+  const long = String(shown).length > 9
   return (
     <div className="rule-l min-w-0 px-3 py-3 first:border-l-0 first:pl-4 md:px-5 md:first:pl-6">
       <p className="truncate text-xs text-ink-3">{label}</p>
-      <p className={cn('num mt-0.5 truncate text-base font-medium md:text-lg', !plain && 'money', tone)}>{plain ? value : moneyShort(value)}</p>
+      <p className={cn('num mt-0.5 truncate font-medium', long ? 'text-sm max-[359px]:text-xs md:text-base' : 'text-base max-[359px]:text-sm md:text-lg', !plain && 'money', tone)}>{shown}</p>
       {sub && <p className="truncate text-xs text-ink-3">{sub}</p>}
     </div>
   )
@@ -272,7 +275,9 @@ export function Sheet({
   const titleId = useId()
   const panel = useRef<HTMLDivElement>(null)
   const closeRef = useRef(onClose)
-  closeRef.current = onClose
+  useLayoutEffect(() => {
+    closeRef.current = onClose
+  })
 
   useEffect(() => {
     if (!open) return
@@ -332,7 +337,7 @@ export function Sheet({
                   {title}
                 </h2>
               )}
-              {subtitle && <p className="mt-0.5 text-sm text-ink-3">{subtitle}</p>}
+              {subtitle && <p className="mt-0.5 text-sm wrap-anywhere text-ink-3">{subtitle}</p>}
             </div>
             {dismissable && (
               <IconButton label="Close" onClick={onClose} className="-mr-2 size-9">
@@ -342,7 +347,7 @@ export function Sheet({
           </div>
         )}
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-5">{children}</div>
-        {footer && <div className="pb-safe border-t border-line bg-surface px-5 py-3">{footer}</div>}
+        {footer && <div className="pb-bar border-t border-line bg-surface px-5 pt-3">{footer}</div>}
       </div>
     </div>,
     document.body,
@@ -362,7 +367,7 @@ export function Toaster() {
         return (
           <div key={t.id} className="pointer-events-auto flex w-full max-w-md animate-rise items-center gap-3 rounded-2xl border border-line-strong bg-surface-2/95 px-4 py-3 shadow-2xl backdrop-blur-xl">
             <Icon className={cn('size-5 shrink-0', tone[t.kind])} />
-            <p className="min-w-0 flex-1 text-sm">{t.message}</p>
+            <p className="min-w-0 flex-1 text-sm wrap-anywhere">{t.message}</p>
             {t.action && (
               <button
                 type="button"
@@ -390,7 +395,7 @@ export function ConfirmHost() {
   const req = useConfirmRequest()
   return (
     <Sheet open={!!req} onClose={() => settleConfirm(false)} title={req?.title} size="sm">
-      {req?.message && <p className="text-sm whitespace-pre-line text-ink-2">{req.message}</p>}
+      {req?.message && <p className="text-sm wrap-anywhere whitespace-pre-line text-ink-2">{req.message}</p>}
       <div className="mt-5 flex gap-2">
         <Button variant="secondary" className="flex-1" onClick={() => settleConfirm(false)}>
           {req?.cancelLabel ?? 'Cancel'}
