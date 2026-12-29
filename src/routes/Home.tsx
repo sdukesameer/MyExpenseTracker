@@ -1,8 +1,8 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowDownRight, ArrowRight, ArrowUpRight, Download, Plus, ReceiptText, Smartphone, Target, X } from 'lucide-react'
 import { useAuth } from '@/lib/auth'
-import { useExpenses } from '@/lib/data'
+import { useExpenses, useRecurring } from '@/lib/data'
 import { useMonthStatus } from '@/lib/month'
 import { addDaysISO, currentYM, MONTH_NAMES, monthLabel, relativeDay, todayISO, WEEKDAYS, weekdayOf } from '@/lib/dates'
 import { moneyShort, pct } from '@/lib/money'
@@ -14,12 +14,14 @@ import { BudgetBar, Button, CategoryIcon, Empty, LedgerCell, Money, Progress, Se
 import { ExpenseRow } from '@/components/ExpenseRow'
 import { QuickAddBar } from '@/features/entry/QuickAdd'
 import { CaptureInbox } from '@/features/capture/CaptureInbox'
+import { useCaptureSeen, useCaptured } from '@/features/capture/api'
 import { QuietNotice } from '@/features/capture/QuietNotice'
 import { RecurringDue } from '@/features/recurring/RecurringDue'
 import { ComingUp, RecurringSuggestions } from '@/features/recurring/ComingUp'
 
 export default function Home() {
   const today = todayISO()
+  const settled = useNoticesSettled()
   return (
     <div className="space-y-5">
       <div className="animate-rise">
@@ -28,20 +30,81 @@ export default function Home() {
       </div>
       <MonthHero />
       <QuickAddBar />
-      <QuietNotice />
-      <CaptureInbox />
-      <RecurringDue />
-      <ComingUp />
-      <RecurringSuggestions limit={1} />
-      <InstallNudge />
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
-        <Recent />
-        <div className="space-y-5">
-          <WeekStrip />
-          <WhereItWent />
+      {settled ? (
+        <>
+          <QuietNotice />
+          <CaptureInbox />
+          <RecurringDue />
+          <ComingUp />
+          <RecurringSuggestions limit={1} />
+          <InstallNudge />
+          <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+            <Recent />
+            <div className="space-y-5">
+              <WeekStrip />
+              <WhereItWent />
+            </div>
+          </div>
+        </>
+      ) : (
+        <div className="skeleton h-[60dvh] rounded-4xl" />
+      )}
+    </div>
+  )
+}
+
+/**
+ * Whether the notices above the list are known. Any that came later would push
+ * the list down under a finger, so the list waits for them, but not for long:
+ * a slow or failed request must not hide expenses that are already here.
+ */
+function useNoticesSettled() {
+  const expenses = useExpenses()
+  const recurring = useRecurring()
+  const captured = useCaptured()
+  const seen = useCaptureSeen(captured.available)
+  const [waited, setWaited] = useState(false)
+  useEffect(() => {
+    if (expenses.isLoading) return
+    const t = setTimeout(() => setWaited(true), 1500)
+    return () => clearTimeout(t)
+  }, [expenses.isLoading])
+  return !expenses.isLoading && (waited || ![recurring, captured, seen].some((q) => q.isLoading))
+}
+
+/** Built like the card it turns into, so nothing below moves when the figures arrive. */
+function HeroLoading({ billing }: { billing: boolean }) {
+  const blank = (width: string, className?: string) => <span className={cn('skeleton inline-block', width, className)}>&nbsp;</span>
+  return (
+    <section className="passbook" aria-hidden>
+      <div className="p-4 sm:p-5 md:p-6">
+        <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+          <div>
+            <p className="text-sm">{blank('w-32')}</p>
+            <p className="mt-1 border-b-[3px] border-transparent pb-1">{blank('w-36', 'text-4xl leading-tight md:text-5xl')}</p>
+          </div>
+          <div className="w-full space-y-1 text-sm sm:w-auto">
+            <p>{blank('w-44')}</p>
+            <p>{blank('w-20')}</p>
+          </div>
+        </div>
+        <div className="mt-5">
+          <div className="py-1">
+            <div className="skeleton h-3" />
+          </div>
+          <p className="mt-2 text-xs">{blank('w-28')}</p>
         </div>
       </div>
-    </div>
+      <div className="rule-t grid grid-cols-3">
+        {[0, 1, 2].map((i) => (
+          <div key={i} className="px-3 py-3 first:pl-4 md:px-5 md:first:pl-6">
+            <p className="text-xs">{blank('w-14')}</p>
+            <p className="mt-0.5 text-base max-[359px]:text-sm md:text-lg">{blank('w-16')}</p>
+          </div>
+        ))}
+      </div>
+      {billing && <p className="rule-t px-4 py-3 text-sm md:px-6">{blank('w-32')}</p>}
+    </section>
   )
 }
 
@@ -51,7 +114,7 @@ function MonthHero() {
   const monthName = MONTH_NAMES[s.ym.month - 1]
   const delta = s.previousToDate > 0 ? ((s.total - s.previousToDate) / s.previousToDate) * 100 : null
 
-  if (isLoading) return <div className="skeleton h-56 rounded-4xl" />
+  if (isLoading) return <HeroLoading billing={settings.trackBilling} />
 
   const days = s.elapsed + s.daysLeft
   return (
@@ -240,7 +303,7 @@ function WhereItWent() {
                     </span>
                   </div>
                   {t.limit ? (
-                    <Progress value={t.amount / t.limit} className="mt-2" height="h-1.5" />
+                    <Progress label={`${t.type} budget used`} value={t.amount / t.limit} className="mt-2" height="h-1.5" />
                   ) : (
                     <div className="mt-2 h-1.5 overflow-hidden rounded-xs bg-surface-3">
                       <div className={cn('h-full', i ? 'bg-ink-3' : 'bg-brand')} style={{ width: `${share}%` }} />

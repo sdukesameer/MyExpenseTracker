@@ -1,6 +1,6 @@
 # MyExpenseTracker: handoff
 
-For any AI coding session, on any device, and for the owner. Last updated 2026-12-28, at version 2.4.4. **Everything asked for so far is built and live. There is no half-finished work.**
+For any AI coding session, on any device, and for the owner. Last updated 2026-12-30, at version 2.4.5. **Everything asked for so far is built and live. There is no half-finished work.**
 
 Read this file first, then the part of the [README](README.md) you need. The README explains how each feature works. This file holds what the code cannot tell you: where things stand, what was decided and why, and what not to try again. If this file and the code disagree, trust the code and correct this file.
 
@@ -10,14 +10,14 @@ Read this file first, then the part of the [README](README.md) you need. The REA
 - real bank messages, card endings, amounts, names or email addresses
 - the description of a security hole
 
-## Where things stand, 2026-12-28
+## Where things stand, 2026-12-30
 
 | | |
 |---|---|
-| **Live site** | <https://mypersonalexpensetracker.netlify.app>, version 2.4.4 |
+| **Live site** | <https://mypersonalexpensetracker.netlify.app>, version 2.4.5 |
 | **Code** | `sdukesameer/MyExpenseTracker`, branch `main`. A push to `main` deploys the site once CI passes |
 | **Database** | Supabase, one production project. There is no staging copy. `./scripts/db status` shows every part as present |
-| **Last checks** | Lint, types, 121 unit tests, the server tests and 106 browser checks pass. CI, the secret scan and CodeQL pass |
+| **Last checks** | Lint, types, 125 unit tests, the server tests and 112 browser checks pass. CI, the secret scan and CodeQL pass |
 | **Open pull requests and issues** | None |
 
 **Not proven on real devices or data**
@@ -25,6 +25,7 @@ Read this file first, then the part of the [README](README.md) you need. The REA
 - A Rapido receipt arriving by itself from Gmail. Uber receipts do.
 - A real HDFC card email since the 2.4.3 fix. Stored messages were replayed through the new reader and read correctly.
 - A real receipt scan since the 2.4.2 timing change.
+- The row swipe on a real phone. A flick opens or closes it now.
 - The layout on a real iPhone. Only Chrome at phone sizes was used.
 
 **Left for the owner**
@@ -158,6 +159,8 @@ Synced preferences, including the photo and renamed shops, are JSON in `user_pro
 - No gradients, glows, emoji icons, capital labels or bouncy motion. Spacing is in steps of 4 px. A one-sentence label has no full stop.
 - Text contrast is at least 4.5 to 1 in both themes.
 - The icon is a piggy bank because the earlier ₹ icon looked like the owner's SplittyWise app. Changing only the colour was not enough.
+- **Home must not jump while it loads.** The month card's placeholder has the shape of the real card, and the list waits up to 1.5 seconds for the notices above it (`useNoticesSettled` in `Home.tsx`). A new notice above the list needs its request added there. A browser test measures it.
+- A swiped row moves without a React render for each step, and speed counts as well as distance (`src/lib/drag.ts`). Its two hidden buttons are `inert` until it is open, so the keyboard cannot reach them.
 - The month card is drawn like a khata page, with a double line under the total.
 
 ### Platform

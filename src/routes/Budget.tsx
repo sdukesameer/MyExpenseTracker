@@ -123,7 +123,7 @@ function ScopeBar({ label, spent, budget }: { label: string; spent: number; budg
           <span className="text-ink">{moneyShort(spent)}</span> / {budget > 0 ? moneyShort(budget) : '—'}
         </span>
       </div>
-      <Progress value={budget > 0 ? spent / budget : 0} tone={budget > 0 && spent >= budget ? 'bg-bad' : budget > 0 && spent / budget >= 0.85 ? 'bg-warn' : 'bg-ink-3'} className="mt-2" height="h-1.5" />
+      <Progress label={`${label} budget used`} value={budget > 0 ? spent / budget : 0} tone={budget > 0 && spent >= budget ? 'bg-bad' : budget > 0 && spent / budget >= 0.85 ? 'bg-warn' : 'bg-ink-3'} className="mt-2" height="h-1.5" />
     </div>
   )
 }
@@ -335,7 +335,7 @@ function LimitRow({ type, limit, spent, onChange }: { type: string; limit: numbe
           </Button>
         </form>
       )}
-      <Progress value={ratio} className="mt-3" height="h-1.5" />
+      <Progress label={`${type} budget used`} value={ratio} className="mt-3" height="h-1.5" />
     </div>
   )
 }

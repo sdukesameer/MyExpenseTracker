@@ -448,7 +448,7 @@ export function useCaptureSeen(enabled: boolean) {
     },
     staleTime: 30_000,
   })
-  return { seen: q.data ?? {}, refetch: q.refetch }
+  return { seen: q.data ?? {}, isLoading: q.isLoading, refetch: q.refetch }
 }
 
 export function lastHeard(seen: Seen): ({ source: string } & Seen[string]) | null {

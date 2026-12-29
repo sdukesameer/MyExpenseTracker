@@ -131,11 +131,11 @@ export function Field({ label, hint, error, children, className }: { label?: str
 
 /* ------------------------------ feedback --------------------------------- */
 
-export function Progress({ value, tone, className, height = 'h-2' }: { value: number; tone?: string; className?: string; height?: string }) {
+export function Progress({ label, value, tone, className, height = 'h-2' }: { label: string; value: number; tone?: string; className?: string; height?: string }) {
   const v = Math.max(0, Math.min(1, value))
   const color = tone ?? (value >= 1 ? 'bg-bad' : value >= 0.85 ? 'bg-warn' : 'bg-good')
   return (
-    <div className={cn('overflow-hidden rounded-xs bg-surface-3', height, className)} role="progressbar" aria-valuenow={Math.round(value * 100)} aria-valuemin={0} aria-valuemax={100}>
+    <div className={cn('overflow-hidden rounded-xs bg-surface-3', height, className)} role="progressbar" aria-label={label} aria-valuenow={Math.round(value * 100)} aria-valuemin={0} aria-valuemax={100}>
       <div className={cn('h-full origin-left transition-transform duration-500 ease-[var(--ease-standard)]', color)} style={{ transform: `scaleX(${v})` }} />
     </div>
   )
@@ -145,7 +145,7 @@ export function Progress({ value, tone, className, height = 'h-2' }: { value: nu
 export function BudgetBar({ value, mark, className }: { value: number; mark?: number | null; className?: string }) {
   return (
     <div className={cn('relative py-1', className)}>
-      <Progress value={value} height="h-3" tone={value >= 1 ? 'bg-bad' : value >= 0.85 ? 'bg-warn' : 'bg-brand'} />
+      <Progress label="Budget used" value={value} height="h-3" tone={value >= 1 ? 'bg-bad' : value >= 0.85 ? 'bg-warn' : 'bg-brand'} />
       {mark != null && <span aria-hidden className="absolute inset-y-0 w-0.5 -translate-x-1/2 bg-ink ring-2 ring-surface" style={{ left: `${Math.min(99.5, Math.max(0.5, mark * 100))}%` }} />}
     </div>
   )

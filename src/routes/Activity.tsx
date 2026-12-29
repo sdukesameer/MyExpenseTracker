@@ -121,6 +121,7 @@ export default function Activity() {
             onClick={() => setShowFilters((v) => !v)}
             className={cn('relative inline-flex items-center gap-2 rounded-2xl border px-3 text-sm font-medium', showFilters ? 'border-brand/50 bg-brand/15 text-brand-ink' : 'border-line bg-surface-2 text-ink-2')}
             aria-expanded={showFilters}
+            aria-label={activeCount > 0 ? `Filters, ${activeCount} on` : 'Filters'}
           >
             <SlidersHorizontal className="size-4" />
             <span className="hidden sm:inline">Filters</span>

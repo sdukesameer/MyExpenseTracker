@@ -15,6 +15,9 @@ A personal expense tracker you can install on your phone or desktop. Log a spend
 
 The redesign follows [unslop](https://x.com/heydamir) by Damir Sokolovsky (CC BY 4.0).
 
+**2.4.5** — Home no longer jumps while it loads, a quick flick opens or closes
+a row, and a keyboard reaches a row's visible buttons but not its hidden ones.
+
 **2.4.4** — HDFC RuPay card emails with a masked payee no longer show stray
 text as the shop, and a masked Swiggy handle reads as Swiggy.
 

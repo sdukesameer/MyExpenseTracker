@@ -96,6 +96,22 @@ async function clickText(page, selector, re) {
   }, re.source)
   if (!ok) throw new Error(`No ${selector} matching ${re}`)
 }
+/**
+ * One finger from a to b in `ms`, holding still for `rest` ms before it lifts.
+ * The times are written on the events, so a slow computer cannot turn a flick
+ * into a rest.
+ */
+const swipe = async (page, [x, y], [toX, toY], { ms = 60, rest = 0 } = {}) => {
+  const cdp = await page.createCDPSession()
+  const began = Date.now()
+  const send = (type, at, ...touchPoints) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints, timestamp: (began + at) / 1000 })
+  const steps = 6
+  await send('touchStart', 0, { x, y })
+  for (let i = 1; i <= steps; i++) await send('touchMove', (ms / steps) * i, { x: x + ((toX - x) * i) / steps, y: y + ((toY - y) * i) / steps })
+  await send('touchEnd', ms + rest + 1)
+  await cdp.detach()
+  await sleep(450)
+}
 const text = (page) => page.evaluate(() => document.body.innerText)
 
 async function step(name, fn) {
@@ -141,6 +157,8 @@ await step('first visit', async () => {
 await step('home + quick add', async () => {
   const { page, ctx } = await newPage()
   await signIn(page)
+  // Notices show together, once their own requests are in.
+  await page.waitForFunction(() => /SWIGGY/.test(document.body.innerText), { timeout: 8000 })
   const body = await text(page)
   check('hero shows the month total', /Spent in \w+\s*\n?₹[\d,]+/.test(body))
   check('capture inbox shows pending payments', /SWIGGY/.test(body))
@@ -307,6 +325,44 @@ await step('settings + photo + help', async () => {
   const struck = await page.$$eval('p.line-through', (els) => els.map((e) => e.textContent))
   check('Help ticks categories and bank alerts when they are done', struck.some((s) => /categories yours/.test(s)) && struck.some((s) => /bank alerts/.test(s)), struck.join(', '))
   check('no errors in settings', !page.errors.length, page.errors.join(' | '))
+  await ctx.close()
+})
+
+/* Swiping a row, and Home holding still ------------------------------------ */
+await step('swipe a row', async () => {
+  const { page, ctx } = await newPage({ mobile: true })
+  await signIn(page)
+  await page.goto(BASE + '/activity', { waitUntil: 'networkidle0' })
+  const row = () =>
+    page.evaluate(() => {
+      const front = [...document.querySelectorAll('main .group.relative > [role=button]')].find((e) => e.getBoundingClientRect().top > 200)
+      const r = front.getBoundingClientRect()
+      return { x: Math.round(new DOMMatrix(getComputedStyle(front).transform).m41), y: r.top + r.height / 2, inert: front.previousElementSibling.inert }
+    })
+  const start = await row()
+  check('hidden swipe buttons are out of reach of the keyboard', start.inert && start.x === 0)
+  await swipe(page, [300, start.y], [260, start.y], { ms: 40 })
+  const open = await row()
+  check('a short flick opens the row', open.x === -132 && !open.inert, JSON.stringify(open))
+  await swipe(page, [200, start.y], [240, start.y], { ms: 40 })
+  check('and a flick back closes it', (await row()).x === 0, JSON.stringify(await row()))
+  await swipe(page, [300, start.y], [260, start.y], { ms: 100, rest: 120 })
+  check('a short pull that stops does not open it', (await row()).x === 0, JSON.stringify(await row()))
+  check('no errors swiping', !page.errors.length, page.errors.join(' | '))
+  await ctx.close()
+})
+
+await step('home holds still', async () => {
+  const { page, ctx } = await newPage({ mobile: true })
+  await signIn(page)
+  await page.evaluateOnNewDocument(() => {
+    globalThis.__moved = 0
+    new PerformanceObserver((l) => l.getEntries().forEach((e) => (globalThis.__moved += e.value))).observe({ type: 'layout-shift', buffered: true })
+  })
+  await page.reload({ waitUntil: 'networkidle0' })
+  await sleep(600)
+  const moved = await page.evaluate(() => globalThis.__moved)
+  check('Home does not jump while it loads', moved < 0.05, moved.toFixed(3))
   await ctx.close()
 })
 
