@@ -1,6 +1,6 @@
 // ---------------------------------------------------------------------------
-//  Scheduled notifications: the daily nudge, budget alerts, recurring
-//  expenses falling due, and a Sunday summary
+//  Scheduled notifications: the daily nudge, payments waiting to be filed,
+//  budget alerts, recurring expenses falling due, and a Sunday summary
 //
 //  Runs every hour at :05 (netlify.toml and the config below). Each person
 //  picks an hour in Settings → Notifications (India time, settings.notify.hour);
@@ -33,7 +33,7 @@ const DEFAULT_RULES = [
   { scope: 'billed', percent: 100 },
   { scope: 'unbilled', percent: 100 },
 ];
-const DEFAULT_NOTIFY = { daily: false, hour: 21, budget: true, recurring: true, weekly: false };
+const DEFAULT_NOTIFY = { daily: false, pending: true, hour: 21, budget: true, recurring: true, weekly: false };
 
 /* ============================ pure helpers ================================ */
 
@@ -74,6 +74,7 @@ export function readNotify(settings) {
   const hour = Number.isInteger(raw.hour) && raw.hour >= 0 && raw.hour <= 23 ? raw.hour : DEFAULT_NOTIFY.hour;
   return {
     daily: raw.daily === true,
+    pending: raw.pending !== false,
     hour,
     budget: raw.budget !== false,
     recurring: raw.recurring !== false,
@@ -93,7 +94,7 @@ function readRules(settings) {
 export function isDue(settings, now) {
   const n = readNotify(settings);
   if (n.hour !== istParts(now).hour) return false;
-  return n.daily || n.budget || n.recurring || n.weekly;
+  return n.daily || n.pending || n.budget || n.recurring || n.weekly;
 }
 
 /**
@@ -105,10 +106,11 @@ export function isDue(settings, now) {
  *              13 days ago, whichever is earlier, to today
  *   budget     { monthly_billed_budget, monthly_unbilled_budget } | null
  *   recurring  active recurring_expenses rows
+ *   pending    captured_expenses rows still waiting, [{ amount }]
  *
  * Returns [{ kind, period, payload }]. `period` is the dedupe key with kind.
  */
-export function decide({ now, settings, expenses = [], budget = null, recurring = [] }) {
+export function decide({ now, settings, expenses = [], budget = null, recurring = [], pending = [] }) {
   const notify = readNotify(settings);
   const t = istParts(now);
   if (notify.hour !== t.hour) return [];
@@ -117,8 +119,27 @@ export function decide({ now, settings, expenses = [], budget = null, recurring 
   const monthStart = `${ym}-01`;
   const rows = expenses.filter((e) => e && typeof e.date === 'string' && Number(e.amount) > 0);
 
+  // ---- pending: captured payments nobody has filed yet --------------------
+  // Logged as 'daily', a kind notification_log already accepts, with its own
+  // period. It takes the place of the plain nudge: one push a night says enough.
+  const waiting = notify.pending ? pending.filter((p) => p && Number(p.amount) > 0) : [];
+  if (waiting.length) {
+    out.push({
+      kind: 'daily',
+      period: `${t.date}:pending`,
+      payload: {
+        title: `${waiting.length} payment${waiting.length === 1 ? '' : 's'} waiting, ${rupees(waiting.reduce((s, p) => s + Number(p.amount), 0))}`,
+        body: 'They count in no total until you add or dismiss them. Tap to sort them.',
+        url: '/',
+        tag: 'pending-payments',
+        // Last night's may still be unread: replace it, but do make a sound.
+        renotify: true,
+      },
+    });
+  }
+
   // ---- daily: nothing logged today ---------------------------------------
-  if (notify.daily && !rows.some((e) => e.date === t.date)) {
+  if (notify.daily && !waiting.length && !rows.some((e) => e.date === t.date)) {
     out.push({
       kind: 'daily',
       period: t.date,
@@ -305,7 +326,7 @@ export async function run({ env = process.env, now = Date.now(), request = null,
       const notify = readNotify(p.settings);
       const uid = encodeURIComponent(p.user_id);
       const needExpenses = notify.daily || notify.budget || notify.weekly;
-      const [expenses, budgets, recurring] = await Promise.all([
+      const [expenses, budgets, recurring, pending] = await Promise.all([
         needExpenses
           ? db.get(`/expenses?select=amount,date,billed,type&user_id=eq.${uid}&date=gte.${since}&date=lte.${t.date}&limit=5000`)
           : [],
@@ -316,8 +337,12 @@ export async function run({ env = process.env, now = Date.now(), request = null,
         notify.recurring
           ? db.get(`/recurring_expenses?select=amount,type,note,day_of_month,active,last_added_year,last_added_month&user_id=eq.${uid}&active=eq.true`).catch(() => [])
           : [],
+        // Optional table too: auto-capture may not be set up.
+        notify.pending
+          ? db.get(`/captured_expenses?select=amount&user_id=eq.${uid}&status=eq.pending&limit=1000`).catch(() => [])
+          : [],
       ]);
-      const decisions = decide({ now, settings: p.settings, expenses, budget: budgets[0] || null, recurring });
+      const decisions = decide({ now, settings: p.settings, expenses, budget: budgets[0] || null, recurring, pending });
 
       for (const d of decisions) {
         // Claim it first. An empty answer means an earlier run already did.

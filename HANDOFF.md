@@ -1,6 +1,6 @@
 # MyExpenseTracker: handoff
 
-For any AI coding session, on any device, and for the owner. Last updated 2026-12-30, at version 2.4.5. **Everything asked for so far is built and live. There is no half-finished work.**
+For any AI coding session, on any device, and for the owner. Last updated 2026-12-30, at version 2.4.6. **Everything asked for so far is built and live. There is no half-finished work.**
 
 Read this file first, then the part of the [README](README.md) you need. The README explains how each feature works. This file holds what the code cannot tell you: where things stand, what was decided and why, and what not to try again. If this file and the code disagree, trust the code and correct this file.
 
@@ -14,7 +14,7 @@ Read this file first, then the part of the [README](README.md) you need. The REA
 
 | | |
 |---|---|
-| **Live site** | <https://mypersonalexpensetracker.netlify.app>, version 2.4.5 |
+| **Live site** | <https://mypersonalexpensetracker.netlify.app>, version 2.4.6 |
 | **Code** | `sdukesameer/MyExpenseTracker`, branch `main`. A push to `main` deploys the site once CI passes |
 | **Database** | Supabase, one production project. There is no staging copy. `./scripts/db status` shows every part as present |
 | **Last checks** | Lint, types, 125 unit tests, the server tests and 112 browser checks pass. CI, the secret scan and CodeQL pass |
@@ -146,6 +146,8 @@ Synced preferences, including the photo and renamed shops, are JSON in `user_pro
 - The RuPay UPI email hides the payee except for the last characters, shown as `UPI ••1666`. An ending of `.rzp` is Razorpay's own and names nobody, so it stays blank. `iggy` is shown as Swiggy.
 
 **Gmail:** [scripts/gmail-capture.gs](scripts/gmail-capture.gs) runs in two of the owner's Google accounts, every 10 minutes, with the same address and key. One gets only bank mail and may stay on the older script. The other gets ride receipts and needs the current `QUERY` lines. The script looks back 2 days. For an older message, use Settings → Auto-capture → **Try it with a real message**. A change to this file does nothing until the owner pastes it into Google.
+
+**Payments waiting:** the nightly reminder is on by default and shares the reminder time in Settings. It is logged under the kind `daily` with the period `<date>:pending`, because `notification_log` accepts only four kinds and this needed no database change. It replaces the "Nothing logged today" nudge on the same night.
 
 ### Receipts
 

@@ -295,6 +295,16 @@ await step('settings + photo + help', async () => {
   check('and the URL names it', page.url().endsWith('/settings#categories'))
   check('long category list is cut short', /Show all 10/.test(await text(page)))
 
+  // The nightly "payments waiting" push: on unless switched off.
+  await clickText(page, 'button[aria-expanded]', /^Notifications/)
+  await page.waitForSelector('[role="switch"][aria-label="Payments waiting"]')
+  const waiting = () => page.$eval('[role="switch"][aria-label="Payments waiting"]', (e) => e.getAttribute('aria-checked'))
+  const first = await waiting()
+  // Clicked in the page: on a phone the tab bar can lie over it until scrolled.
+  await page.$eval('[role="switch"][aria-label="Payments waiting"]', (e) => e.click())
+  await sleep(300)
+  check('the payments-waiting reminder is on, and can be turned off', first === 'true' && (await waiting()) === 'false', `${first} ${await waiting()}`)
+
   // The profile photo: a wide picture comes back as a small square, and shows in the header.
   await clickText(page, 'button[aria-expanded]', /Profile/)
   await page.waitForSelector('input[aria-label="Profile photo"]')

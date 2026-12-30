@@ -16,7 +16,7 @@ export const DEFAULT_SETTINGS: Settings = {
   typeIcons: {},
   typeColors: {},
   categoryBudgets: {},
-  notify: { daily: false, hour: 21, budget: true, recurring: true, weekly: false },
+  notify: { daily: false, pending: true, hour: 21, budget: true, recurring: true, weekly: false },
   shopNames: {},
   photo: '',
   ignoredRecurring: [],

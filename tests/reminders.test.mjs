@@ -17,14 +17,14 @@ function check(label, got, want) {
 // Sunday 20 Dec 2026, 21:05 IST.
 const NOW = Date.UTC(2026, 11, 20, 15, 35);
 const kinds = (list) => list.map((d) => d.kind + ':' + d.period);
-const on = (notify, extra = {}) => ({ notify: { hour: 21, daily: false, budget: false, recurring: false, weekly: false, ...notify }, ...extra });
+const on = (notify, extra = {}) => ({ notify: { hour: 21, daily: false, pending: false, budget: false, recurring: false, weekly: false, ...notify }, ...extra });
 
 console.log('\nclock');
 check('IST parts', istParts(NOW), { date: '2026-12-20', year: 2026, month: 12, day: 20, hour: 21, weekday: 0 });
 check('18:30 UTC on the 31st is already the 1st in India', istParts(Date.UTC(2026, 7, 31, 18, 30)).date, '2026-09-01');
 
 console.log('\nsettings');
-check('defaults: budget + recurring on, daily + weekly off, 9 pm', readNotify({}), { daily: false, hour: 21, budget: true, recurring: true, weekly: false });
+check('defaults: waiting payments, budget + recurring on, daily + weekly off, 9 pm', readNotify({}), { daily: false, pending: true, hour: 21, budget: true, recurring: true, weekly: false });
 check('a bad hour falls back', readNotify({ notify: { hour: 99 } }).hour, 21);
 check('a string hour is not trusted', readNotify({ notify: { hour: '21' } }).hour, 21);
 check('due only at the chosen hour', [isDue(on({ daily: true }), NOW), isDue(on({ daily: true, hour: 8 }), NOW)], [true, false]);
@@ -36,6 +36,19 @@ check('nothing logged today → a nudge', kinds(decide({ now: NOW, settings: on(
 check('something logged today → quiet', decide({ now: NOW, settings: on({ daily: true }), expenses: [{ amount: 50, date: '2026-12-20' }] }).length, 0);
 check('the wrong hour → quiet', decide({ now: NOW, settings: on({ daily: true, hour: 9 }) }).length, 0);
 check('the nudge opens the Add sheet', decide({ now: NOW, settings: on({ daily: true }) })[0].payload.url, '/?add=1');
+
+console.log('\npayments waiting');
+const waiting = [{ amount: '1172.00' }, { amount: '25.00' }, { amount: '37.55' }];
+const waits = (pending, notify = {}) => decide({ now: NOW, settings: on({ pending: true, ...notify }), pending });
+check('says how many and how much', waits(waiting).map((d) => [d.payload.title, d.payload.url]), [['3 payments waiting, ₹1,235', '/']]);
+check('it sounds again when last night\'s is still unread', waits(waiting)[0].payload.renotify, true);
+check('one is not "payments"', waits([{ amount: 80 }])[0].payload.title, '1 payment waiting, ₹80');
+check('none waiting → quiet', waits([]).length, 0);
+check('switched off → quiet', waits(waiting, { pending: false }).length, 0);
+check('the wrong hour → quiet', waits(waiting, { hour: 9 }).length, 0);
+check('on by itself is enough to be due', isDue(on({ pending: true }), NOW), true);
+check('one nudge, not two, when nothing was logged either', kinds(waits(waiting, { daily: true })), ['daily:2026-12-20:pending']);
+check('the plain nudge still comes when nothing waits', kinds(waits([], { daily: true })), ['daily:2026-12-20']);
 
 console.log('\nbudget');
 const budget = { monthly_billed_budget: 0, monthly_unbilled_budget: 10000 };
@@ -79,7 +92,7 @@ process.env.VAPID_PUBLIC_KEY = keys.publicKey;
 process.env.VAPID_PRIVATE_KEY = keys.privateKey;
 const UID = '00000000-0000-4000-8000-000000000001';
 
-function fakeDb({ logTable = true } = {}) {
+function fakeDb({ logTable = true, settings = on({ daily: true }), captured = [] } = {}) {
   const log = new Set();
   const calls = [];
   globalThis.fetch = async (url, init = {}) => {
@@ -107,7 +120,11 @@ function fakeDb({ logTable = true } = {}) {
     }
     if (u.pathname.endsWith('/user_profiles')) {
       calls.push('profiles ' + u.search)
-      return json([{ user_id: UID, settings: on({ daily: true }) }, { user_id: '00000000-0000-4000-8000-000000000002', settings: on({ daily: true }) }]);
+      return json([{ user_id: UID, settings }, { user_id: '00000000-0000-4000-8000-000000000002', settings: on({ daily: true }) }]);
+    }
+    if (u.pathname.endsWith('/captured_expenses')) {
+      calls.push('captured ' + decodeURIComponent(u.search));
+      return captured ? json(captured) : json({ message: 'relation does not exist' }, 404);
     }
     if (u.pathname.endsWith('/expenses')) return json([]);
     return json([]);
@@ -123,6 +140,15 @@ check('only due people are read, by hour, ordered', db.calls.some((c) => c.start
 check('a due person with no device is not counted', r.users, 1);
 r = await run({ env, now: NOW, log: () => {} });
 check('a second run in the same hour skips it', r.skipped, 1);
+db = fakeDb({ settings: on({ pending: true }), captured: waiting });
+r = await run({ env, now: NOW, log: () => {} });
+check('waiting payments are claimed under a kind the table already allows', [...db.log], [UID + 'daily2026-12-20:pending']);
+check('only that person\'s pending ones are read', db.calls.some((c) => c.startsWith('captured ') && c.includes('user_id=eq.' + UID) && c.includes('status=eq.pending')), true);
+r = await run({ env, now: NOW, log: () => {} });
+check('…and never told twice in a night', r.skipped, 1);
+db = fakeDb({ settings: on({ daily: true, pending: true }), captured: null });
+r = await run({ env, now: NOW, log: () => {} });
+check('without auto-capture the rest still works', [[...db.log], r.failed], [[UID + 'daily2026-12-20'], 1]);
 db = fakeDb({ logTable: false });
 r = await run({ env, now: NOW, log: () => {} });
 check('without notification_log nothing is sent', [r.skipped, db.calls.some((c) => c.includes('push_subscriptions'))], ['notification_log missing — run supabase/notify.sql', false]);

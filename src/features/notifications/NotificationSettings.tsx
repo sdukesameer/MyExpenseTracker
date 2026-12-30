@@ -76,10 +76,13 @@ export function NotificationSettings() {
             Scheduled reminders need {missing.join('; ')}. Until then they are saved but not sent.
           </Notice>
         )}
+        <SettingRow title="Payments waiting" description="How many captured payments you still have to file, and their total">
+          <Switch checked={notify.pending} onChange={(v) => set({ pending: v })} label="Payments waiting" />
+        </SettingRow>
         <SettingRow title="Daily reminder" description="A nudge at the time below if you have logged nothing that day">
           <Switch checked={notify.daily} onChange={(v) => set({ daily: v })} label="Daily reminder" />
         </SettingRow>
-        <SettingRow title="Reminder time" description="India time. Budget and recurring alerts arrive at this time too.">
+        <SettingRow title="Reminder time" description="India time. Everything in this list arrives at this time.">
           <select className="field w-auto py-2" value={notify.hour} onChange={(e) => set({ hour: Number(e.target.value) })} aria-label="Reminder time">
             {Array.from({ length: 24 }, (_, h) => (
               <option key={h} value={h}>

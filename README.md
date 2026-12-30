@@ -15,6 +15,9 @@ A personal expense tracker you can install on your phone or desktop. Log a spend
 
 The redesign follows [unslop](https://x.com/heydamir) by Damir Sokolovsky (CC BY 4.0).
 
+**2.4.6** — A reminder at 9 pm when captured payments are still waiting, with how
+many and the total. Change the time or turn it off in *Settings → Notifications*.
+
 **2.4.5** — Home no longer jumps while it loads, a quick flick opens or closes
 a row, and a keyboard reaches a row's visible buttons but not its hidden ones.
 
@@ -117,7 +120,8 @@ npm run build        # tests, typecheck, build, then the CSP and bundle-secret c
 | Notification | When | Needs |
 |---|---|---|
 | **Payment captured** | A forwarded bank alert is read | `capture.sql`, VAPID keys |
-| **Daily reminder** | At your chosen hour (IST), only if nothing is logged today | `notify.sql`, VAPID keys |
+| **Payments waiting** | At your chosen hour (IST), 9 pm unless changed, only if captured payments are still unfiled. Says how many and the total | `capture.sql`, `notify.sql`, VAPID keys |
+| **Daily reminder** | At your chosen hour (IST), only if nothing is logged today and no payment is waiting | `notify.sql`, VAPID keys |
 | **Budget alert** | Once per level per month, highest level crossed only | the same |
 | **Recurring due** | The morning a rule falls due and has not been handled | the same |
 | **Weekly summary** | Sunday at your hour | the same |

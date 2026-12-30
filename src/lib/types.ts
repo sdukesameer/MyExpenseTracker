@@ -45,6 +45,8 @@ export interface AlertRule { scope: AlertScope; percent: number }
 export interface NotifySettings {
   /** A push at `hour` (IST) when nothing has been logged that day. */
   daily: boolean
+  /** A push at `hour` when captured payments are still waiting to be filed. */
+  pending: boolean
   hour: number
   /** A push when a budget alert level is crossed. */
   budget: boolean
